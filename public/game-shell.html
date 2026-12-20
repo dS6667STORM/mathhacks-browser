@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Mathhacks Game Loader</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05070b;color:#e8edf5;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+#stage{display:block;width:100%;height:100%;border:0;background:#000}#status{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:radial-gradient(ellipse at 50% 35%,#172238,#05070b 70%)}#status[hidden]{display:none}#status div{max-width:460px}#status b{display:block;font-size:17px;margin-bottom:7px}#status p{color:#9aa8ba;margin:0}#status small{display:block;margin-top:14px;color:#6f8197}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,500..700,0..100,0..1&family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="/css/nature-embed.css?v=1">
+</head>
+<body>
+<iframe id="stage" title="Game" allow="fullscreen; autoplay; gamepad; clipboard-read; clipboard-write" referrerpolicy="no-referrer"></iframe>
+<div id="status"><div><b id="heading">Preparing game…</b><p id="detail">Loading the game document through the proxy tunnel.</p><small>Mathhacks · Scramjet / Wisp</small></div></div>
+<script>
+(async function(){
+  const ALLOWED_HOSTS=new Set(["1000unblockedgames.github.io", "aerolab.github.io", "agar.io", "azgames.io", "cache.armorgames.com", "cdn.jsdelivr.net", "chrome-dino-game.github.io", "corporationincgame.com", "db2.duckmath.org", "deeeep.io", "dev.snubby.top", "djblue.github.io", "doodle-halloween-momo-cat--academy.games.playgama.net", "dry-hill-cb24.liventcord-a60.workers.dev", "ellisonleao.github.io", "emupedia.net", "esm.sh", "firespread01.github.io", "gn-math.dev", "hexgl.bkcore.com", "html5.gamedistribution.com", "irv77.github.io", "itch.io", "mattsurabian.com", "pacman-e281c.firebaseapp.com", "pacman.platzh1rsch.ch", "papasgamesfree.io", "phoboslab.org", "play.rsps.app", "play.unity.com", "playgta5.bubbertheclayblobofficial.workers.dev", "playredball4.com", "raw.githack.com", "reeyuki.github.io", "selenite.cc", "slowroads.io", "turbowarp.org", "ub-g.github.io", "ubg44.github.io", "ud-gles3games.shared-osj.k8s.n2i.io", "unblokedgames.github.io", "www.box10.com", "www.minijuegosgratis.com", "www.raccoongame.com", "www.retrogames.cc", "www.silvergames.com", "wwwtyro.github.io", "yee.pages.dev"]);
+  const params=new URLSearchParams(location.search),target=params.get('url'),title=params.get('title')||'Game';
+  const status=document.getElementById('status'),heading=document.getElementById('heading'),detail=document.getElementById('detail'),stage=document.getElementById('stage');
+  document.title=title+' · Mathhacks';stage.title=title;
+  function fail(message){heading.textContent='This game could not be loaded';detail.textContent=message;status.hidden=false}
+  try{
+    const u=new URL(target||'');
+    if(u.protocol!=='https:')throw new Error('Only secure HTTPS game sources are allowed.');
+    if(!ALLOWED_HOSTS.has(u.hostname.toLowerCase()))throw new Error('This game source is not in the imported Yahiazakiz catalog.');
+    const r=await fetch(u.href,{headers:{Accept:'text/html'},cache:'force-cache',credentials:'omit'});
+    if(!r.ok)throw new Error('The game host returned HTTP '+r.status+'.');
+    let html=await r.text();
+    if(!html||html.length<40)throw new Error('The game host returned an empty document.');
+    // Strip common third-party ad and tracking loaders before mounting the game.
+    const ad='(googletagmanager\.com|googlesyndication|doubleclick\.net|googletagservices|adservice\.google|adnxs\.com|adsystem\.com|popads|popcash|propellerads|monetag|clickadu|hilltopads|adsterra|exoclick|juicyads|taboola|outbrain|criteo|pubmatic|rubiconproject|openx|smartadserver|media\.net|revcontent|mgid|adskeeper|bidvertiser|zedo|adroll|sharethrough|33across|undertone|sonobi|gumgum|teads|yieldmo|spotx|springserve|facebook\.net|connect\.facebook\.com)';
+    html=html.replace(new RegExp('<script\\b[^>]*src=[^>]*'+ad+'[^>]*>[\\s\\S]*?<\\/script>','gi'),'');
+    html=html.replace(new RegExp('<script\\b[^>]*src=[^>]*'+ad+'[^>]*>','gi'),'');
+    html=html.replace(new RegExp('<iframe\\b[^>]*src=[^>]*'+ad+'[^>]*>[\\s\\S]*?<\\/iframe>','gi'),'');
+    // Preserve relative game assets and fix common mirrored Ruffle loader paths.
+    const base=new URL('.',u.href).href;
+    const baseTag='<base href="'+base.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'">';
+    if(/<base\s+href=/i.test(html))html=html.replace(/<base\s+href=(['"])[^'"]*\1/i,()=>baseTag);
+    else if(/<head[^>]*>/i.test(html))html=html.replace(/<head([^>]*)>/i,(_,a)=>'<head'+a+'>'+baseTag);
+    else html=baseTag+html;
+    html=html.replace(/(<script\b[^>]*src=["'])https?:\/\/gn-math\.dev\/s\/(?:core\.ruffle\.[^"']+|EE0_[^"']*\.js)(["'])/gi,'$1https://unpkg.com/@ruffle-rs/ruffle@0.1.0-nightly.2025.6.10/ruffle.js$2');
+    if(!/^\s*<!doctype/i.test(html))html='<!doctype html>'+html;
+    stage.srcdoc=html;status.hidden=true;
+  }catch(e){fail(e&&e.message?e.message:'Network or proxy error. Try again.');}
+})();
+</script>
+</body>
+</html>

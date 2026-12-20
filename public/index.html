@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Math Hacks</title>
+<meta name="theme-color" content="#0b1a12">
+<link rel="icon" id="favicon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 28C4 12 14 4 28 4c0 14-8 24-24 24z' fill='%236fae7a'/%3E%3Cpath d='M6 26C12 18 18 12 24 8' stroke='%23f6f1de' stroke-width='2' fill='none'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600;700&display=swap">
+
+<script>try{var l=document.createElement("link");l.rel="preload";l.as="script";l.href=localStorage.getItem("halo.transport")==="epoxy"?"/epoxy/index.js":"/libcurl/index.js";document.head.appendChild(l)}catch(e){}</script>
+<link rel="stylesheet" href="/css/halo.css">
+<link rel="stylesheet" href="/css/theme.css">
+<link rel="stylesheet" href="/css/lumen.css">
+<link rel="stylesheet" href="/css/cloud.css">
+<link rel="stylesheet" href="/css/opium.css?v=green-nature-13">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,500..700,0..100,0..1&family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="/css/nature.css?v=1">
+<link rel="stylesheet" href="/css/personalize.css?v=1">
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div id="bgimg"></div>
+
+<aside id="side">
+  <div id="qapps"></div>
+  <div class="brand"><i class="mark"></i><span>Math Hacks</span></div>
+  <div class="grow"></div>
+  <div class="engine" id="engine">
+    <div><small>ENGINE</small><b><span class="dot" id="dot"></span><span id="engineName">Mathhacks Halo Backend</span></b></div>
+    <i data-ic="chev"></i>
+    <div class="engmenu" id="engMenu">
+      <button data-t="libcurl">libcurl <em>(fast, TLS 1.3)</em></button>
+      <button data-t="epoxy">epoxy <em>(lightweight)</em></button>
+    </div>
+  </div>
+  <nav class="menu">
+    <a data-view="home"><i data-ic="home"></i><span>Home</span></a>
+    <a data-view="cinema"><i data-ic="film"></i><span>MATHHACKS CINEMA</span></a>
+    <a data-view="games"><i data-ic="game"></i><span>Games</span></a>
+    <a data-view="ai"><i data-ic="spark"></i><span>AI</span></a>
+    <a data-view="chat"><i data-ic="chat"></i><span>Chat</span></a>
+    <a data-view="links"><i data-ic="link"></i><span>Links</span></a>
+    <a id="musicBtn"><i data-ic="music"></i><span>Music</span></a>
+    <hr>
+    <a data-view="diag"><i data-ic="gear"></i><span>Diagnostics</span></a>
+    <a data-view="settings"><i data-ic="gear"></i><span>Settings</span></a>
+    <a data-view="privacy"><i data-ic="shield"></i><span>Privacy &amp; Terms</span></a>
+    <a id="collapse"><i data-ic="left"></i><span>Collapse</span></a>
+  </nav>
+</aside>
+<div class="wping" id="wping" title="Connection status for this server's Halo backend"><small>HALO BACKEND</small><b><span class="dot" id="wdot"></span><span id="wms">…</span></b></div>
+
+<div id="tabbar">
+  <div class="tabs" id="tabs"><div class="tab" id="homeTab" data-view="home"><i data-ic="globe"></i><span>New tab</span></div></div>
+  <button class="newtab" id="newTab" title="New tab" aria-label="New tab"><i data-ic="plus"></i></button>
+  <div class="grow"></div>
+  <div class="online">Currently online: <b id="uc">1</b></div>
+</div>
+
+<div id="toolbar" hidden>
+  <button id="tbBack"><i data-ic="left"></i></button>
+  <button id="tbFwd"><i data-ic="right"></i></button>
+  <button id="tbReload"><i data-ic="reload"></i></button>
+  <form id="tbForm"><input id="tbUrl" spellcheck="false" autocomplete="off" placeholder="Search or enter URL…"></form>
+  <button id="tbFull" title="Fullscreen"><i data-ic="full"></i></button>
+</div>
+
+<main id="main">
+  <section class="view" id="v-home">
+    <div class="hero">
+      <h1 class="logo" id="logo"><span>Math Hacks</span><svg id="hat" viewBox="0 0 120 90" aria-hidden="true"><path d="M8 66c8-38 40-58 82-52 4 18 2 36 4 52z" fill="#d52b2b"/><path d="M60 22c14-6 28-8 30-8 4 18 2 36 4 52-10-4-24-4-34-44z" fill="#a81616" opacity=".55"/><rect x="2" y="62" width="100" height="26" rx="13" fill="#fff"/><circle cx="92" cy="14" r="11" fill="#fff"/></svg></h1>
+      <div class="tagline">search · play · watch · grow</div>
+      <div class="onlinepill">Users online: <b id="uc2">1</b></div>
+      <div class="bar"><i data-ic="search"></i><input id="q" spellcheck="false" autocomplete="off" placeholder="Search or enter address"><button id="go" class="launch go" aria-label="Launch">Launch</button></div>
+      <div class="pills"><button data-view="games"><i data-ic="game"></i>Games</button><button id="pillMusic"><i data-ic="music"></i>Music</button><button data-view="cinema"><i data-ic="film"></i>Movies</button><button data-view="ai"><i data-ic="spark"></i>AI</button><button data-view="chat"><i data-ic="chat"></i>Chat</button><button data-view="links"><i data-ic="link"></i>Links</button></div>
+      <button class="promo" data-view="ai"><span class="tag">AI</span><span class="txt">Stuck on a problem? Get step-by-step help from Math Hacks AI</span><i data-ic="right"></i></button>
+      <div class="chips">
+        
+        <button id="cWall">Wallpapers &amp; Live OS</button>
+        <button id="cUpload">Upload Picture</button>
+        <button id="cLow">Low Detail Mode: Off</button>
+      </div>
+      <div class="quick" id="quick"></div>
+      <div class="note" id="note"></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-games" hidden>
+    <div class="vhead">
+      <div><h2>Game Library</h2><p id="gCount"></p></div>
+      <div class="gtools"><div class="mode" id="gMode" role="group" aria-label="Game mode"><button type="button" data-m="normal" class="on">Normal</button><button type="button" data-m="cloud">Cloud</button></div><input id="gSearch" placeholder="Search games…"><select id="gSort"><option value="az">A – Z</option><option value="za">Z – A</option><option value="recent">Recently played</option></select></div>
+    </div>
+    <div class="cats" id="gCats"></div>
+    <div class="grid" id="gGrid"></div>
+    <div id="gCloud" hidden></div>
+    <div class="game-library-foot"><p class="hint">Imported Yahiazakiz OS + HALO OS catalogs (22,000 games). External game pages, navigation and game assets use the Mathhacks Halo backend.</p><button class="btn" id="gMore" type="button" hidden>Load more games</button></div>
+  </section>
+
+  <section class="view" id="v-links" hidden>
+    <div class="vhead"><div><h2>Links</h2><p>Opens inside the proxy.</p></div></div>
+    <div class="cats" id="lCats"></div>
+    <div class="grid links" id="lGrid"></div>
+  </section>
+
+  <section class="view wide" id="v-chat" hidden>
+    <div class="dc">
+      <aside class="dcch"><div class="dchead">Math Hacks</div><div id="chList"></div><div class="grow"></div><button class="dcme" id="chMe"></button></aside>
+      <div class="dcmain">
+        <div class="dctitle" id="chTitle"># general</div>
+        <div class="dcmsgs" id="chMsgs"></div>
+        <form class="dcform" id="chForm"><input id="chIn" maxlength="500" autocomplete="off" placeholder="Message #general"><button class="launch go" aria-label="Send"><i data-ic="right"></i></button></form>
+      </div>
+      <aside class="dcmem"><div class="dchead">Online — <span id="chN">0</span></div><div id="chMem"></div></aside>
+    </div>
+  </section>
+
+  <section class="view" id="v-settings" hidden>
+    <div class="vhead"><div><h2>Settings</h2><p>Saved on this device.</p></div></div>
+    <div class="cards">
+      <div class="card"><h3>Proxy</h3>
+        <label>Search engine<select id="sEngine"><option value="https://duckduckgo.com/?q=%s">DuckDuckGo</option><option value="https://www.google.com/search?q=%s">Google</option><option value="https://www.bing.com/search?q=%s">Bing</option><option value="https://search.brave.com/search?q=%s">Brave</option></select></label>
+        <label>Halo backend URL<input id="sWisp" spellcheck="false" placeholder="Local Halo backend: port 8080"></label>
+        <button class="btn" id="sApply">Apply</button>
+      </div>
+      <div class="card"><h3>HALO Diagnostics</h3>
+        <p class="muted">Live status for proxy, engine, memory and features. No private data is sent or shown.</p>
+        <pre id="diagOut" style="font-size:11px;max-height:220px;overflow:auto;background:rgba(0,0,0,.25);padding:10px;border-radius:8px;white-space:pre-wrap;word-break:break-word;">Click Run diagnostics…</pre>
+        <button class="btn" id="sDiag">Run diagnostics</button>
+        <button class="btn ghost" id="sDiagCopy">Copy report</button>
+      </div>
+      <div class="card"><h3>Ad &amp; tracker blocker</h3>
+        <label class="row"><input type="checkbox" id="sAdBlock" checked> Block common ads, trackers, and ad pop-ups</label>
+        <p class="muted">Best-effort blocking for common ad-network requests and page overlays. Some sites may still show first-party or in-player ads.</p>
+      </div>
+      <div class="card"><h3>Tab cloak</h3>
+        <label>Preset<select id="sCloak"><option value="">None (Math Hacks)</option><option value="classroom">Google Classroom</option><option value="drive">Google Drive</option><option value="docs">Google Docs</option><option value="canvas">Canvas</option><option value="schoology">Schoology</option></select></label>
+        <label>Panic key<input id="sPanicKey" maxlength="1" placeholder="`"></label>
+        <label>Panic URL<input id="sPanicUrl" placeholder="https://classroom.google.com"></label>
+        <button class="btn" id="cBlank">Open in About:Blank</button>
+      </div>
+      <div class="card"><h3>Look</h3>
+        <label>Wallpaper<select id="sWall"></select></label>
+        <label class="row"><input type="checkbox" id="sLow"> Low detail mode (no animation)</label>
+        <label class="row"><input type="checkbox" id="sHat"> Holiday hat</label>
+        <button class="btn" id="sUpload">Upload picture</button>
+        <button class="btn ghost" id="sClear">Reset all data</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v-privacy" hidden>
+    <div class="vhead"><div><h2>Privacy</h2></div></div>
+    <div class="cards one"><div class="card prose">
+      <p>Everything you save (favorites, recent games, settings, wallpaper, AI chats and memories) stays in this browser's local storage. AI messages are sent to the AI provider through this server to get a reply.</p>
+      <p>Browsing uses the Mathhacks Halo backend on this server. That server — and the sites you visit — can still see the traffic that leaves it, so don't sign in to anything you wouldn't trust the host with.</p>
+      <p>The "users online" number is an anonymous in-memory counter of recent visits and is not stored.</p>
+    </div></div>
+  </section>
+
+  <section class="view wide mathhacks-ai-view" id="v-ai" hidden>
+    <iframe id="mathhacksAiFrame" title="MathHacks AI" src="/mathhacks-ai/" loading="lazy" allow="clipboard-read; clipboard-write" referrerpolicy="same-origin"></iframe>
+  </section>
+  <section class="view cinema-view" id="v-cinema" hidden>
+    <iframe id="cinemaFrame" title="MATHHACKS CINEMA" loading="lazy" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+  </section>
+  <section class="view" id="v-search" hidden></section>
+  <div id="frames"></div>
+</main>
+
+<div id="player" hidden>
+  <div class="phead"><b id="pName"></b><span class="grow"></span>
+    <button id="pFav" title="Favorite">☆</button><button id="pFull" title="Fullscreen"><i data-ic="full"></i></button><button id="pClose" title="Close"><i data-ic="x"></i></button></div>
+  <div id="pLoad" class="pload" hidden>
+    <div class="pload-inner">
+      <div class="pload-spin"></div>
+      <b id="pLoadTitle">Starting game…</b>
+      <p id="pLoadMsg">Preparing proxy engine</p>
+      <div class="pload-stages" id="pStages"></div>
+      <button class="btn" id="pRetry" hidden>Retry</button>
+    </div>
+  </div>
+  <iframe id="pFrame" allow="fullscreen; gamepad; autoplay; clipboard-read; clipboard-write" referrerpolicy="no-referrer"></iframe>
+</div>
+<div id="toast"></div>
+<input type="file" id="file" accept="image/*" hidden>
+<script src="/js/engine.js?v=halo-port-8080"></script>
+<script src="/js/cloud.js"></script>
+<script src="/js/app.js?v=halo-health-1"></script>
+<script src="/js/nature-scene.js?v=1"></script>
+<script src="/js/nature.js?v=1"></script>
+<script src="/js/personalize.js?v=1"></script>
+</body>
+</html>

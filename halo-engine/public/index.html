@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>New Tab</title>
+  <meta name="description" content="Browse the web privately.">
+  <link rel="icon" type="image/svg+xml" href="/__pd/ui/icon.svg">
+  <!-- Web fonts load without holding up the first paint (the system font shows until they arrive).
+       Through the browser, so Google never sees who opens the browser (and it works where Google is blocked). -->
+  <link href="/p/https/fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="/__pd/ui/styles.css">
+  <link rel="stylesheet" href="/__pd/ui/browser.css">
+  <script>
+    // Applies the Layout + Appearance settings as classes on <html>. Runs here before
+    // first paint (settings live in localStorage), and again from script.js on change.
+    window.__pdLook = function (s) {
+      var root = document.documentElement, c = root.classList;
+      var layout = s.layout || 'classic';
+      ['classic', 'dynamic', 'compact', 'vertical'].forEach(function (l) { c.toggle('layout-' + l, l === layout); });
+      c.toggle('tabs-right', layout === 'vertical' && !!s.tabsRight);
+      c.toggle('tabs-autoexpand', layout === 'vertical' && !!s.autoExpand);
+      c.toggle('addr-left', s.centeredAddress === false);
+      c.toggle('addr-progress', !!s.addressProgress);
+      c.toggle('frameless', !!s.frameless);
+      c.toggle('rounded-frame', !!s.roundedFrame);
+      c.toggle('hide-home', s.showHome === false);
+      ['always', 'ntp'].forEach(function (b) { c.toggle('bm-' + b, s.bookmarksBar === b); });
+      ['forward', 'reload', 'burn', 'extmenu', 'profile'].forEach(function (id) {
+        c.toggle('tb-hide-' + id, (s.toolbarHidden || []).indexOf(id) !== -1);
+      });
+      if (s.theme && s.theme !== 'system') root.setAttribute('data-theme', s.theme);
+      else root.removeAttribute('data-theme');
+      // Customize > Accent colour.
+      var accent = /^#[0-9a-f]{6}$/i.test(s.kbAccent || '') ? s.kbAccent : '';
+      if (accent) root.style.setProperty('--accent', accent); else root.style.removeProperty('--accent');
+      c.toggle('kb-accent', !!accent);
+      c.toggle('kb-tint', !!accent && !!s.kbTint);
+    };
+    try { window.__pdLook(JSON.parse(localStorage.getItem('pd-settings') || '{}')); } catch (e) {}
+    // A theme extension's colours (set by script.js), put up before the first paint.
+    try {
+      var extTheme = JSON.parse(localStorage.getItem('pd-ext-theme') || 'null');
+      if (extTheme && extTheme.css) {
+        var st = document.createElement('style');
+        st.id = 'extThemeStyle';
+        st.textContent = extTheme.css;
+        document.head.appendChild(st);
+        document.documentElement.classList.add('ext-theme');
+      }
+    } catch (e) {}
+  </script>
+</head>
+<body>
+
+  <!-- Frameless mode: pointing at an edge of the window brings the browser UI back -->
+  <div class="edge edge--top" aria-hidden="true"></div>
+  <div class="edge edge--side" aria-hidden="true"></div>
+
+  <!-- ===== Browser UI: tab strip, toolbar, bookmarks bar ===== -->
+  <header class="chrome" id="chrome">
+  <!-- ===== Tab strip ===== -->
+  <div class="tabbar">
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <button class="tab-new" id="newTab" aria-label="New tab" title="New tab">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <span class="tab-new__label">New tab</span>
+    </button>
+    <div class="tabbar__spacer"></div>
+    <button class="tool-btn fire" id="fireBtn" aria-label="Burn all tabs" title="Burn tabs and data">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2c1 3.5-.6 5.6-2 7.2C8.6 10.8 7 12.6 7 15a5 5 0 0 0 10 0c0-1.7-.7-3.1-1.6-4.2.1 1.5-.6 2.6-1.6 3 .6-3.5-.6-8.6-1.8-11.8Z"/></svg>
+    </button>
+  </div>
+
+  <!-- ===== Toolbar ===== -->
+  <div class="toolbar">
+    <div class="toolbar__nav">
+      <button class="tool-btn" id="homeBtn" aria-label="Home" title="Home">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20h-5v-6h-6v6H4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      </button>
+      <span class="divider"></span>
+      <button class="tool-btn" id="backBtn" disabled aria-label="Back" title="Back">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="tool-btn hide-sm" id="fwdBtn" disabled aria-label="Forward" title="Forward">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="tool-btn hide-sm" id="reloadBtn" aria-label="Reload">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+
+    <form class="address" id="addressForm" autocomplete="off" role="search">
+      <input class="address__input" id="addressInput" type="text" placeholder="Search or enter address" aria-label="Search or enter address">
+      <button class="address__go" type="submit" aria-label="Search" title="Search">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+      <!-- Password manager: shows when there's a sign-in to save (opens "Save password?" again) -->
+      <button class="address__go address__key" type="button" id="addressKey" aria-label="Save password" title="Save password" hidden>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="8" cy="15" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m11 12 8-8m-3 3 2.5 2.5M14 9l2 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </button>
+      <!-- Shows while this tab is zoomed in or out -->
+      <button class="address__go kb-zoom-btn" type="button" id="kbZoomBtn" aria-label="Zoom" title="Zoom" hidden>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m15 15 5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M8 10.5h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path class="kb-zoom-btn__plus" d="M10.5 8v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+      <div class="address__progress" id="addrProgress" aria-hidden="true"></div>
+    </form>
+
+    <div class="toolbar__end">
+      <!-- Buttons for Chrome Web Store extensions, and their pop-up -->
+      <div class="menu-wrap ext-actions-wrap">
+        <div class="ext-actions" id="extActions"></div>
+        <div class="panel ext-popup" id="extPopup" hidden>
+          <iframe id="extPopupFrame" title="Extension pop-up"></iframe>
+        </div>
+      </div>
+      <!-- Extension buttons: each shows only while its extension is installed -->
+      <div class="menu-wrap" id="volumeWrap" hidden>
+        <button class="tool-btn" id="volumeBtn" aria-label="Volume Boost" aria-haspopup="dialog" aria-expanded="false" title="Volume Boost">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <span class="badge badge--vol" id="volumeBadge" hidden></span>
+        </button>
+        <div class="panel" id="volumePanel" role="dialog" aria-label="Volume Boost" hidden>
+          <div class="panel__head">
+            <div>
+              <div class="panel__site" id="volumeSite">This tab</div>
+              <div class="panel__status panel__status--ext">Volume Boost</div>
+            </div>
+          </div>
+          <div class="vol">
+            <div class="vol__value"><strong id="volumeValue">100</strong>%</div>
+            <input type="range" class="vol__range" id="volumeRange" min="0" max="600" step="10" value="100" aria-label="Volume for this tab">
+            <div class="vol__marks"><span>0%</span><span>100%</span><span>600%</span></div>
+            <button type="button" class="link-btn" id="volumeReset">Reset to 100%</button>
+          </div>
+          <div class="panel__foot">Applies to this tab only. Very high boosts can distort loud audio.</div>
+        </div>
+      </div>
+      <div class="menu-wrap" id="darkWrap" hidden>
+        <button class="tool-btn" id="darkBtn" aria-label="Dark Mode" aria-haspopup="dialog" aria-expanded="false" title="Dark Mode">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="panel" id="darkPanel" role="dialog" aria-label="Dark Mode" hidden>
+          <div class="panel__head">
+            <div>
+              <div class="panel__site">Dark Mode</div>
+              <div class="panel__status panel__status--ext" id="darkStatus">On for all sites</div>
+            </div>
+            <label class="switch" title="Dark Mode for all sites">
+              <input type="checkbox" id="darkAll">
+              <span class="switch__track"></span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-row__title">Use on <span id="darkSite">this site</span></div>
+              <div class="setting-row__desc">Sites that are already dark are left as they are</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="darkSiteToggle"><span class="switch__track"></span></label>
+          </div>
+        </div>
+      </div>
+      <!-- Extensions menu: every extension, with a pin to keep its button on the toolbar -->
+      <div class="menu-wrap" id="extMenuWrap" hidden>
+        <button class="tool-btn" id="extMenuBtn" aria-label="Extensions" title="Extensions" aria-haspopup="true" aria-expanded="false">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 6V5a2 2 0 1 1 4 0v1h3.5a1 1 0 0 1 1 1v3.5h1a2 2 0 1 1 0 4h-1V18a1 1 0 0 1-1 1H5.5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="menu ext-menu" id="extMenu" role="menu" aria-label="Extensions" hidden>
+          <div class="ext-menu__title">Extensions</div>
+          <div id="extMenuList"></div>
+          <hr>
+          <button role="menuitem" id="extMenuManage">Manage extensions</button>
+        </div>
+      </div>
+      <!-- Profiles: who's browsing. Each profile has its own settings, history, favorites, extensions and sign-ins -->
+      <div class="menu-wrap">
+        <button class="tool-btn profile-btn" id="profileBtn" aria-label="Profile" title="Profile" aria-haspopup="dialog" aria-expanded="false">
+          <span class="avatar avatar--sm" id="profileBtnAvatar" aria-hidden="true"></span>
+        </button>
+        <div class="panel profile-panel" id="profilePanel" role="dialog" aria-label="Profiles" hidden>
+          <div class="profile-panel__me">
+            <span class="avatar avatar--lg" id="profileMeAvatar" aria-hidden="true"></span>
+            <div class="profile-panel__name" id="profileMeName"></div>
+            <div class="profile-panel__sub">Your settings, history, favorites, extensions and sign-ins stay in this profile</div>
+          </div>
+          <div class="profile-panel__label" id="profileOthersLabel">Other profiles</div>
+          <div class="profile-panel__list" id="profileOthers" role="list"></div>
+          <div class="profile-panel__actions">
+            <button type="button" class="profile-action" id="profileAddBtn">
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2.5v11M2.5 8h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              Add profile
+            </button>
+            <button type="button" class="profile-action" id="profileManageBtn">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M6 18l1.6-1.6M16.4 7.6 18 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              Manage profiles
+            </button>
+          </div>
+        </div>
+      </div>
+      <span class="gk-private-badge" id="gkPrivateBadge" title="Private window: history isn't saved" hidden>
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M3 9.5c0-1.4 1.1-2.5 2.5-2.5h13c1.4 0 2.5 1.1 2.5 2.5v1.2c0 3.2-2.3 5.8-5.2 5.8-1.6 0-2.6-.9-3.3-2.2a.5.5 0 0 0-.9 0c-.7 1.3-1.7 2.2-3.3 2.2C5.3 16.5 3 13.9 3 10.7V9.5Z" fill="currentColor"/><circle cx="8" cy="11" r="1.6" fill="#25003e"/><circle cx="16" cy="11" r="1.6" fill="#25003e"/></svg>
+        Private
+      </span>
+      <div class="menu-wrap">
+        <button class="tool-btn" id="menuBtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Bookmarks bar (your Favorites) ===== -->
+  <nav class="bookmarks" id="bookmarksBar" aria-label="Bookmarks bar"></nav>
+  </header>
+
+  <!-- Right-click menu for tabs, tab groups and group chips in the bookmarks bar -->
+  <div class="menu ctx-menu" id="ctxMenu" role="menu" hidden></div>
+
+  <!-- Tab group editor: name, colour and actions -->
+  <div class="panel group-editor" id="groupEditor" role="dialog" aria-label="Tab group" hidden>
+    <input type="text" class="group-editor__name" id="groupName" placeholder="Name this group" aria-label="Group name" maxlength="40" autocomplete="off">
+    <div class="group-editor__colors" id="groupColors" role="radiogroup" aria-label="Group colour"></div>
+    <div class="group-editor__actions">
+      <button type="button" data-gaction="new-tab">New tab in group</button>
+      <button type="button" data-gaction="ungroup">Ungroup</button>
+      <button type="button" data-gaction="close">Close group</button>
+    </div>
+  </div>
+
+  <!-- Tab hover preview card -->
+  <div class="tab-card" id="tabCard" role="tooltip" hidden>
+    <img class="tab-card__img" id="tabCardImg" alt="" hidden>
+    <div class="tab-card__body">
+      <div class="tab-card__title" id="tabCardTitle"></div>
+      <div class="tab-card__host" id="tabCardHost"></div>
+      <div class="tab-card__mem" id="tabCardMem" hidden></div>
+      <div class="tab-card__state" id="tabCardState" hidden>Inactive tab · memory freed up</div>
+    </div>
+  </div>
+
+  <!-- ===== Workspace: the page area, plus the side panel when it's open ===== -->
+  <div class="workspace" id="workspace">
+
+  <!-- Page area: new tab page + one iframe per open site -->
+  <div class="viewport" id="viewport">
+  <div class="loadbar" id="loadbar"></div>
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+  <main class="ntp" id="ntp">
+
+    <form class="search" id="searchForm" autocomplete="off" role="search">
+      <svg class="search__icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <input class="search__input" id="searchInput" type="text" placeholder="Search privately" aria-label="Search privately">
+    </form>
+
+    <section class="favorites" aria-label="Favorites">
+      <div class="fav-grid" id="favGrid"></div>
+    </section>
+
+    <section class="card report" id="report">
+      <button class="report__head" id="reportToggle" aria-expanded="true">
+        <span class="report__title">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.5 4.5 5.7v5.8c0 4.7 3.2 8.9 7.5 10 4.3-1.1 7.5-5.3 7.5-10V5.7L12 2.5Z" fill="#21c06e"/><path d="m8.8 12 2.2 2.2 4.3-4.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Protections Report
+        </span>
+        <svg class="chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m6 15 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="report__body" id="reportBody">
+        <p class="report__stat"><strong id="blockedCount">0</strong> ads &amp; trackers blocked</p>
+        <p class="muted" id="reportEmpty">No ads blocked yet. Sites you visit will show up here.</p>
+        <ul class="blocked-list" id="topBlocked"></ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== Settings (proxyduck://settings) ===== -->
+  <section class="settings" id="settingsView" hidden>
+    <aside class="settings__nav">
+      <div class="settings__brand">
+        <img src="/__pd/ui/icon.svg" alt="" width="30" height="30">
+        <span>Settings</span>
+      </div>
+      <nav aria-label="Settings sections">
+        <a href="#set-appearance" class="settings__link is-active" aria-current="page">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M14.5 4.5 19.5 9.5 10 19H5v-5l9.5-9.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m12.5 6.5 5 5" stroke="currentColor" stroke-width="1.6"/></svg>
+          Appearance
+        </a>
+        <a href="#set-privacy" class="settings__link">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="15.2" r="1.3" fill="currentColor"/></svg>
+          Privacy and security
+        </a>
+        <a href="#set-search" class="settings__link">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          Search engine
+        </a>
+        <a href="#set-kb-startup" class="settings__link kb-only">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3.5v8.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M7.4 6.6a7.5 7.5 0 1 0 9.2 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          On startup
+        </a>
+        <a href="#set-performance" class="settings__link">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4.2 16.5a8.5 8.5 0 1 1 15.6 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="m12 14 4-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="14" r="1.6" fill="currentColor"/></svg>
+          Performance
+        </a>
+        <a href="#set-profiles" class="settings__link">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 19.5c.8-3.4 3.6-5.2 7-5.2s6.2 1.8 7 5.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          Profiles
+        </a>
+        <hr class="settings__sep">
+        <a href="#" class="settings__link" data-open="passwords">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="8" cy="15" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m11 12 8-8m-3 3 2.5 2.5M14 9l2 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          Passwords
+          <svg class="settings__ext" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M17 14v5H5V7h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <a href="#" class="settings__link" data-open="history">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.5H8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 8v4.2l2.8 1.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          History
+          <svg class="settings__ext" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M17 14v5H5V7h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <a href="#" class="settings__link" data-open="extensions">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 4.5h3.5v2a1.75 1.75 0 1 0 3.5 0v-2h3.5v6h-2a1.75 1.75 0 1 0 0 3.5h2v5.5h-6v-2a1.75 1.75 0 1 0-3.5 0v2H4.5V14h2a1.75 1.75 0 1 0 0-3.5h-2v-6Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+          Extensions
+          <svg class="settings__ext" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M17 14v5H5V7h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+      </nav>
+      <!-- Reset settings: the first press asks, the second resets -->
+      <button type="button" class="settings__link settings__reset" id="settingsReset">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.5H8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span id="settingsResetLabel">Reset settings</span>
+      </button>
+    </aside>
+
+    <div class="settings__main">
+      <label class="settings__search">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <input type="search" id="settingsSearch" placeholder="Search settings" aria-label="Search settings">
+      </label>
+
+      <!-- ===== On startup, home page and browsing ===== -->
+      <div id="set-kb-startup" class="kb-only" hidden>
+        <section class="settings__section">
+          <h2 class="settings__heading">On startup</h2>
+          <div class="settings__card settings__card--pad">
+            <div class="radio-list" role="radiogroup" aria-label="On startup" data-search="on startup open new tab page continue where you left off restore session specific page">
+              <label class="radio-row"><input type="radio" name="kbStartup" value="ntp"><span><span class="radio-row__title">Open the New Tab page</span></span></label>
+              <label class="radio-row"><input type="radio" name="kbStartup" value="continue"><span><span class="radio-row__title">Continue where you left off</span><span class="radio-row__desc">Your tabs come back, pinned ones too. Websites load when you go to them.</span></span></label>
+              <label class="radio-row"><input type="radio" name="kbStartup" value="page"><span><span class="radio-row__title">Open a specific page</span></span></label>
+              <form class="keep-add kb-url-form" id="kbStartupForm" autocomplete="off">
+                <input type="text" id="kbStartupUrl" placeholder="Enter a web address" aria-label="Page to open on startup" spellcheck="false">
+                <button type="submit" class="btn-outline">Save</button>
+                <button type="button" class="link-btn" id="kbStartupCurrent">Use current page</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings__section">
+          <h2 class="settings__heading">Home button</h2>
+          <div class="settings__card settings__card--pad">
+            <div class="radio-list" role="radiogroup" aria-label="Home button opens" data-search="home button page homepage new tab custom address">
+              <label class="radio-row"><input type="radio" name="kbHome" value="ntp"><span><span class="radio-row__title">New Tab page</span></span></label>
+              <label class="radio-row"><input type="radio" name="kbHome" value="page"><span><span class="radio-row__title">A web address</span><span class="radio-row__desc">Alt+Home also goes there</span></span></label>
+              <form class="keep-add kb-url-form" id="kbHomeForm" autocomplete="off">
+                <input type="text" id="kbHomeUrl" placeholder="Enter a web address" aria-label="Home page address" spellcheck="false">
+                <button type="submit" class="btn-outline">Save</button>
+                <button type="button" class="link-btn" id="kbHomeCurrent">Use current page</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings__section">
+          <h2 class="settings__heading">Browsing</h2>
+          <div class="settings__card">
+            <div class="setting-row" data-search="right click context menu websites links images shift">
+              <div>
+                <div class="setting-row__title">Use the browser's right-click menu on websites</div>
+                <div class="setting-row__desc">Open links in new tabs, save and copy images, control videos and more. Hold Shift while right-clicking for your device's own menu.</div>
+              </div>
+              <label class="switch"><input type="checkbox" id="setKbContextMenu" aria-label="Use the browser's right-click menu on websites"><span class="switch__track"></span></label>
+            </div>
+            <div class="setting-row" data-search="switch to new tab immediately open link background ctrl click middle">
+              <div>
+                <div class="setting-row__title">Switch to links you open in a new tab</div>
+                <div class="setting-row__desc">Middle-click and Ctrl+click open links next to the current tab, in the background unless this is on.</div>
+              </div>
+              <label class="switch"><input type="checkbox" id="setKbSwitchNewTab" aria-label="Switch to links you open in a new tab"><span class="switch__track"></span></label>
+            </div>
+            <div class="setting-row" data-search="confirm before closing multiple tabs warn window">
+              <div>
+                <div class="setting-row__title">Ask before closing several tabs at once</div>
+                <div class="setting-row__desc">Close other tabs, close tabs to the right, and closing the window</div>
+              </div>
+              <label class="switch"><input type="checkbox" id="setKbWarnClose" aria-label="Ask before closing several tabs at once"><span class="switch__track"></span></label>
+            </div>
+            <button type="button" class="setting-row setting-row--link" id="kbShortcutsBtn" data-search="keyboard shortcuts keys hotkeys list ctrl">
+              <span>
+                <span class="setting-row__title">Keyboard shortcuts</span>
+                <span class="setting-row__desc">Every shortcut, in one list</span>
+              </span>
+              <svg class="chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <div id="set-appearance">
+        <section class="settings__section kb-only">
+          <h2 class="settings__heading">Customize</h2>
+          <div class="settings__card">
+            <button type="button" class="setting-row setting-row--link" id="kbCustomizeBtn" data-search="customize new tab page background wallpaper accent colour color clock shortcuts">
+              <span>
+                <span class="setting-row__title">Customize your New Tab page and colours</span>
+                <span class="setting-row__desc">Background, accent colour, clock, shortcuts and Protections Report</span>
+              </span>
+              <svg class="chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </section>
+        <section class="settings__section">
+          <h2 class="settings__heading">Layout</h2>
+          <div class="settings__card">
+            <div class="layout-picker" role="radiogroup" aria-label="Tab layout" data-search="layout tabs horizontal classic dynamic compact vertical sidebar">
+              <label class="layout-option">
+                <input type="radio" name="layout" value="classic">
+                <span class="layout-preview layout-preview--classic" aria-hidden="true">
+                  <span class="lp-tabs"><i></i><i></i><i></i></span>
+                  <span class="lp-bar"></span>
+                  <span class="lp-page"></span>
+                </span>
+                <span class="layout-name">Classic</span>
+                <span class="layout-radio" aria-hidden="true"></span>
+              </label>
+              <label class="layout-option">
+                <input type="radio" name="layout" value="dynamic">
+                <span class="layout-preview layout-preview--dynamic" aria-hidden="true">
+                  <span class="lp-bar"></span>
+                  <span class="lp-tabs"><i></i><i></i><i></i></span>
+                  <span class="lp-page"></span>
+                </span>
+                <span class="layout-name">Dynamic</span>
+                <span class="layout-radio" aria-hidden="true"></span>
+              </label>
+              <label class="layout-option">
+                <input type="radio" name="layout" value="compact">
+                <span class="layout-preview layout-preview--compact" aria-hidden="true">
+                  <span class="lp-row"><b></b><i></i><i></i><i></i></span>
+                  <span class="lp-page"></span>
+                </span>
+                <span class="layout-name">Compact</span>
+                <span class="layout-radio" aria-hidden="true"></span>
+              </label>
+              <label class="layout-option">
+                <input type="radio" name="layout" value="vertical">
+                <span class="layout-preview layout-preview--vertical" aria-hidden="true">
+                  <span class="lp-side"><i></i><i></i><i></i><i></i></span>
+                  <span class="lp-bar"></span>
+                  <span class="lp-page"></span>
+                </span>
+                <span class="layout-name">Vertical</span>
+                <span class="layout-radio" aria-hidden="true"></span>
+              </label>
+            </div>
+
+            <div class="setting-row" data-needs-vertical data-search="vertical tabs right side position">
+              <div>
+                <div class="setting-row__title">Show vertical tabs on right side</div>
+              </div>
+              <label class="switch"><input type="checkbox" id="setTabsRight"><span class="switch__track"></span></label>
+            </div>
+            <div class="setting-row" data-needs-vertical data-search="auto expand tabs hover collapse narrow sidebar">
+              <div>
+                <div class="setting-row__title">Auto expand tabs on hover</div>
+                <div class="setting-row__desc">Keep the tab list narrow until you point at it</div>
+              </div>
+              <label class="switch"><input type="checkbox" id="setAutoExpand"><span class="switch__track"></span></label>
+            </div>
+            <div class="setting-row" data-search="centered address bar center middle toolbar">
+              <div class="setting-row__title">Centered address bar</div>
+              <label class="switch"><input type="checkbox" id="setCenteredAddress" aria-label="Centered address bar"><span class="switch__track"></span></label>
+            </div>
+            <div class="setting-row" data-search="minimal url address bar domain only short hide path">
+              <div>
+                <div class="setting-row__title">Minimal URL in the address bar</div>
+                <div class="setting-row__desc">Shows just the site's name until you click into the address bar</div>
+              </div>
+              <label class="switch"><input type="checkbox" id="setMinimalUrl" aria-label="Minimal URL in the address bar"><span class="switch__track"></span></label>
+            </div>
+            <div class="setting-row" data-search="loading progress address bar bar load indicator">
+              <div class="setting-row__title">Show loading progress in the address bar</div>
+              <label class="switch"><input type="checkbox" id="setAddressProgress" aria-label="Show loading progress in the address bar"><span class="switch__track"></span></label>
+            </div>
+            <div class="setting-row" data-search="frameless mode hide browser ui toolbar tabs fullscreen edge hover">
+              <div>
+                <div class="setting-row__title">Frameless mode</div>
+                <div class="setting-row__desc">Automatically hide browser UI until you hover the window edge</div>
+              </div>
+              <label class="switch"><input type="checkbox" id="setFrameless" aria-label="Frameless mode"><span class="switch__track"></span></label>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings__section">
+          <h2 class="settings__heading">Appearance</h2>
+          <div class="settings__card">
+            <div class="setting-row" data-search="theme dark light black amoled colors color scheme mode">
+              <div>
+                <div class="setting-row__title">Theme</div>
+                <div class="setting-row__desc" id="themeDesc"></div>
+              </div>
+              <div class="setting-row__end">
+                <select class="select" id="setTheme" aria-label="Theme">
+                  <option value="system">Match system</option>
+                  <option value="dark">Dark</option>
+                  <option value="light">Light</option>
+                  <option value="black">True black (AMOLED)</option>
+                </select>
+                <span class="setting-row__sep" aria-hidden="true"></span>
+                <button type="button" class="btn-outline" id="themeReset">Reset to default</button>
+              </div>
+            </div>
+            <div class="setting-row" data-search="customize your toolbar buttons forward reload burn fire hide show">
+              <button type="button" class="setting-row__toggle" id="toolbarCustomToggle" aria-expanded="false" aria-controls="toolbarCustom">
+                <span class="setting-row__title">Customize your toolbar</span>
+                <svg class="chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <button type="button" class="btn-outline" id="toolbarReset">Reset to default</button>
+            </div>
+            <div class="toolbar-custom" id="toolbarCustom" hidden>
+              <label class="check-row"><input type="checkbox" data-tb="forward"> Forward button</label>
+              <label class="check-row"><input type="checkbox" data-tb="reload"> Reload button</label>
+              <label class="check-row"><input type="checkbox" data-tb="burn"> Burn tabs button</label>
+              <label class="check-row"><input type="checkbox" data-tb="extmenu"> Extensions button</label>
+              <label class="check-row"><input type="checkbox" data-tb="profile"> Profile button</label>
+              <p class="toolbar-custom__hint">Tip: right-click a toolbar button to remove it.</p>
+            </div>
+            <div class="setting-row" data-search="rounded frame around web contents corners border page">
+              <div class="setting-row__title">Show a rounded frame around web contents</div>
+              <label class="switch"><input type="checkbox" id="setRoundedFrame" aria-label="Show a rounded frame around web contents"><span class="switch__track"></span></label>
+            </div>
+            <div class="setting-row" data-search="show home button toolbar new tab page">
+              <div>
+                <div class="setting-row__title">Show home button</div>
+                <div class="setting-row__desc" id="homeDesc"></div>
+              </div>
+              <label class="switch"><input type="checkbox" id="setShowHome" aria-label="Show home button"><span class="switch__track"></span></label>
+            </div>
+            <div class="setting-row" data-search="bookmarks bar favorites always never new tab page">
+              <div>
+                <div class="setting-row__title">Bookmarks bar</div>
+                <div class="setting-row__desc">Shows your Favorites under the toolbar</div>
+              </div>
+              <select class="select" id="setBookmarksBar" aria-label="Bookmarks bar">
+                <option value="always">Always show</option>
+                <option value="ntp">Only show on New Tab page</option>
+                <option value="never">Never show</option>
+              </select>
+            </div>
+            <div class="setting-row" id="bmGroupsRow" data-search="show tab groups in bookmarks bar">
+              <div>
+                <div class="setting-row__title">Show tab groups in bookmarks bar</div>
+                <div class="setting-row__desc">Right-click a tab to put it in a group</div>
+              </div>
+              <label class="switch"><input type="checkbox" id="setBookmarksTabGroups" aria-label="Show tab groups in bookmarks bar"><span class="switch__track"></span></label>
+            </div>
+            <div class="setting-row" id="tabCardRow" data-search="tab hover preview card tooltip">
+              <div class="setting-row__title">Tab hover preview card</div>
+              <label class="switch"><input type="checkbox" id="setTabCard" aria-label="Tab hover preview card"><span class="switch__track"></span></label>
+            </div>
+            <div class="setting-row setting-row--sub" data-needs-tabcard data-search="tab hover preview card images picture">
+              <div>
+                <div class="setting-row__title">Show tab preview images</div>
+                <div class="setting-row__desc">Uses the picture the site picked for sharing, when it has one</div>
+              </div>
+              <label class="switch"><input type="checkbox" id="setTabCardImages" aria-label="Show tab preview images"><span class="switch__track"></span></label>
+            </div>
+            <div class="setting-row setting-row--sub" data-needs-tabcard data-search="tab hover preview card memory usage size">
+              <div>
+                <div class="setting-row__title">Show tab memory usage</div>
+                <div class="setting-row__desc">An estimate from what the page has loaded. Browsers don't tell web pages the real per-tab memory.</div>
+              </div>
+              <label class="switch"><input type="checkbox" id="setTabCardMemory" aria-label="Show tab memory usage"><span class="switch__track"></span></label>
+            </div>
+            <div class="setting-row" data-search="font size text bigger smaller websites">
+              <div class="setting-row__title">Font size</div>
+              <select class="select" id="setFontSize" aria-label="Font size">
+                <option value="9">Very small</option>
+                <option value="12">Small</option>
+                <option value="16">Medium (Recommended)</option>
+                <option value="20">Large</option>
+                <option value="24">Very large</option>
+              </select>
+            </div>
+            <button type="button" class="setting-row setting-row--link" id="fontsToggle" aria-expanded="false" aria-controls="fontsCustom" data-search="customize fonts standard serif monospace typeface font family">
+              <span class="setting-row__title">Customize fonts</span>
+              <svg class="chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="fonts-custom" id="fontsCustom" hidden>
+              <label class="fonts-custom__row">
+                <span>Standard font</span>
+                <select class="select" id="setFontStandard">
+                  <option value="">Site default</option>
+                  <option value="system-ui, sans-serif">System UI</option>
+                  <option value="Arial, Helvetica, sans-serif">Arial</option>
+                  <option value="Verdana, sans-serif">Verdana</option>
+                  <option value="'Segoe UI', sans-serif">Segoe UI</option>
+                  <option value="Georgia, serif">Georgia</option>
+                  <option value="'Times New Roman', Times, serif">Times New Roman</option>
+                </select>
+              </label>
+              <label class="fonts-custom__row">
+                <span>Fixed-width font</span>
+                <select class="select" id="setFontMono">
+                  <option value="">Site default</option>
+                  <option value="Consolas, monospace">Consolas</option>
+                  <option value="'Courier New', Courier, monospace">Courier New</option>
+                  <option value="ui-monospace, monospace">System monospace</option>
+                </select>
+              </label>
+              <p class="fonts-custom__hint">Used for text on websites that don't pick their own font.</p>
+            </div>
+            <div class="setting-row" data-search="page zoom scale bigger smaller websites default">
+              <div class="setting-row__title">Page zoom</div>
+              <select class="select" id="setPageZoom" aria-label="Page zoom">
+                <option value="50">50%</option>
+                <option value="67">67%</option>
+                <option value="75">75%</option>
+                <option value="80">80%</option>
+                <option value="90">90%</option>
+                <option value="100">100%</option>
+                <option value="110">110%</option>
+                <option value="125">125%</option>
+                <option value="150">150%</option>
+                <option value="175">175%</option>
+                <option value="200">200%</option>
+              </select>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div id="set-privacy">
+        <h1 class="settings__title">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+          Privacy and security
+        </h1>
+
+        <!-- Summary of your protection -->
+        <section class="settings__section">
+          <div class="settings__card sec-summary" data-search="security recommendations improvements protection issues trackers blocked month">
+            <div class="sec-summary__text">
+              <h3 class="sec-summary__title" id="secTitle">The browser recommends some security improvements</h3>
+              <div class="sec-line" id="secIssuesLine">
+                <span class="sec-dot sec-dot--warn" aria-hidden="true">!</span>
+                <div>We found settings affecting your protection<br><button type="button" class="sec-link" id="secViewIssues">View issues</button></div>
+              </div>
+              <div class="sec-line">
+                <span class="sec-dot sec-dot--ok" aria-hidden="true"><svg viewBox="0 0 16 16" width="10" height="10"><path d="m3.5 8.3 2.8 2.7 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <span><span id="secTrackers">0</span> trackers blocked over the last month</span>
+              </div>
+            </div>
+            <svg class="sec-shield" id="secShield" viewBox="0 0 96 104" width="96" height="104" aria-hidden="true">
+              <defs>
+                <linearGradient id="secShieldWarn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4fd8"/><stop offset="1" stop-color="#7b3cff"/></linearGradient>
+                <linearGradient id="secShieldOk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3ee08f"/><stop offset="1" stop-color="#14a35c"/></linearGradient>
+              </defs>
+              <path class="sec-shield__body" d="M48 4 10 18v30c0 25 16 44 38 52 22-8 38-27 38-52V18L48 4Z"/>
+              <path d="M48 4v96c22-8 38-27 38-52V18L48 4Z" fill="#000" opacity=".12"/>
+              <g class="sec-shield__warn"><rect x="41" y="24" width="14" height="38" rx="7" fill="#ffd23f"/><circle cx="48" cy="74" r="7" fill="#ff8a1f"/></g>
+              <path class="sec-shield__ok" d="m32 52 11 11 22-23" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+        </section>
+
+        <section class="settings__section">
+          <div class="settings__card" data-search="security warnings issues problems">
+            <button type="button" class="setting-row setting-row--link sec-acc" id="secWarnToggle" aria-expanded="false" aria-controls="secWarnList">
+              <svg class="chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span class="setting-row__title">Security warnings</span>
+              <span class="settings__count" id="secWarnCount">0</span>
+            </button>
+            <div class="sec-warnings" id="secWarnList" hidden></div>
+          </div>
+        </section>
+
+
+        <!-- Enhanced Tracking Protection (uBlock Origin + Privacy Badger) -->
+        <section class="settings__section">
+          <h2 class="settings__heading settings__heading--icon">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3 5 6v5.5c0 4.4 3 8.3 7 9.5 4-1.2 7-5.1 7-9.5V6l-7-3Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+            Enhanced Tracking Protection
+          </h2>
+          <p class="settings__intro">Sites use trackers to follow you online and show creepy ads. The browser shields you as you browse, blocking trackers automatically so you're in control of your digital trail.</p>
+          <div class="settings__card" data-search="enhanced tracking protection trackers ads ublock origin privacy badger standard advanced">
+            <div class="setting-row">
+              <div>
+                <div class="setting-row__title" id="etpLevel">Standard (default)</div>
+                <div class="setting-row__desc" id="etpDesc">Strong, reliable protections that work smoothly with most websites.</div>
+              </div>
+            </div>
+            <button type="button" class="setting-row setting-row--link" data-subpage-open="set-sub-etp">
+              <span class="setting-row__title">Advanced settings</span>
+              <svg class="chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+          <div class="settings__card settings__card--gap" data-search="personalized protections dashboard report trackers blocked fingerprinters cryptominers social media">
+            <button type="button" class="setting-row setting-row--link" id="openProtections">
+              <div>
+                <div class="setting-row__title">View your personalized protections dashboard</div>
+                <div class="setting-row__desc">See how many sneaky trackers the browser has blocked for you, including social media trackers, fingerprinters, and cryptominers.</div>
+              </div>
+              <svg class="chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M17 14v5H5V7h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </section>
+
+        <!-- Browsing data -->
+        <section class="settings__section">
+          <h2 class="settings__heading settings__heading--icon">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12.5A8 8 0 1 1 11.5 4a3 3 0 0 0 3.5 3.5 3 3 0 0 0 3.5 3.5c.6 0 1.1.6 1.5 1.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="9" cy="10" r="1.2" fill="currentColor"/><circle cx="14.5" cy="15" r="1.2" fill="currentColor"/><circle cx="9.5" cy="15.5" r="1" fill="currentColor"/></svg>
+            Browsing data
+          </h2>
+          <p class="settings__intro">Manage your cookies, history, cache, website data, and more.</p>
+          <div class="settings__card" data-search="browsing data disk space storage usage websites">
+            <div class="setting-row">
+              <div>Websites are currently using <strong id="siteDataSize">…</strong> of disk space.</div>
+            </div>
+          </div>
+          <div class="settings__card settings__card--gap" data-search="clear browsing data cookies cache history specific sites manage exceptions">
+            <button type="button" class="setting-row setting-row--link" data-later>
+              <span class="setting-row__title setting-row__title--icon">
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 2.5c1 3.5-.6 5.6-2 7.2C8.6 11.3 7 13.1 7 15.5a5 5 0 0 0 10 0c0-1.7-.7-3.1-1.6-4.2.1 1.5-.6 2.6-1.6 3 .6-3.5-.6-8.6-1.8-11.8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+                Clear browsing data
+              </span>
+              <svg class="chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button type="button" class="setting-row setting-row--link" data-later>
+              <span class="setting-row__title">Clear data for specific sites</span>
+              <svg class="chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button type="button" class="setting-row setting-row--link" data-later>
+              <div>
+                <div class="setting-row__title">Manage exceptions</div>
+                <div class="setting-row__desc">Choose how specific sites handle cookies and site data.</div>
+              </div>
+              <svg class="chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+          <label class="check-row settings__check" data-search="clear cookies site data every time close exit quit">
+            <input type="checkbox" id="setClearOnClose"> Clear cookies and site data every time you close the browser
+          </label>
+        </section>
+
+        <section class="settings__section">
+          <h2 class="settings__heading settings__heading--icon">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.5H8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 8v4.2l2.8 1.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            History
+          </h2>
+          <div class="settings__card">
+            <div class="setting-row" data-search="search history browsing history visited sites pages saved remember">
+              <div>
+                <div class="setting-row__title">Search History</div>
+                <div class="setting-row__desc">Saves the sites you visit and the things you search for, so you can find them again in History. It stays on this device and is never sent to the server. Burning your tabs clears it.</div>
+              </div>
+              <label class="switch"><input type="checkbox" id="setHistory" aria-label="Search History"><span class="switch__track"></span></label>
+            </div>
+          </div>
+        </section>
+
+        <!-- Additional protections -->
+        <section class="settings__section">
+          <h2 class="settings__heading settings__heading--icon">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3 5 6v5.5c0 4.4 3 8.3 7 9.5 4-1.2 7-5.1 7-9.5V6l-7-3Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+            Additional protections
+          </h2>
+          <div class="settings__card settings__card--checks">
+            <div class="check-block" data-search="tell websites not to sell or share my data global privacy control gpc do not track">
+              <label class="check-row"><input type="checkbox" id="setGpc"> Tell websites not to sell or share my data</label>
+              <a class="sec-link" href="https://globalprivacycontrol.org/" data-newtab>Learn more</a>
+            </div>
+            <div class="check-block" data-search="hide my ip address from webrtc leak calls peer to peer relay turn stun">
+              <label class="check-row"><input type="checkbox" id="setWebrtc"> Hide my IP address from WebRTC</label>
+              <div class="check-block__desc">Sites can use WebRTC (video calls, some games) to find your real IP address, even through the proxy. With this on, calls go through the site's relay servers. Turn it off only if a call or game won't connect.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- DNS over HTTPS -->
+        <section class="settings__section">
+          <h2 class="settings__heading">DNS over HTTPS</h2>
+          <p class="settings__intro">Domain Name System over HTTPS (DoH) encrypts site lookups so it's harder for an internet provider or others to see what websites you're about to visit. the server does these lookups for you. <a class="sec-link" href="https://en.wikipedia.org/wiki/DNS_over_HTTPS" data-newtab>Learn more</a></p>
+          <div class="settings__card" data-search="dns over https doh secure dns lookups default protection advanced">
+            <div class="setting-row">
+              <div>
+                <div class="setting-row__title" id="dohModeName">Default protection</div>
+                <div class="setting-row__desc" id="dohModeDesc">Use secure DNS in regions where it's available.</div>
+                <div class="setting-row__status" id="dohStatus" hidden></div>
+              </div>
+            </div>
+            <button type="button" class="setting-row setting-row--link" data-subpage-open="set-sub-doh">
+              <span class="setting-row__title">Advanced settings</span>
+              <svg class="chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </section>
+
+        <!-- Connection and software security -->
+        <section class="settings__section">
+          <h2 class="settings__heading settings__heading--icon">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 12h16M12 4c2.2 2.3 3.2 5 3.2 8s-1 5.7-3.2 8c-2.2-2.3-3.2-5-3.2-8s1-5.7 3.2-8Z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+            Connection and software security
+          </h2>
+          <p class="settings__intro">See how connections stay secure, harmful software is blocked, and websites are verified.</p>
+          <div class="settings__card">
+            <div class="setting-row" id="e2eRow" data-search="end to end encryption e2e encrypt encrypted secure network filter wifi connection">
+              <div>
+                <div class="setting-row__title">End-to-End Encryption</div>
+                <div class="setting-row__desc">Encrypts the address of each page you open, and what you type into search, before it leaves this device, so only the browser can read it. Network filters and Wi-Fi owners see scrambled text instead. Files a page loads afterwards aren't covered.</div>
+                <div class="setting-row__status" id="e2eStatus" hidden></div>
+              </div>
+              <label class="switch"><input type="checkbox" id="setE2e" aria-label="End-to-End Encryption"><span class="switch__track"></span></label>
+            </div>
+            <button type="button" class="setting-row setting-row--link" data-subpage-open="set-sub-conn" data-search="connection software security advanced settings https-only proxy breach dangerous deceptive downloads">
+              <span class="setting-row__title">Advanced settings</span>
+              <svg class="chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- ===== Privacy and security > Enhanced Tracking Protection ===== -->
+      <div id="set-sub-etp" class="settings__sub" data-subpage-of="set-privacy" hidden>
+        <nav class="settings__crumbs" aria-label="Breadcrumb"><a href="#" data-subpage-back>Privacy and security</a><span aria-hidden="true">›</span><span>Enhanced Tracking Protection</span></nav>
+        <h1 class="settings__title settings__title--sub">
+          <button type="button" class="tool-btn" data-subpage-back aria-label="Back to Privacy and security"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          Enhanced Tracking Protection
+        </h1>
+        <div class="etp-banner" aria-hidden="true">
+          <svg viewBox="0 0 96 104" width="92" height="100">
+            <defs><linearGradient id="etpShieldGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4fd8"/><stop offset=".55" stop-color="#9b45ff"/><stop offset="1" stop-color="#3b3bff"/></linearGradient></defs>
+            <path d="M48 4 10 18v30c0 25 16 44 38 52 22-8 38-27 38-52V18L48 4Z" fill="url(#etpShieldGrad)"/>
+            <path d="M48 4v96c22-8 38-27 38-52V18L48 4Z" fill="#000" opacity=".14"/>
+            <path d="M48 16 21 26v22c0 18 11 32 27 38" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3"/>
+          </svg>
+        </div>
+        <section class="settings__section">
+          <div class="settings__card settings__card--pad" data-search="enhanced tracking protection standard strict custom trackers level">
+            <h2 class="card-title">Advanced settings</h2>
+            <p class="card-intro">Sites use trackers to follow you online and show creepy ads. The browser shields you as you browse, blocking most trackers automatically so you're in control of your digital trail. <a class="sec-link" href="https://en.wikipedia.org/wiki/Web_tracking" data-newtab>Learn more</a></p>
+            <div class="radio-list" role="radiogroup" aria-label="Tracking protection level">
+              <label class="radio-row"><input type="radio" name="etp" value="standard"><span><span class="radio-row__title">Standard (default)</span><span class="radio-row__desc">Strong, reliable protections that work smoothly with most websites.</span></span></label>
+              <label class="radio-row"><input type="radio" name="etp" value="strict"><span><span class="radio-row__title">Strict</span><span class="radio-row__desc">Stronger protections that block more trackers, but may cause some sites to break.</span></span></label>
+              <label class="radio-row"><input type="radio" name="etp" value="custom"><span><span class="radio-row__title">Custom</span><span class="radio-row__desc">Choose which protections to turn on or off.</span></span></label>
+              <button type="button" class="box-link radio-list__sub" id="etpCustomize" data-later>
+                <span>Customize tracking protection</span>
+                <svg class="chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+            <div class="heads-up">
+              <div class="heads-up__text">
+                <strong>Heads up! Some sites may not work as expected.</strong>
+                <p>Some sites build trackers into their features or content. When the browser blocks them, the site looks broken. Try turning off uBlock Origin from Extensions while you use that site.</p>
+              </div>
+              <div class="heads-up__art" aria-hidden="true">
+                <div class="hu-bar"><span class="hu-shield"><svg viewBox="0 0 24 24" width="13" height="13"><path d="M12 3 5 6v5.5c0 4.4 3 8.3 7 9.5 4-1.2 7-5.1 7-9.5V6l-7-3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><svg class="hu-lock" viewBox="0 0 24 24" width="11" height="11"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg><i></i></div>
+                <div class="hu-panel"><div class="hu-row"><svg viewBox="0 0 24 24" width="11" height="11"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><i class="hu-pill"></i></div><hr><div class="hu-row"><span class="hu-toggle"></span><i></i></div><div class="hu-row"><i class="hu-wide"></i></div></div>
+              </div>
+            </div>
+            <button type="button" class="box-link" data-later>
+              <span><span class="box-link__title">Manage exceptions</span><span class="box-link__desc">Manage websites where Enhanced Tracking Protection is disabled.</span></span>
+              <svg class="chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- ===== Privacy and security > DNS over HTTPS ===== -->
+      <div id="set-sub-doh" class="settings__sub" data-subpage-of="set-privacy" hidden>
+        <nav class="settings__crumbs" aria-label="Breadcrumb"><a href="#" data-subpage-back>Privacy and security</a><span aria-hidden="true">›</span><span>DNS over HTTPS</span></nav>
+        <h1 class="settings__title settings__title--sub">
+          <button type="button" class="tool-btn" data-subpage-back aria-label="Back to Privacy and security"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          DNS over HTTPS
+        </h1>
+        <section class="settings__section">
+          <div class="settings__card settings__card--pad" data-search="dns over https doh secure dns default custom off provider cloudflare google quad9 nextdns resolver">
+            <h2 class="card-title">Advanced settings</h2>
+            <p class="card-intro">Domain Name System over HTTPS (DoH) encrypts site lookups so it's harder for an internet provider or others to see what websites you're about to visit. the server does these lookups for the sites you open. <a class="sec-link" href="https://en.wikipedia.org/wiki/DNS_over_HTTPS" data-newtab>Learn more</a></p>
+            <div class="info-banner" id="dohBanner" role="status">
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M8 7v4.2M8 4.6v.1" stroke="#0b1e4a" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <span id="dohBannerText">DNS over HTTPS is on</span>
+            </div>
+            <div class="radio-list" role="radiogroup" aria-label="DNS over HTTPS">
+              <label class="radio-row"><input type="radio" name="doh" value="default"><span><span class="radio-row__title">Default</span><span class="radio-row__desc">Use secure DNS in regions where it's available</span></span></label>
+              <label class="radio-row"><input type="radio" name="doh" value="custom"><span><span class="radio-row__title">Custom</span><span class="radio-row__desc">Always use secure DNS with control over your provider and fallback behavior</span></span></label>
+              <div class="radio-list__sub doh-custom" id="dohCustom">
+                <label class="check-row"><input type="checkbox" id="setDohWarn"> Always warn me if secure DNS isn't available</label>
+                <label class="doh-custom__label" for="setDohProvider">Choose provider:</label>
+                <select class="select" id="setDohProvider">
+                  <option value="cloudflare">Cloudflare</option>
+                  <option value="google">Google</option>
+                  <option value="quad9">Quad9</option>
+                  <option value="nextdns">NextDNS</option>
+                  <option value="custom">Custom</option>
+                </select>
+                <input type="url" class="text-input" id="setDohUrl" placeholder="https://example.com/dns-query" aria-label="Custom DNS over HTTPS address" spellcheck="false">
+              </div>
+              <label class="radio-row"><input type="radio" name="doh" value="off"><span><span class="radio-row__title">Off</span><span class="radio-row__desc">Use your default DNS resolver</span></span></label>
+            </div>
+            <button type="button" class="box-link" data-later>
+              <span class="box-link__title">Manage exceptions</span>
+              <svg class="chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- ===== Privacy and security > Connection and software security ===== -->
+      <div id="set-sub-conn" class="settings__sub" data-subpage-of="set-privacy" hidden>
+        <nav class="settings__crumbs" aria-label="Breadcrumb"><a href="#" data-subpage-back>Privacy and security</a><span aria-hidden="true">›</span><span>Connection and software security</span></nav>
+        <h1 class="settings__title settings__title--sub">
+          <button type="button" class="tool-btn" data-subpage-back aria-label="Back to Privacy and security"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          Connection and software security
+        </h1>
+        <section class="settings__section">
+          <div class="settings__card settings__card--pad" data-search="https-only mode secure connections upgrade http insecure">
+            <h2 class="card-title">HTTPS-Only Mode</h2>
+            <p class="card-intro">Only allows secure connections to websites. The browser will ask before connecting insecurely. <a class="sec-link" href="https://en.wikipedia.org/wiki/HTTPS" data-newtab>Learn more</a></p>
+            <div class="radio-list" role="radiogroup" aria-label="HTTPS-Only Mode">
+              <label class="radio-row"><input type="radio" name="httpsOnly" value="on"><span><span class="radio-row__title">Enable HTTPS-Only Mode in all tabs</span></span></label>
+              <label class="radio-row"><input type="radio" name="httpsOnly" value="off"><span><span class="radio-row__title">Don't enable HTTPS-Only Mode</span><span class="radio-row__desc">The browser may still upgrade some connections</span></span></label>
+            </div>
+            <button type="button" class="box-link" data-later>
+              <span class="box-link__title">Manage Exceptions…</span>
+              <svg class="chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </section>
+        <section class="settings__section">
+          <div class="settings__card settings__card--pad" data-search="proxy settings configure proxy connection internet">
+            <h2 class="card-title card-title--icon"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 12h16M12 4c2.2 2.3 3.2 5 3.2 8s-1 5.7-3.2 8c-2.2-2.3-3.2-5-3.2-8s1-5.7 3.2-8Z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Proxy settings</h2>
+            <p class="card-intro">Configure how the browser connects to the internet. <a class="sec-link" href="https://en.wikipedia.org/wiki/Proxy_server" data-newtab>Learn more</a></p>
+            <button type="button" class="box-link" data-later>
+              <span><span class="box-link__title">Configure proxy</span><span class="box-link__desc">Changing these settings may cause connections issues</span></span>
+              <svg class="chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </section>
+        <section class="settings__section">
+          <div class="settings__card settings__card--pad" data-search="privacy panel settings breach messages data breach have i been pwned">
+            <h2 class="card-title card-title--icon"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 12h16M12 4c2.2 2.3 3.2 5 3.2 8s-1 5.7-3.2 8c-2.2-2.3-3.2-5-3.2-8s1-5.7 3.2-8Z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Privacy panel settings</h2>
+            <p class="card-intro">Get help protecting your info online. <a class="sec-link" href="https://haveibeenpwned.com/" data-newtab>Learn more</a></p>
+            <label class="check-row"><input type="checkbox" id="setBreach"> Show breach messages</label>
+          </div>
+        </section>
+        <section class="settings__section">
+          <div class="settings__card settings__card--pad" data-search="deceptive content dangerous software protection phishing malware downloads unwanted uncommon">
+            <h2 class="card-title">Deceptive content and dangerous software protection</h2>
+            <p class="card-intro">Dangerous sites and downloads can put your data and device at risk. The browser automatically blocks them, and warns you about risky or unwanted software.</p>
+            <div class="check-block">
+              <label class="check-row"><input type="checkbox" id="setSafeSites"> Block dangerous and deceptive content</label>
+              <a class="sec-link" href="https://en.wikipedia.org/wiki/Phishing" data-newtab>Learn more</a>
+            </div>
+            <label class="check-row check-row--sub" id="safeDownloadsRow"><input type="checkbox" id="setSafeDownloads"> Block dangerous downloads</label>
+            <label class="check-row check-row--sub" id="warnUnwantedRow"><input type="checkbox" id="setWarnUnwanted"> Warn you about unwanted and uncommon software</label>
+            <div class="warn-banner" id="safeOffBanner" role="alert" hidden>
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3 2 20h20L12 3Z" fill="#ffd23f"/><path d="M12 9.5v5M12 17.2v.1" stroke="#3a2a00" stroke-width="2" stroke-linecap="round"/></svg>
+              <span>Turning this off reduces protection against scams, malicious sites, and dangerous downloads.</span>
+              <button type="button" class="warn-banner__close" id="safeOffDismiss" aria-label="Dismiss"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div id="set-search">
+        <section class="settings__section">
+          <h2 class="settings__heading">Search engine</h2>
+          <div class="settings__card">
+            <div class="setting-row setting-row--stack" data-search="search engine default duckduckgo brave google bing ecosia change">
+              <div>
+                <div class="setting-row__title">Search engine</div>
+                <div class="setting-row__desc">The search engine you choose is used when you search from the address bar or the start page.</div>
+              </div>
+              <div class="engine-current">
+                <span class="engine-icon" id="engineIcon" aria-hidden="true"></span>
+                <span id="engineName"></span>
+                <button type="button" class="btn-outline" id="engineChange" aria-expanded="false" aria-controls="enginePicker">Change</button>
+              </div>
+            </div>
+            <div class="engine-picker" id="enginePicker" role="radiogroup" aria-label="Default search engine" hidden></div>
+            <button type="button" class="setting-row setting-row--link" id="engineManageToggle" aria-expanded="false" aria-controls="engineManage" data-search="manage search engines site search shortcut keyword custom add">
+              <span class="setting-row__title">Manage search engines and site search</span>
+              <svg class="chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="engine-manage" id="engineManage" hidden>
+              <p class="engine-manage__hint">Type a shortcut, then a space and your search, in the address bar to search with that engine once — for example <code>@google cats</code>.</p>
+              <div class="engine-list" id="engineList"></div>
+              <form class="engine-add" id="engineAdd" autocomplete="off">
+                <div class="engine-add__title">Add site search</div>
+                <div class="engine-add__fields">
+                  <input type="text" id="engineAddName" placeholder="Name" aria-label="Name" required>
+                  <input type="text" id="engineAddKey" placeholder="Shortcut, e.g. @wiki" aria-label="Shortcut" required>
+                  <input type="text" id="engineAddUrl" placeholder="URL with %s in place of the search" aria-label="URL with %s in place of the search" required>
+                </div>
+                <button type="submit" class="btn-outline">Add</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings__section">
+          <h2 class="settings__heading">Address bar</h2>
+          <div class="settings__card">
+            <div class="setting-row" data-search="suggestions from the search engine autocomplete address bar typing">
+              <div>
+                <div class="setting-row__title">Suggestions from the search engine</div>
+                <div class="setting-row__desc">When you type in the address bar or start page, the browser sends what you type to your search engine (through the server) to get suggestions.</div>
+              </div>
+              <label class="switch"><input type="checkbox" id="setSuggest" aria-label="Suggestions from the search engine"><span class="switch__track"></span></label>
+            </div>
+            <div class="setting-row" data-search="local suggestions browsing history address bar">
+              <div class="setting-row__title">Local suggestions</div>
+            </div>
+            <div class="setting-row setting-row--sub" data-search="local suggestions show browsing history address bar">
+              <div class="setting-row__title">Show browsing history</div>
+              <label class="switch"><input type="checkbox" id="setSuggestHistory" aria-label="Show browsing history"><span class="switch__track"></span></label>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div id="set-performance">
+        <section class="settings__section">
+          <h2 class="settings__heading">General</h2>
+          <div class="settings__card">
+            <div class="setting-row" data-search="performance issue alerts notifications suggest improve slow memory">
+              <div>
+                <div class="setting-row__title">Performance issue alerts</div>
+                <div class="setting-row__desc">Get notifications that suggest ways to improve detected performance issues.</div>
+              </div>
+              <label class="switch"><input type="checkbox" id="setPerfAlerts" aria-label="Performance issue alerts"><span class="switch__track"></span></label>
+            </div>
+            <div class="setting-row" data-search="differentiate hibernated tabs grayscale grey inactive sleeping icons">
+              <div>
+                <div class="setting-row__title">Differentiate hibernated tabs</div>
+                <div class="setting-row__desc">Display hibernated tab icons in grayscale</div>
+              </div>
+              <label class="switch"><input type="checkbox" id="setGreyHibernated" aria-label="Differentiate hibernated tabs"><span class="switch__track"></span></label>
+            </div>
+            <button type="button" class="setting-row setting-row--link" id="perfTabCardLink" data-search="tab hover preview card appearance memory usage images">
+              <span>
+                <span class="setting-row__title">Tab hover preview card appearance</span>
+                <span class="setting-row__desc" style="display:block">Choose to show memory usage and images in the tab hover preview card</span>
+              </span>
+              <svg class="chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M17 14v5H5V7h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="setting-row" data-search="always keep these sites active memory exceptions never hibernate">
+              <div>
+                <div class="setting-row__title">Always keep these sites active</div>
+                <div class="setting-row__desc">Sites you add will always stay active and memory won't be freed up from them</div>
+              </div>
+              <button type="button" class="btn-outline" id="keepActiveAdd">Add</button>
+            </div>
+            <form class="keep-add" id="keepActiveForm" autocomplete="off" hidden>
+              <input type="text" id="keepActiveInput" placeholder="Site, e.g. youtube.com" aria-label="Site to keep active">
+              <button type="submit" class="btn-outline">Add</button>
+              <button type="button" class="link-btn" id="keepActiveCancel">Cancel</button>
+            </form>
+            <div class="keep-list" id="keepActiveList" data-search="always keep these sites active"></div>
+          </div>
+        </section>
+
+        <section class="settings__section">
+          <h2 class="settings__heading">Memory</h2>
+          <div class="settings__card">
+            <div class="setting-row" data-search="memory saver free up memory inactive tabs hibernate sleep discard">
+              <div>
+                <div class="setting-row__title">Memory Saver</div>
+                <div class="setting-row__desc">The browser frees up memory from inactive tabs. This gives active tabs and other apps more computer resources and keeps the browser fast. Your inactive tabs automatically become active again when you go back to them.</div>
+              </div>
+              <label class="switch"><input type="checkbox" id="setMemorySaver" aria-label="Memory Saver"><span class="switch__track"></span></label>
+            </div>
+            <div class="radio-list memory-levels" id="memoryLevels" role="radiogroup" aria-label="Memory Saver level" data-search="memory saver moderate balanced maximum">
+              <label class="radio-row"><input type="radio" name="memorySaver" value="moderate"><span><span class="radio-row__title">Moderate</span><span class="radio-row__desc">Get moderate memory savings. Your tabs become inactive after a longer period of time.</span></span></label>
+              <label class="radio-row"><input type="radio" name="memorySaver" value="balanced"><span><span class="radio-row__title">Balanced (recommended)</span><span class="radio-row__desc">Get balanced memory savings. Your tabs become inactive after an optimal period of time.</span></span></label>
+              <label class="radio-row"><input type="radio" name="memorySaver" value="maximum"><span><span class="radio-row__title">Maximum</span><span class="radio-row__desc">Get maximum memory savings. Your tabs become inactive after a shorter period of time.</span></span></label>
+            </div>
+            <div class="setting-row__status memory-status" id="memoryStatus"></div>
+          </div>
+        </section>
+
+        <section class="settings__section">
+          <h2 class="settings__heading">Speed</h2>
+          <div class="settings__card">
+            <div class="setting-row" data-search="preload pages faster browsing searching prefetch speculative">
+              <div>
+                <div class="setting-row__title">Preload pages</div>
+                <div class="setting-row__desc">The browser preloads pages which makes browsing and searching faster.</div>
+                <div class="setting-row__status" id="preloadNote" hidden>Off while end-to-end encryption is on</div>
+              </div>
+              <label class="switch"><input type="checkbox" id="setPreload" aria-label="Preload pages"><span class="switch__track"></span></label>
+            </div>
+            <div class="setting-row setting-row--stack" data-search="override cpu performance tier cores processor hardware concurrency device memory websites">
+              <div>
+                <div class="setting-row__title">Override CPU performance tier</div>
+                <div class="setting-row__desc">Manually set the CPU performance tier reported to websites</div>
+              </div>
+              <div class="cpu-row">
+                <div class="cpu-row__info">
+                  <div id="cpuName">CPU: …</div>
+                  <div id="cpuTier"></div>
+                </div>
+                <select class="select" id="setCpuTier" aria-label="CPU performance tier">
+                  <option value="0">Don't override</option>
+                  <option value="1">Tier 1: LOW</option>
+                  <option value="2">Tier 2: MID</option>
+                  <option value="3">Tier 3: HIGH</option>
+                  <option value="4">Tier 4: ULTRA</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div id="set-profiles">
+        <section class="settings__section">
+          <h2 class="settings__heading">Profiles</h2>
+          <div class="settings__card">
+            <div class="setting-row" data-search="profiles people users accounts switch separate">
+              <div>
+                <div class="setting-row__title">Your profiles</div>
+                <div class="setting-row__desc">Each profile keeps its own settings, history, favorites, extensions, and the sites you're signed in to. Switching profiles closes your open tabs.</div>
+              </div>
+            </div>
+            <div class="profile-list" id="profileList" role="list" data-search="profiles switch rename delete edit"></div>
+          </div>
+        </section>
+        <section class="settings__section">
+          <h2 class="settings__heading">Add profile</h2>
+          <div class="settings__card settings__card--pad" data-search="add new profile person create">
+            <form class="profile-form" id="profileAddForm" autocomplete="off">
+              <label class="profile-form__field">
+                <span>Name</span>
+                <input type="text" id="profileAddName" maxlength="40" placeholder="e.g. Work" required>
+              </label>
+              <div class="profile-form__field">
+                <span>Colour</span>
+                <div class="profile-colors" id="profileAddColors" role="radiogroup" aria-label="Profile colour"></div>
+              </div>
+              <div class="profile-form__actions">
+                <button type="submit" class="btn-outline">Add and switch</button>
+                <label class="check-row"><input type="checkbox" id="profileAddCopy"> Copy this profile's settings and extensions</label>
+              </div>
+            </form>
+          </div>
+        </section>
+      </div>
+
+      <p class="settings__empty" id="settingsEmpty" hidden>No settings match “<span id="settingsEmptyQuery"></span>”</p>
+    </div>
+  </section>
+
+  <!-- ===== History (proxyduck://history) ===== -->
+  <!-- ===== Password Manager (proxyduck://passwords): the vault's own page, from its separate origin ===== -->
+  <section class="settings pw-view" id="passwordsView" hidden>
+    <div class="pw-view__msg" id="passwordsMsg" hidden>
+      <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><circle cx="8" cy="15" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m11 12 8-8m-3 3 2.5 2.5M14 9l2 2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <h1>Password manager unavailable</h1>
+      <p id="passwordsMsgText"></p>
+    </div>
+  </section>
+
+  <section class="settings history" id="historyView" hidden>
+    <aside class="settings__nav">
+      <div class="settings__brand">
+        <img src="/__pd/ui/icon.svg" alt="" width="30" height="30">
+        <span>History</span>
+      </div>
+      <nav aria-label="History">
+        <a class="settings__link is-active" aria-current="page">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.5H8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 8v4.2l2.8 1.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          History
+        </a>
+        <a href="#" class="settings__link" id="historyClear">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12.5h8L17 7M10.5 10.5v6M13.5 10.5v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Clear history
+        </a>
+        <hr class="settings__sep">
+        <a href="#" class="settings__link" data-open="settings">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M6 18l1.4-1.4M16.6 7.4 18 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          Settings
+        </a>
+      </nav>
+    </aside>
+
+    <div class="settings__main">
+      <label class="settings__search">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <input type="search" id="historySearch" placeholder="Search history" aria-label="Search history">
+      </label>
+      <div class="hist-off" id="historyOff" hidden>
+        Search History is off, so new visits aren't being saved.
+        <a href="#" class="link-btn" data-open="settings">Turn it on in Settings</a>
+      </div>
+      <div id="historyList"></div>
+      <p class="settings__empty" id="historyEmpty" hidden>Pages you visit will show up here.</p>
+    </div>
+  </section>
+
+  <!-- ===== Extension store (proxyduck://extensions) ===== -->
+  <section class="settings store" id="storeView" hidden>
+    <aside class="settings__nav">
+      <div class="settings__brand">
+        <img src="/__pd/ui/icon.svg" alt="" width="30" height="30">
+        <span>Extensions</span>
+      </div>
+      <nav aria-label="Extension lists">
+        <a href="#" class="settings__link is-active" data-store-filter="all">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 7.5 5.5 4h13L20 7.5M4 7.5h16M4 7.5V19a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V7.5M9.5 11a2.5 2.5 0 0 0 5 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>
+          Store
+        </a>
+        <a href="#" class="settings__link" data-store-filter="installed">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m8.5 12.2 2.4 2.3 4.6-4.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Installed <span class="settings__count" id="installedCount">0</span>
+        </a>
+        <a href="#" class="settings__link" id="openWebStore">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 8.8h8M9.2 13.6 5 6.6M14.8 13.6 10.6 20.5" stroke="currentColor" stroke-width="1.6"/></svg>
+          Chrome Web Store
+          <svg class="settings__ext" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M17 14v5H5V7h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <hr class="settings__sep">
+        <a href="#" class="settings__link" data-open="settings">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M6 18l1.4-1.4M16.6 7.4 18 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          Settings
+        </a>
+      </nav>
+    </aside>
+
+    <div class="settings__main">
+      <label class="settings__search">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <input type="search" id="storeSearch" placeholder="Search extensions" aria-label="Search extensions">
+      </label>
+      <div class="store__hero">
+        <h1>Make it yours</h1>
+        <p>Add the built-in extensions, or almost anything from the Chrome Web Store.</p>
+        <div class="store__cws">
+          <button type="button" class="ext-btn" id="browseWebStore">Browse the Chrome Web Store</button>
+          <form class="store__link" id="cwsLinkForm" autocomplete="off">
+            <input type="text" id="cwsLink" placeholder="…or paste a Chrome Web Store link" aria-label="Chrome Web Store link or extension ID">
+            <button type="submit" class="link-btn">Add</button>
+          </form>
+        </div>
+        <div class="store__own">
+          <span class="muted">Have your own extension or theme?</span>
+          <button type="button" class="btn-outline" id="addExtFile">Upload .crx or .zip</button>
+          <button type="button" class="btn-outline" id="addExtFolder">Load unpacked folder</button>
+          <span class="muted store__drop-hint">or drop it on this page</span>
+          <input type="file" id="extFileInput" accept=".crx,.zip,application/zip,application/x-chrome-extension" hidden>
+          <input type="file" id="extFolderInput" webkitdirectory directory multiple hidden>
+        </div>
+      </div>
+      <h2 class="settings__heading" id="storeHeading">All extensions</h2>
+      <div class="ext-grid" id="extGrid"></div>
+      <p class="settings__empty" id="storeEmpty" hidden>No extensions found.</p>
+    </div>
+  </section>
+  </div>
+
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Performance issue alert (Settings > Performance) -->
+  <div class="perf-alert" id="perfAlert" role="alertdialog" aria-labelledby="perfAlertTitle" aria-describedby="perfAlertText" hidden>
+    <div class="perf-alert__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M4.2 16.5a8.5 8.5 0 1 1 15.6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="m12 14 4-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="14" r="1.7" fill="currentColor"/></svg>
+    </div>
+    <div class="perf-alert__body">
+      <div class="perf-alert__title" id="perfAlertTitle"></div>
+      <div class="perf-alert__text" id="perfAlertText"></div>
+      <div class="perf-alert__actions">
+        <button type="button" class="btn-outline perf-alert__go" id="perfAlertGo"></button>
+        <button type="button" class="link-btn" id="perfAlertDismiss">Dismiss</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Breach message: the site you opened had a data breach -->
+  <div class="breach-card" id="breachCard" role="alertdialog" aria-labelledby="breachTitle" aria-describedby="breachText" hidden>
+    <div class="breach-card__head">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3 5 6v5.5c0 4.4 3 8.3 7 9.5 4-1.2 7-5.1 7-9.5V6l-7-3Z" fill="#ff6b3d"/><path d="M12 8v5M12 15.8v.1" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <strong id="breachTitle">This site had a data breach</strong>
+      <button type="button" class="tool-btn" id="breachClose" aria-label="Dismiss"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+    </div>
+    <p id="breachText"></p>
+    <div class="breach-card__buttons">
+      <button type="button" class="btn-outline" id="breachDismiss">Dismiss</button>
+      <button type="button" class="ext-btn" id="breachCheck">Check your email</button>
+    </div>
+  </div>
+
+  <!-- Adding a Chrome Web Store extension -->
+  <div class="dialog-backdrop" id="extDialog" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="extDialogTitle">
+      <div class="dialog__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="26" height="26"><path d="M9 4.5h3.5v2a1.75 1.75 0 1 0 3.5 0v-2h3.5v6h-2a1.75 1.75 0 1 0 0 3.5h2v5.5h-6v-2a1.75 1.75 0 1 0-3.5 0v2H4.5V14h2a1.75 1.75 0 1 0 0-3.5h-2v-6Z" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      </div>
+      <h2 class="dialog__title" id="extDialogTitle">Add extension?</h2>
+      <p class="dialog__text">The browser will download it from the Chrome Web Store. It will be able to <strong>read and change data on the sites you visit</strong> through the browser.</p>
+      <p class="dialog__note">The browser isn't Chrome, so extensions that rely on Chrome-only features may not fully work.</p>
+      <p class="dialog__error" id="extDialogError" hidden></p>
+      <div class="dialog__buttons">
+        <button type="button" class="ext-btn ext-btn--remove" id="extDialogCancel">Cancel</button>
+        <button type="button" class="ext-btn" id="extDialogAdd">Add extension</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Background scripts of Chrome Web Store extensions run here -->
+  <div id="extBackground" hidden></div>
+
+  <script src="/__pd/ui/script.js"></script>
+</body>
+</html>

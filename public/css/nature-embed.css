@@ -1,0 +1,47 @@
+/* Math Hacks · Nature — shared tokens for embedded apps (Cinema, AI, game loader). */
+:root{
+  --n-deep:#0b1a12;--n-forest:#12301f;--n-fern:#2f7a4d;--n-moss:#6fae7a;--n-sage:#a9d2b0;
+  --n-mist:#e6f2e4;--n-cream:#f6f1de;--n-sun:#f2c75c;--n-bloom:#e8856b;--n-bark:#6b4f35;--n-water:#7fc8c0;
+}
+html{scrollbar-color:#3f7a54 transparent}
+::selection{background:rgba(111,174,122,.4);color:#fff}
+*::-webkit-scrollbar{width:10px;height:10px}
+*::-webkit-scrollbar-thumb{background:linear-gradient(#4c8a62,#2f6a46);border-radius:10px;border:2px solid transparent;background-clip:padding-box}
+*::-webkit-scrollbar-track{background:transparent}
+
+/* ---- MathHacks AI tokens ---- */
+:root{
+  --bg:#0a1810;--side:#08140d;--panel:#0f2218;--raised:#153021;--raised2:#1b3b29;--field:#102418;
+  --line:#a9d2b01f;--line2:#a9d2b038;--text:#eef7ea;--soft:#cfe3cf;--muted:#93b09a;
+  --accent:#7fcf94;--accent-hi:#b8e8c0;--ok:#8be7a8;--warn:#f2c75c;--bad:#ef8f7e;
+  --gold:#f2c75c;--gold2:#f8e3a0;--halo:#6fae7a;--halo2:#a9d2b0;--sky:#7fc8c0;
+  --shadow:0 20px 60px #00000099,0 0 40px #4c8a6226;--r:20px;
+  --user-bubble:linear-gradient(135deg,#2f7a4dd9,#6b9a45d9);
+  --mh-accent:#7fcf94;--mh-accent2:#f2c75c;--mh-glow:rgba(127,207,148,.18);
+}
+html[data-theme=light]{
+  --bg:#f3f6ea;--side:#e7efdc;--panel:#fbfcf4;--raised:#ffffff;--raised2:#edf4e1;--field:#f6f9ee;
+  --line:#2f6a4622;--line2:#2f6a4638;--text:#16281c;--soft:#35523d;--muted:#5c7a64;
+  --accent:#2f7a4d;--accent-hi:#256a40;--ok:#1f8a4f;--warn:#a07a10;--bad:#b3452f;
+  --gold:#b88a14;--gold2:#8a6a10;--halo:#2f7a4d;--halo2:#256a40;--sky:#1d7f86;
+  --shadow:0 12px 40px #2f6a4620;--user-bubble:linear-gradient(135deg,#2f7a4d,#7a9a3a);
+}
+
+/* ---- MATHHACKS CINEMA tokens (shadcn-style) ---- */
+:root{
+  --background:oklch(0.17 0.035 158);--foreground:oklch(0.96 0.02 110);
+  --card:oklch(0.22 0.04 158);--secondary:oklch(0.28 0.05 156);
+  --primary:oklch(0.8 0.15 150);--primary-foreground:oklch(0.17 0.04 158);
+  --muted-foreground:oklch(0.74 0.04 150);--border:oklch(0.35 0.05 156);
+  --milkbox-accent:#7fcf94;--mb-pink:#7fcf94;--mb-green:#8be7a8;
+  --mb-grad:linear-gradient(135deg,#6fae7a 0%,#f2c75c 100%);
+  --mb-radius:20px;--mb-radius-sm:14px;--mb-glass:rgba(12,34,22,.72);
+}
+body#siteBody{background:radial-gradient(1100px 600px at 12% -8%,rgba(111,174,122,.18),transparent 60%),radial-gradient(900px 500px at 100% 0,rgba(242,199,92,.08),transparent 60%),#0b1a12!important}
+body#siteBody .btn-primary,body#siteBody button.primary{background:linear-gradient(135deg,#6fae7a,#3f8f5c)!important;color:#07180e!important}
+body#siteBody img[class*=poster],body#siteBody .movie-card,body#siteBody .card{border-radius:18px!important}
+
+/* ---- Game loader ---- */
+html body #status{background:radial-gradient(ellipse at 50% 30%,#16402a,#0b1a12 72%)!important;color:#eef7ea!important}
+html body #status b{font-family:Fraunces,Georgia,serif;color:#cfe8d2}
+html body #status small{color:#93b09a}

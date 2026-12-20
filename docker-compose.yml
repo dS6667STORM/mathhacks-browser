@@ -1,0 +1,59 @@
+# App + Cloudflare Tunnel. The app publishes NO ports: the only way in is through Cloudflare,
+# so no inbound rule is needed on the AWS security group and CF-Connecting-IP can be trusted.
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    # NOT env_file: that would hand TUNNEL_TOKEN (the key to your Cloudflare tunnel) to the app, which is a public proxy.
+    # Only the settings the app reads are passed through (unset ones stay unset, so the app's defaults apply).
+    environment:
+      BEHIND_CLOUDFLARE: "1"
+      PORT: "3000"
+      HOST: "0.0.0.0"
+      ANTHROPIC_API_KEY:
+      ANTHROPIC_BASE_URL:
+      AI_MODEL_SMART:
+      AI_MODEL_FAST:
+      AI_RATE_PER_MIN:
+      TMDB_TOKEN:
+      TMDB_API_KEY:
+      TMDB_CACHE_SEC:
+      TMDB_RATE_PER_10S:
+      ASTRA_API:
+      ASTRA_CACHE_SEC:
+      CLOUD_RATE_PER_MIN:
+      GAME_RATE_PER_10S:
+      GAMES_CACHE_SEC:
+      HALO_LIBRARY_LIMIT:
+      CHAT_DISABLED:
+      TRUST_PROXY_HOPS:
+      THREADPOOL_SIZE:
+      WISP_MAX_CONNECTIONS:
+      WISP_MAX_PER_IP:
+      WISP_STREAMS_PER_CONN:
+      WISP_STREAMS_PER_HOST:
+      WISP_SEND_BUFFER:
+      WISP_PORT_BLACKLIST:
+      WISP_DNS_SERVERS:
+      WISP_DNS_TTL:
+      WISP_BLOCK_ADS:
+      WISP_LOG:
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    expose:
+      - "3000"
+    ulimits:
+      nofile: { soft: 65535, hard: 65535 }   # every proxied connection is a socket
+    init: true
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }   # container logs can never fill the disk
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN in .env}
+    depends_on:
+      app:
+        condition: service_healthy

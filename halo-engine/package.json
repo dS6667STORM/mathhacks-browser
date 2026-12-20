@@ -1,0 +1,17 @@
+{
+  "name": "halo-engine",
+  "version": "2.2.0",
+  "private": true,
+  "description": "Halo Engine: a fast, private web browser UI that loads sites through its own server.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "bench": "node bench/bench.js",
+    "check": "node --check server.js && node --check proxy/clientip.js && node --check proxy/dotenv.js && node --check proxy/access.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "Unlicense"
+}

@@ -1,0 +1,17 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Snoopy Pack</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100%;height:100%}</style></head>
+<body><iframe id="f" allowfullscreen></iframe>
+<script>
+(async()=>{
+  try{
+    const url='https://cdn.jsdelivr.net/npm/snoopycollegetricks@latest/index.html?t='+Date.now();
+    const res=await fetch(url);
+    const text=await res.text();
+    const f=document.getElementById('f');
+    const d=f.contentDocument||f.contentWindow.document;
+    d.open();d.write(text);d.close();
+  }catch(e){
+    document.body.innerHTML='<p style="color:#fff;font:14px system-ui;padding:20px">Could not load pack: '+e+'</p>';
+  }
+})();
+</script></body></html>

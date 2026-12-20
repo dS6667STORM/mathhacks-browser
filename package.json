@@ -1,0 +1,28 @@
+{
+  "name": "math-hacks-browser",
+  "version": "2.1.1",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/smoke.mjs",
+    "check": "node --check server.js && node --check lib/extras.js && node --check public/js/app.js && node --check public/js/engine.js && node --check public/js/cloud.js && node --check public/js/ai.js && node --check public/js/personalize.js && node --check cloudflare/worker.js && node --check cloudflare/hub.js && node --check scripts/build-cloudflare.mjs",
+    "library": "node scripts/build-library.mjs",
+    "cf:build": "node scripts/build-cloudflare.mjs",
+    "cf:dev": "wrangler dev",
+    "cf:deploy": "wrangler deploy",
+    "cf:check": "node scripts/check-cloudflare.mjs",
+    "push": "bash push.sh"
+  },
+  "dependencies": {
+    "compression": "^1.8.2",
+    "express": "^4.21.2",
+    "ws": "^8.23.1"
+  },
+  "description": "Mathhacks Browser \u2014 Halo Engine proxy",
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

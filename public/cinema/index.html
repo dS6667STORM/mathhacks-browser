@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title id="siteTitle">MATHHACKS CINEMA</title>
+<meta name="description" content="MATHHACKS CINEMA: movies, series and anime in one place.">
+<meta property="og:title" content="MATHHACKS CINEMA">
+<meta name="theme-color" content="#141414">
+<link rel="icon" type="image/svg+xml" href="/cinema/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap">
+    <meta name="theme-color" content="#1a1712">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="MATHHACKS CINEMA">
+    <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+    <meta name="googlebot" content="noindex, nofollow, noarchive">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap">
+    
+    
+    
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/cinema/css/base.css">
+<link rel="stylesheet" href="/cinema/css/halo.css">
+<link rel="stylesheet" href="/cinema/css/halo-pro.css">
+<script src="/cinema/js/boot.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,500..700,0..100,0..1&family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="/css/nature-embed.css?v=1">
+</head>
+<body id="siteBody">
+    <nav class="navbar">
+        <div class="nav-left">
+            <div class="logo-wrap" id="logoWrap">
+                
+                <h1 class="logo" id="siteLogo">MATHHACKS CINEMA</h1>
+            </div>
+            <div class="nav-dropdown" id="navDropdown">
+                <button class="nav-dropdown-btn" id="navDropdownBtn" aria-haspopup="listbox" aria-expanded="false">
+                    <span class="nav-dropdown-label" id="navDropdownLabel">Browse</span>
+                    <svg class="nav-dropdown-caret" xmlns="http://www.w3.org/2000/svg" height="16px" viewBox="0 -960 960 960" width="16px" fill="currentColor"><path d="M480-344 240-584l56-56 184 184 184-184 56 56-240 240Z"/></svg>
+                </button>
+                <ul class="nav-dropdown-menu" id="navDropdownMenu" role="listbox">
+                    <li><a href="#" class="nav-link active" data-section="home">Home</a></li>
+                    <li><a href="#" class="nav-link" data-section="movies">Movies</a></li>
+                    <li><a href="#" class="nav-link" data-section="tvshows">TV Shows</a></li>
+                    <li><a href="#" class="nav-link" data-section="anime">Anime</a></li>
+                    <li><a href="#" class="nav-link" data-section="manga">Manga</a></li>
+                    <li><a href="#" class="nav-link" data-section="trending">Trending</a></li>
+                    <li><a href="#" class="nav-link" data-section="streaming">Streaming</a></li>
+                    <li><a href="#" class="nav-link" data-section="free">Free To Watch</a></li>
+                    <li><a href="#" class="nav-link" data-section="providers">Providers</a></li>
+                    <li><a href="#" class="nav-link" data-section="theaters">In Theaters</a></li>
+                    <li><a href="#" class="nav-link" data-section="popular">Most Popular</a></li>
+                    <li><a href="#" class="nav-link" data-section="music">Music</a></li>
+                    <li><a href="#" class="nav-link" data-section="mylist">My List</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="nav-right">
+            <button class="btn-icon mobile-menu-btn" id="mobileMenuBtn" title="Menu" aria-label="Menu">
+                <svg class="mobile-menu-icon" xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="currentColor"><path d="M120-240v-80h720v80H120Zm0-200v-80h720v80H120Zm0-200v-80h720v80H120Z"/></svg>
+            </button>
+            <div class="search-box">
+                <input type="text" placeholder="Search titles, genres, descriptions..." id="searchInput">
+                <button class="search-btn" id="searchBtn"><svg xmlns="http://www.w3.org/2000/svg" height="20px" viewBox="0 -960 960 960" width="20px" fill="#FFFFFF"><path d="M784-120 532-372q-30 24-69 38t-83 14q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l252 252-56 56ZM380-400q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z"/></svg></button>
+            </div>
+            
+            <button class="btn-icon" id="settingsBtn" title="Settings" aria-label="Settings"><svg xmlns="http://www.w3.org/2000/svg" height="22px" viewBox="0 -960 960 960" width="22px" fill="#e3e3e3"><path d="m370-80-16-128q-13-5-24.5-12T307-235l-119 50L78-375l103-78q-1-7-1-13.5v-27q0-6.5 1-13.5L78-585l110-190 119 50q11-8 23-15t24-12l16-128h220l16 128q13 5 24.5 12t22.5 15l119-50 110 190-103 78q1 7 1 13.5v27q0 6.5-2 13.5l103 78-110 190-118-50q-11 8-23 15t-24 12L590-80H370Zm70-80h79l14-106q31-8 57.5-23.5T639-327l99 41 39-68-86-65q5-14 7-29.5t2-31.5q0-16-2-31.5t-7-29.5l86-65-39-68-99 42q-22-23-48.5-38.5T533-694l-13-106h-79l-14 106q-31 8-57.5 23.5T321-633l-99-41-39 68 86 64q-5 15-7 30t-2 32q0 16 2 31t7 30l-86 65 39 68 99-42q22 23 48.5 38.5T427-266l13 106Zm42-180q-58 0-99-41t-41-99q0-58 41-99t99-41q58 0 99 41t41 99q0 58-41 99t-99 41Zm-2-80q25 0 42.5-17.5T440-480q0-25-17.5-42.5T380-540q-25 0-42.5 17.5T320-480q0 25 17.5 42.5T380-420Z"/></svg></button>
+        </div>
+    </nav>
+    <div class="mobile-nav-panel" id="mobileNavPanel">
+        <ul class="mobile-nav-links">
+            <li><a href="#" class="mobile-nav-link active" data-section="home">Home</a></li>
+            <li><a href="#" class="mobile-nav-link" data-section="movies">Movies</a></li>
+            <li><a href="#" class="mobile-nav-link" data-section="tvshows">TV Shows</a></li>
+            <li><a href="#" class="mobile-nav-link" data-section="anime">Anime</a></li>
+            <li><a href="#" class="mobile-nav-link" data-section="manga">Manga</a></li>
+            <li><a href="#" class="mobile-nav-link" data-section="trending">Trending</a></li>
+            <li><a href="#" class="mobile-nav-link" data-section="streaming">Streaming</a></li>
+            <li><a href="#" class="mobile-nav-link" data-section="free">Free To Watch</a></li>
+            <li><a href="#" class="mobile-nav-link" data-section="providers">Providers</a></li>
+            <li><a href="#" class="mobile-nav-link" data-section="theaters">In Theaters</a></li>
+            <li><a href="#" class="mobile-nav-link" data-section="popular">Most Popular</a></li>
+            <li><a href="#" class="mobile-nav-link" data-section="music">Music</a></li>
+            <li><a href="#" class="mobile-nav-link" data-section="mylist">My List</a></li>
+        </ul>
+    </div>
+
+    <div class="catalog-notice" id="catalogNotice" role="alert" hidden></div>
+    <div class="bg-overlay" id="bgOverlay"></div>
+    <div class="seasonal-decorations" id="seasonalDecorations" aria-hidden="true" hidden>
+        <img id="seasonalDecorationsImage" alt="">
+    </div>
+
+    <!-- Hero Banner -->
+    <div class="hero" id="heroSection">
+        <div class="hero-content">
+            <h2 class="hero-title" id="heroTitle">Welcome to MATHHACKS CINEMA</h2>
+            <p class="hero-desc" id="heroDesc">Your personal streaming platform. Add direct video URLs or upload TV episodes.</p>
+            <img class="hero-logo" id="heroLogo" alt="Hero Logo" style="display:none">
+            <div class="hero-buttons">
+                <button class="btn-primary" id="heroPlayBtn"><svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#000000"><path d="M320-200v-560l440 280-440 280Zm80-280Zm0 134 210-134-210-134v268Z"/></svg> Play</button>
+                <button class="btn-secondary" id="heroInfoBtn"><svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#e3e3e3"><path d="M440-280h80v-240h-80v240Zm68.5-331.5Q520-623 520-640t-11.5-28.5Q497-680 480-680t-28.5 11.5Q440-657 440-640t11.5 28.5Q463-600 480-600t28.5-11.5ZM480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z"/></svg> More Info</button>
+            </div>
+        </div>
+        <div class="hero-fade"></div>
+    </div>
+
+    <!-- Browse by Provider -->
+    <section class="content-section provider-section" id="providerSection">
+        <div class="provider-heading">
+            <h3 class="section-title">Browse by Provider</h3>
+        </div>
+        <div class="provider-slider-wrap">
+            <button class="provider-scroll-btn provider-scroll-left" type="button" data-provider-scroll="left" aria-label="Scroll providers left">❮</button>
+            <div class="provider-slider" id="providerSlider"></div>
+            <button class="provider-scroll-btn provider-scroll-right" type="button" data-provider-scroll="right" aria-label="Scroll providers right">❯</button>
+        </div>
+    </section>
+
+    <!-- Home Movies / TV Shows Toggle -->
+    <div class="home-filter-pills" id="homeFilterPills">
+        <button class="home-pill active" data-filter="movies"><svg xmlns="http://www.w3.org/2000/svg" height="18px" viewBox="0 -960 960 960" width="18px" fill="currentColor"><path d="M320-200v-560l440 280-440 280Zm80-280Zm0 134 210-134-210-134v268Z"/></svg> Movies</button>
+        <button class="home-pill" data-filter="tvshows"><svg xmlns="http://www.w3.org/2000/svg" height="18px" viewBox="0 -960 960 960" width="18px" fill="currentColor"><path d="M160-120v-80q-33 0-56.5-23.5T80-280v-440q0-33 23.5-56.5T160-800h640q33 0 56.5 23.5T880-720v440q0 33-23.5 56.5T800-200v80h-40l-26-80H227l-27 80h-40Zm0-160h640v-440H160v440Zm320-220Z"/></svg> TV Shows</button>
+    </div>
+
+    <!-- Content Sections -->
+    <div class="content-wrapper">
+        <section class="content-section home-discovery-section" id="homeRecommendationsSection" style="display:none">
+            <h3 class="section-title">Recommended for You</h3>
+            <p class="live-hint" id="homeRecommendationsHint"></p>
+            <div class="slider-container">
+                <button class="slider-btn slider-left" data-slider="homeRecommendationsSlider" aria-label="Scroll recommendations left">❮</button>
+                <div class="slider" id="homeRecommendationsSlider"></div>
+                <button class="slider-btn slider-right" data-slider="homeRecommendationsSlider" aria-label="Scroll recommendations right">❯</button>
+            </div>
+            <div class="pagination" id="homeRecommendationsPager" style="display:none"></div>
+        </section>
+        <section class="content-section home-discovery-section" id="exploreGenresSection" style="display:none">
+            <h3 class="section-title">Explore by Genre</h3>
+            <div class="home-genre-links" id="homeGenreLinks"></div>
+        </section>
+        <section class="content-section" id="searchResultsSection" style="display:none">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+                <h3 class="section-title" id="searchResultsTitle" style="margin-bottom:0">Search Results</h3>
+                <button class="btn-secondary" id="closeSearchResults" style="display:none; padding:6px 14px; font-size:13px;">✕ Close</button>
+            </div>
+            <div class="content-grid" id="searchResultsGrid" style="margin-top:14px"></div>
+            <div class="pagination" id="searchResultsPager" style="display:none"></div>
+        </section>
+        <section class="content-section" id="moviesSection">
+            <h3 class="section-title">Movies</h3>
+            <div class="slider-container">
+                <button class="slider-btn slider-left" data-slider="moviesSlider">❮</button>
+                <div class="slider" id="moviesSlider"></div>
+                <button class="slider-btn slider-right" data-slider="moviesSlider">❯</button>
+            </div>
+            <div class="pagination" id="moviesPager" style="display:none"></div>
+        </section>
+        <section class="content-section" id="tvShowsSection">
+            <h3 class="section-title">TV Shows</h3>
+            <div class="slider-container">
+                <button class="slider-btn slider-left" data-slider="tvShowsSlider">❮</button>
+                <div class="slider" id="tvShowsSlider"></div>
+                <button class="slider-btn slider-right" data-slider="tvShowsSlider">❯</button>
+            </div>
+            <div class="pagination" id="tvPager" style="display:none"></div>
+        </section>
+        <section class="content-section live-section" id="streamingSection">
+            <h3 class="section-title">Streaming Now</h3>
+            <p class="live-hint">Live from TMDB · movies &amp; shows on streaming services</p>
+            <div class="grid-wrap">
+                <div class="content-grid" id="streamingGrid"><div class="live-loading">Loading…</div></div>
+                <div class="pagination" id="streamingPager" style="display:none"></div>
+            </div>
+        </section>
+        <section class="content-section live-section" id="freeSection">
+            <h3 class="section-title">Free To Watch</h3>
+            <p class="live-hint">Live from TMDB · movies &amp; shows available free with ads</p>
+            <div class="grid-wrap">
+                <div class="content-grid" id="freeGrid"><div class="live-loading">Loading…</div></div>
+                <div class="pagination" id="freePager" style="display:none"></div>
+            </div>
+        </section>
+        <section class="content-section providers-page-section" id="providersSection" style="display:none">
+            <div class="providers-page-heading">
+                <div>
+                    <h3 class="section-title">Browse by Providers</h3>
+                    <p class="live-hint providers-page-hint" id="providersHint">Live from TMDB · movies &amp; shows on streaming services</p>
+                </div>
+            </div>
+            <div class="provider-grid" id="providerGrid"></div>
+        </section>
+        <div id="homeGenres" style="display:none"></div>
+        <div class="modal" id="createCollectionModal">
+            <div class="modal-content" style="max-width:560px">
+                <span class="close-modal" id="closeCreateCollection">&times;</span>
+                <h2 class="modal-title">Create Custom Collection</h2>
+                <div class="form-group">
+                    <label for="customCollectionName">Collection Name</label>
+                    <input type="text" id="customCollectionName" placeholder="e.g. My Pokémon Marathon">
+                </div>
+                <div class="form-group">
+                    <label>Pick titles to add to this collection</label>
+                    <div class="collection-pick-tabs" id="collectionPickTabs">
+                        <button type="button" class="collection-tab active" data-collection-tab="library">My Library</button>
+                        <button type="button" class="collection-tab" data-collection-tab="tmdb">Search TMDB</button>
+                    </div>
+                    <div class="collection-pick-pane" data-collection-pane="library">
+                        <input type="text" id="customCollectionSearch" placeholder="Search your library..." style="margin-bottom:10px">
+                        <div id="customCollectionList" style="max-height:320px; overflow-y:auto; border:1px solid #2a2a2a; border-radius:8px; padding:8px; background:#111"></div>
+                    </div>
+                    <div class="collection-pick-pane" data-collection-pane="tmdb" style="display:none">
+                        <input type="text" id="tmdbCollectionSearch" placeholder="Search TMDB for movies & shows..." style="margin-bottom:10px">
+                        <div id="tmdbCollectionResults" style="max-height:320px; overflow-y:auto; border:1px solid #2a2a2a; border-radius:8px; padding:8px; background:#111"></div>
+                    </div>
+                </div>
+                <div class="settings-btn-row">
+                    <button class="btn-submit" id="saveCustomCollectionBtn">Create Collection</button>
+                    <button class="btn-secondary" id="cancelCustomCollectionBtn">Cancel</button>
+                </div>
+            </div>
+        </div>
+        <section class="content-section" id="myListSection">
+            <h3 class="section-title">My List</h3>
+            <div class="slider-container">
+                <button class="slider-btn slider-left" data-slider="myListSlider">❮</button>
+                <div class="slider" id="myListSlider"></div>
+                <button class="slider-btn slider-right" data-slider="myListSlider">❯</button>
+            </div>
+            <div class="pagination" id="myListPager" style="display:none"></div>
+        </section>
+
+        <section class="content-section live-section" id="trendingSection">
+            <h3 class="section-title">Trending Now</h3>
+            <p class="live-hint">Live from TMDB · trending this week</p>
+            <div class="grid-wrap">
+                <div class="content-grid" id="trendingGrid"><div class="live-loading">Loading…</div></div>
+                <div class="pagination" id="trendingPager" style="display:none"></div>
+            </div>
+        </section>
+
+        <section class="content-section" id="collectionsSection" style="display:none">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+                <div>
+                    <h3 class="section-title" style="margin-bottom:4px">Collections</h3>
+                    <p class="live-hint" style="margin:0">Auto-grouped franchises — e.g. Star Wars adds all of its movies &amp; shows and tells you how many are in it</p>
+                </div>
+                <button class="btn-secondary" id="createCollectionBtn" style="padding:8px 14px; font-size:13px; white-space:nowrap;">+ Create Custom Collection</button>
+            </div>
+            <div class="content-grid" id="collectionsGrid" style="margin-top:14px"></div>
+        </section>
+
+        <section class="content-section live-section" id="mangaSection">
+            <h3 class="section-title">Manga</h3>
+            <p class="live-hint">Popular Manga &amp; Comic series</p>
+            <div class="manga-controls">
+                <div class="manga-search-row" id="mangaSearchRow" style="display:none">
+                    <div class="manga-search-box">
+                        <input type="text" id="mangaSearchInput" placeholder="Search manga (e.g. Monster)...">
+                        <button class="manga-search-btn" id="mangaSearchBtn" aria-label="Search"><svg xmlns="http://www.w3.org/2000/svg" height="18px" viewBox="0 -960 960 960" width="18px" fill="currentColor"><path d="M784-120 532-372q-30 24-69 38t-83 14q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l252 252-56 56ZM380-400q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z"/></svg></button>
+                    </div>
+                    <button class="manga-search-clear" id="mangaSearchClear" style="display:none">Clear</button>
+                </div>
+                <div class="manga-filter-row" id="mangaFilterRow" style="display:none">
+                <select id="mangaTypeFilter" class="manga-filter" aria-label="Manga type"></select>
+                <select id="mangaStateFilter" class="manga-filter" aria-label="Manga state"></select>
+                <select id="mangaCategoryFilter" class="manga-filter" aria-label="Manga category"></select>
+                </div>
+            </div>
+            <div class="grid-wrap">
+                <div class="content-grid" id="mangaGrid"><div class="live-loading">Loading Manga…</div></div>
+                <div class="pagination" id="mangaPager" style="display:none"></div>
+            </div>
+        </section>
+
+        <section class="content-section live-section" id="theatersSection">
+            <h3 class="section-title">In Theaters</h3>
+            <p class="live-hint">Live from TMDB · now playing</p>
+            <div class="grid-wrap">
+                <div class="content-grid" id="theatersGrid"><div class="live-loading">Loading…</div></div>
+                <div class="pagination" id="theatersPager" style="display:none"></div>
+            </div>
+        </section>
+
+        <section class="content-section live-section" id="popularSection">
+            <h3 class="section-title">Most Popular</h3>
+            <p class="live-hint">Live from TMDB · the most popular movies, TV shows &amp; anime of all time</p>
+            <div class="grid-wrap">
+                <div class="content-grid" id="popularGrid"><div class="live-loading">Loading…</div></div>
+                <div class="pagination" id="popularPager" style="display:none"></div>
+            </div>
+        </section>
+
+        <section class="content-section live-section" id="musicSection" style="display:none">
+            <div id="lunePlayerContainer" class="lune-container">
+                <div class="lune-ambient-glow" id="luneAmbientGlow"></div>
+                
+                <!-- Lune Header -->
+                <header class="lune-header">
+                    <div class="lune-brand">
+                        <img src="data:image/svg+xml;charset=utf-8,%3C%3Fxml version=%221.0%22 encoding=%22UTF-8%22%3F%3E%0A%3Csvg id=%22Layer_1%22 xmlns=%22http://www.w3.org/2000/svg%22 version=%221.1%22 width=%224000%22 height=%224000%22 viewBox=%220 0 4000 4000%22%3E%0A  %3Cdefs%3E%0A    %3Cstyle%3E%0A      .st0 %7B%0A        fill: %23d99962;%0A      %7D%0A    %3C/style%3E%0A  %3C/defs%3E%0A  %3Cg transform=%22scale%284.99438%29 translate%280, 0%29%22%3E%0A    %3Cpath class=%22st0%22 d=%22M377.6,800.8l-4.8-1-5.5-1.2c-9-1.9-17.5-5.4-25-10.6l-7.3-5-6.2-5-7.4-7.5-9.3-10.1-11.2-12.3-10.8-11.6-5.6-6.2-6.3-7-8.6-9.2-6.4-6.9-55.8-.4-41.5-.6-6.6-1-4.8-1.2c-8.6-2.1-16.7-5.2-24.2-9.9s-12.6-8.2-17.7-14l-6-6.7c-8.9-11.3-15.1-24.2-17.8-38.4l-.8-5.6-.9-11.6v-3.9c0,0,.4-21.7.4-21.7l.3-76.6-5.7-6.6-8.6-9.3-11.2-12.3-9.5-10.4-11.4-12.6-10.3-11.1-11.2-12.3c-7.3-8-14.7-22.4-17.2-32.9l-.9-3.8-1-4.5-.8-5.7v-18.9s.8-5.8.8-5.8l1.1-5.1.9-3.7c1-4,2.2-7.8,4-11.5l4.9-9.9c5.2-8.9,12.1-16.2,19.6-23.2l8.4-7.9,15.3-13.8,6.6-6.1,13.6-12.4,10.1-9.2,4.4-4.4.4-46,.3-33.5c0-8.4.7-16.3,2.6-24.3s3-11.1,5.7-16.2l3.9-7.4c7.2-13.8,20.9-25.7,34.6-33.3l9-4.2,7-2.4c7.2-2.5,14.8-3.8,22.6-3.8h42.7c0,.1,58,.3,58,.3l8.2-7.4,5.3-4.8,16.5-15.2,8.8-8.1,13.9-12.6,7.9-7.4,19.4-17.3c11.8-9.5,25.4-15.2,40.3-17.8L406,0h11.1s8.3.9,8.3.9l4.9,1c12.8,2.7,24.4,8.2,34.9,16.1l5.8,4.8,5.1,5.2,5.4,5.9,6.4,6.9,11.7,12.9,11,11.9,10.7,11.8,11,11.9,4.6,4.9,46.2.2,44.9.4,5.7.6,10.3,1.4c15.2,3.8,29.2,10.8,40.6,21.5,14.4,13.5,24.2,30.8,27.2,50.4l.8,5.2.2,38.2-.3,47.7-.5,21.5c0,3.4.4,4.6,2.7,7.1l11,11.8,13.5,14.6,1.3,1.8,13.7,14.8,11.4,12.5,9.8,10.7,4.5,5.1,2.7,3.5c3.8,4.9,7.2,10.1,9.6,15.8l2.8,6.5,3.2,10.5,1.1,5.4.9,6.2c.9,5.8,1,11.8,0,17.7l-1,6.6-1.2,5.9c-4,18.8-14.8,34.8-29.4,47l-8.2,7.7-15,13.6-12.4,11.5-4.5,4.2-5.7,5.1-9.7,9.1c-1.5,1.4-2.9,2.5-2.9,4.8l-.2,41.3-.6,44.2c-.2,13.6-4.6,26.6-11,38.4l-4.1,6.6-6.9,9-3.9,4.1-6.5,5.9-2.7,1.9-9.5,6.3c-9.3,6.2-20,9.1-31.2,10.6l-8.7,1.1-35.9-.2-65-.6-12.4,11.4-6.2,5.5-8.8,8.1-10.4,9.5-12.5,11.4-11.1,10.3-11.2,10.3-6.8,5.9-2.9,2.3c-10.4,8.1-22.6,13.3-35.6,15.8l-7.1,1.1h-21.1ZM344.5,363.8l6.4-1,6.6-1,7.1-1,6.6-1,6.1-1,6.6-1,6.6-1,7.2-1.1,5.7-.9,7-1.1,6.2-1,7.6-1.2,38.7-5.9,5.2-.8,6.6-1,6.6-1,6.1-1,6.6-1.1,7.1-1,6.2-.9,5.9-.3v67.5c-6.9-4.6-13.2-7.8-20.6-9l-4.3-.7c-5.2-1.1-10.1-1.1-15.3-.1l-5.1,1c-8.5,2.1-16.3,5.7-22.9,11.3-5.7,4.7-10.4,9.8-14,16.2s-6.7,13.2-7.3,20.5l-.5,5.8c-.8,2.8-.3,5.6,0,8.5l.8,7.5c1.5,6.7,3.7,13,7.1,18.9,7.4,13,22.5,24.8,36.9,27.5l5.1,1c5.1,1,9.7.9,14.9,0l4.4-.7c5.9-1.7,11.8-3.2,16.8-6.6l6-4.2c21.2-16.2,28.5-44.6,19-69.7v-182.2c0-2.1-2.4-4.6-3.9-4.9s-3.7-.1-5.3.2l-5.8,1-5.6,1-5.6,1-6.1,1-6.2,1-5.7,1-6.5,1.1-5.2.9-6,1-5.6,1-6.1,1-6.1,1-5.6,1-5.2.9-38.7,6.7-5.2.8-5.6,1-6.1,1.1-5.2.9-6.5,1.1-6.1,1-5.6,1-6.1,1.1-5.2.9-7.1,1.1-5.2.9-5.6,1-6.1,1-6.3,1.1c-1.7.3-5,1.2-5,4v160.3c-8.3-6.2-16.5-9.6-26.1-11.1-14.6-2.3-29.1,1.6-41.2,10l-5.3,4.3c-8.9,8-14.8,18.5-17.7,30.1l-1,5.5c-.5,5.9-1,11.8,0,17.7l.9,5.6c2.4,8.7,5.9,16.7,11.5,23.6,9.3,11.4,21.7,18.6,36.1,21s10.9,1.1,16.2,0l4.6-.9c23.8-5.8,41.2-25.1,44.6-49.2s1.2-11.5.1-17.2l-1-5.4-1.6-5.7v-108.5s6.4-.8,6.4-.8Z%22/%3E%0A    %3Cpath fill=%22%23ffffff%22 d=%22M344.5,363.8l-6.4.8v108.5s1.6,5.7,1.6,5.7l1,5.4c1.1,5.7.7,11.6-.1,17.2-3.3,24.2-20.8,43.5-44.6,49.2l-4.6.9c-5.3,1-11,.8-16.2,0-14.4-2.5-26.8-9.7-36.1-21-5.6-6.9-9.2-14.9-11.5-23.6l-.9-5.6c-1-5.9-.5-11.7,0-17.7l1-5.5c3-11.6,8.8-22.1,17.7-30.1l5.3-4.3c12.1-8.4,26.6-12.3,41.2-10,9.6,1.5,17.9,4.9,26.1,11.1v-160.3c0-2.8,3.3-3.7,5-4l6.3-1.1,6.1-1,5.6-1,5.2-.9,7.1-1.1,5.2-.9,6.1-1.1,5.6-1,6.1-1,6.5-1.1,5.2-.9,6.1-1.1,5.6-1,5.2-.8,38.7-6.7,5.2-.9,5.6-1,6.1-1,6.1-1,5.6-1,6-1,5.2-.9,6.5-1.1,5.7-1,6.2-1,6.1-1,5.6-1,5.6-1,5.8-1c1.6-.3,3.6-.4,5.3-.2s3.9,2.8,3.9,4.9v182.2c9.5,25,2.3,53.5-19,69.7l-6,4.2c-5,3.5-10.9,5-16.8,6.6l-4.4.7c-5.2.8-9.8,1-14.9,0l-5.1-1c-14.4-2.7-29.5-14.6-36.9-27.5-3.4-5.9-5.6-12.2-7.1-18.9l-.8-7.5c-.3-2.9-.8-5.6,0-8.5l.5-5.8c.6-7.3,3.8-14.2,7.3-20.5s8.3-11.5,14-16.2c6.7-5.5,14.4-9.2,22.9-11.3l5.1-1c5.2-1,10.1-1,15.3.1l4.3.7c7.4,1.2,13.6,4.4,20.6,9v-67.5s-5.9.3-5.9.3l-6.2.9-7.1,1-6.6,1.1-6.1,1-6.6,1-6.6,1-5.2.8-38.7,5.9-7.6,1.2-6.2,1-7,1.1-5.7.9-7.2,1.1-6.6,1-6.6,1-6.1,1-6.6,1-7.1,1-6.6,1-6.4,1Z%22/%3E%0A  %3C/g%3E%0A%3C/svg%3E%0A" alt="Lune Logo" class="lune-logo-img">
+                        <div class="lune-brand-info">
+                            <h2>Lune <span class="lune-brand-badge">Material 3</span></h2>
+                            <p>Minimalist &amp; Elegant Music Player · 100% Offline &amp; Private</p>
+                        </div>
+                    </div>
+
+                    <div class="lune-nav-tabs">
+                        <button class="lune-tab-btn active" data-tab="player">
+                            <svg xmlns="http://www.w3.org/2000/svg" height="16px" viewBox="0 -960 960 960" width="16px" fill="currentColor"><path d="M400-120q-66 0-113-47t-47-113q0-66 47-113t113-47q23 0 42.5 5.5T480-418v-422h240v160H560v400q0 66-47 113t-113 47Z"/></svg>
+                            Player
+                        </button>
+                        <button class="lune-tab-btn" data-tab="eq">
+                            <svg xmlns="http://www.w3.org/2000/svg" height="16px" viewBox="0 -960 960 960" width="16px" fill="currentColor"><path d="M440-120v-240h80v80h320v80H520v80h-80Zm-320-80v-80h240v80H120Zm160-160v-80H120v-80h160v-80h80v240h-80Zm160-80v-80h400v80H440Zm160-160v-240h80v80h160v80H680v80h-80Zm-480-80v-80h400v80H120Z"/></svg>
+                            10-Band EQ
+                        </button>
+                        <button class="lune-tab-btn" data-tab="lyrics">
+                            <svg xmlns="http://www.w3.org/2000/svg" height="16px" viewBox="0 -960 960 960" width="16px" fill="currentColor"><path d="M280-280h400v-80H280v80Zm0-160h400v-80H280v80Zm0-160h400v-80H280v80ZM160-120q-33 0-56.5-23.5T80-200v-560q0-33 23.5-56.5T160-840h640q33 0 56.5 23.5T880-760v560q0 33-23.5 56.5T800-120H160Z"/></svg>
+                            Live Lyrics
+                        </button>
+                        <button class="lune-tab-btn" data-tab="portal">
+                            <svg xmlns="http://www.w3.org/2000/svg" height="16px" viewBox="0 -960 960 960" width="16px" fill="currentColor"><path d="M480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-82q26-36 45-75t31-83H404q12 44 31 83t45 75Zm-104-16q-18-33-31.5-68.5T322-320H204q29 50 70 87.5t102 56.5Zm208 0q61-19 102-56.5t70-87.5H638q-9 38-22.5 73.5T584-178ZM170-400h136q-3-20-4.5-39.5T300-480q0-21 1.5-40.5T306-560H170q-5 20-7.5 39.5T160-480q0 21 2.5 40.5T170-400Zm216 0h188q3-20 4.5-39.5T580-480q0-21-1.5-40.5T574-560H386q-3 20-4.5-39.5T380-480q0 21 1.5-40.5T386-400Zm268 0h136q5-20 7.5-39.5T800-480q0-21-2.5-40.5T790-560H654q3 20 4.5-39.5T660-480q0 21-1.5-40.5T654-400Z"/></svg>
+                            Lune Portal
+                        </button>
+                    </div>
+
+                    <div class="lune-external-links">
+                        <a href="https://github.com/MrDemonc/Lune" target="_blank" rel="noopener noreferrer" class="lune-badge-btn" title="View Lune on GitHub">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+                            GitHub
+                        </a>
+                        <a href="https://f-droid.org/packages/com.demonlab.lune/" target="_blank" rel="noopener noreferrer" class="lune-badge-btn" title="Lune on F-Droid">
+                            F-Droid
+                        </a>
+                        <a href="https://github.com/MrDemonc/Lune/releases" target="_blank" rel="noopener noreferrer" class="lune-badge-btn primary" title="Download Android APK">
+                            Get App APK
+                        </a>
+                    </div>
+                </header>
+
+                <div class="lune-content-body">
+                    <!-- VIEW 1: PLAYER -->
+                    <div class="lune-view-panel" id="luneView_player">
+                        <div class="lune-player-view">
+                            <!-- Left: Dark Defocus Card -->
+                            <div class="lune-defocus-card">
+                                <div class="lune-album-art-wrap">
+                                    <img src="https://images.unsplash.com/photo-1518495973542-4542c06a5843?auto=format&fit=crop&w=400&q=80" alt="Album Cover" class="lune-album-art" id="luneAlbumArt">
+                                    <span class="lune-hifi-badge">HI-FI AUDIO</span>
+                                </div>
+                                <h3 class="lune-now-title" id="luneNowTitle">Lune Melancholy</h3>
+                                <p class="lune-now-artist" id="luneNowArtist">MrDemonc &amp; Lune Studio</p>
+
+                                <!-- Visualizer Canvas -->
+                                <div class="lune-canvas-wrap">
+                                    <canvas id="luneVisualizerCanvas" class="lune-visualizer-canvas" width="330" height="48"></canvas>
+                                </div>
+
+                                <!-- Scrubber -->
+                                <div class="lune-scrubber-wrap">
+                                    <input type="range" class="lune-progress-slider" id="luneProgressBar" min="0" max="100" value="0">
+                                    <div class="lune-progress-time">
+                                        <span id="luneTimeCurrent">00:00</span>
+                                        <span id="luneTimeTotal">02:45</span>
+                                    </div>
+                                </div>
+
+                                <!-- Playback Controls -->
+                                <div class="lune-controls-row">
+                                    <button class="lune-ctrl-btn" id="luneShuffleBtn" title="Shuffle">
+                                        <svg xmlns="http://www.w3.org/2000/svg" height="20px" viewBox="0 -960 960 960" width="20px" fill="currentColor"><path d="M560-160v-80h104L537-367l57-57 126 124v-100h80v240H560Zm-400 0v-80h136l424-424v104h80v-240H560v80h104L240-240H160v80Zm0-480v-80h136l88 88-57 57-67-65H160Z"/></svg>
+                                    </button>
+                                    <button class="lune-ctrl-btn" id="lunePrevBtn" title="Previous Track">
+                                        <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="currentColor"><path d="M220-240v-480h80v480h-80Zm520 0L380-480l360-240v480Z"/></svg>
+                                    </button>
+                                    <button class="lune-ctrl-btn play-btn" id="lunePlayBtn" title="Play">
+                                        <svg xmlns="http://www.w3.org/2000/svg" height="30px" viewBox="0 -960 960 960" width="30px" fill="currentColor"><path d="M320-200v-560l440 280-440 280Z"/></svg>
+                                    </button>
+                                    <button class="lune-ctrl-btn" id="luneNextBtn" title="Next Track">
+                                        <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="currentColor"><path d="M660-240v-480h80v480h-80ZM220-240v-480l360 240-360 240Z"/></svg>
+                                    </button>
+                                    <button class="lune-ctrl-btn" id="luneRepeatBtn" title="Repeat Mode">
+                                        <svg xmlns="http://www.w3.org/2000/svg" height="20px" viewBox="0 -960 960 960" width="20px" fill="currentColor"><path d="M280-80 120-240l160-160 56 58-64 62h408v-160h80v240H272l64 62-56 58Zm400-480L520-720l56-58 64 62H232v-240h-80v320h520l-64 62 56 58 160-160-160-160Z"/></svg>
+                                    </button>
+                                </div>
+
+                                <!-- Secondary Controls -->
+                                <div class="lune-secondary-controls">
+                                    <button class="lune-sec-btn" id="luneSpeedBtn" title="Speed">1.0x</button>
+                                    <button class="lune-sec-btn" id="luneTimerBtn" title="Sleep Timer">Timer: Off</button>
+                                    <div class="lune-volume-wrap">
+                                        <svg xmlns="http://www.w3.org/2000/svg" height="16px" viewBox="0 -960 960 960" width="16px" fill="currentColor"><path d="M560-131v-82q90-26 145-100t55-167q0-93-55-167T560-747v-82q124 28 202 125.5T840-480q0 127-78 224.5T560-131ZM120-360v-240h160l200-200v640L280-360H120Zm440 40v-320q46 14 73 53.5t27 86.5q0 47-27 86.5T560-320Z"/></svg>
+                                        <input type="range" class="lune-volume-slider" id="luneVolumeSlider" min="0" max="1" step="0.05" value="0.9">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Right: Music Library & Queue -->
+                            <div class="lune-library-card" id="luneLibraryCard">
+                                <div class="lune-lib-header">
+                                    <div class="lune-search-wrap">
+                                        <svg class="lune-search-icon" xmlns="http://www.w3.org/2000/svg" height="18px" viewBox="0 -960 960 960" width="18px" fill="currentColor"><path d="M784-120 532-372q-30 24-69 38t-83 14q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l252 252-56 56ZM380-400q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z"/></svg>
+                                        <input type="text" class="lune-search-input" id="luneSearchInput" placeholder="Search track, artist, album...">
+                                    </div>
+                                    <div class="lune-actions-row">
+                                        <label class="lune-act-btn" title="Play local MP3/audio files" style="cursor:pointer;">
+                                            <svg xmlns="http://www.w3.org/2000/svg" height="16px" viewBox="0 -960 960 960" width="16px" fill="currentColor"><path d="M440-320v-326L336-542l-56-58 200-200 200 200-56 58-104-104v326h-80ZM160-160q-33 0-56.5-23.5T80-240v-160h80v160h640v-160h80v160q0 33-23.5 56.5T800-160H160Z"/></svg>
+                                            + Upload Audio
+                                            <input type="file" id="luneFileInput" accept="audio/*" multiple style="display:none">
+                                        </label>
+                                        <button class="lune-act-btn" id="luneAddUrlBtn" title="Add Audio Stream URL">
+                                            <svg xmlns="http://www.w3.org/2000/svg" height="16px" viewBox="0 -960 960 960" width="16px" fill="currentColor"><path d="M440-280h80v-160h160v-80H520v-160h-80v160H280v80h160v160ZM200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v560q0 33-23.5 56.5T760-120H200Z"/></svg>
+                                            Add Stream
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Category Filter Pills -->
+                                <div class="lune-categories-bar">
+                                    <button class="lune-cat-pill active" data-cat="all">All Tracks</button>
+                                    <button class="lune-cat-pill" data-cat="lofi">Lo-Fi Study</button>
+                                    <button class="lune-cat-pill" data-cat="chill">Chill Sessions</button>
+                                    <button class="lune-cat-pill" data-cat="ambient">Ambient</button>
+                                    <button class="lune-cat-pill" data-cat="favorites">Liked Songs</button>
+                                    <button class="lune-cat-pill" data-cat="uploads">My Files</button>
+                                </div>
+
+                                <!-- Tracklist Items -->
+                                <div class="lune-tracklist" id="luneTracklist"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- VIEW 2: 10-BAND EQUALIZER -->
+                    <div class="lune-view-panel" id="luneView_eq" style="display:none;">
+                        <div class="lune-eq-view">
+                            <div class="lune-eq-card">
+                                <div class="lune-eq-topbar">
+                                    <div>
+                                        <h3 style="font-size:18px;font-weight:700;margin:0 0 4px 0;">10-Band Precision Equalizer</h3>
+                                        <p style="font-size:12px;color:var(--lune-text-secondary);margin:0;">Hardware-accelerated Web Audio biquad filtering with dynamic response</p>
+                                    </div>
+                                    <div class="lune-eq-presets">
+                                        <button class="lune-eq-preset-btn active" data-preset="flat">Flat</button>
+                                        <button class="lune-eq-preset-btn" data-preset="bass">Bass Boost</button>
+                                        <button class="lune-eq-preset-btn" data-preset="vocal">Vocal Booster</button>
+                                        <button class="lune-eq-preset-btn" data-preset="acoustic">Acoustic</button>
+                                        <button class="lune-eq-preset-btn" data-preset="electronic">Electronic</button>
+                                        <button class="lune-eq-preset-btn" data-preset="rock">Rock</button>
+                                        <button class="lune-eq-preset-btn" data-preset="pop">Pop</button>
+                                        <button class="lune-eq-preset-btn" data-preset="spatial">Spatial Audio</button>
+                                    </div>
+                                </div>
+
+                                <div class="lune-bands-wrap" id="luneBandsWrap"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- VIEW 3: LIVE LYRICS -->
+                    <div class="lune-view-panel" id="luneView_lyrics" style="display:none;">
+                        <div class="lune-lyrics-view">
+                            <h3 style="font-size:18px;font-weight:700;margin:0 0 4px 0;">Synchronized Live Lyrics</h3>
+                            <p style="font-size:12px;color:var(--lune-text-secondary);margin:0 0 20px 0;">Time-synced lyrics with smooth scrolling · click any line to seek</p>
+                            <div class="lune-lyrics-container" id="luneLyricsContainer"></div>
+                        </div>
+                    </div>
+
+                    <!-- VIEW 4: OFFICIAL LUNE PORTAL & RELEASES -->
+                    <div class="lune-view-panel" id="luneView_portal" style="display:none;">
+                        <div class="lune-portal-view">
+                            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+                                <div>
+                                    <h3 style="font-size:18px;font-weight:700;margin:0 0 4px 0;">Official Lune App &amp; Showcase</h3>
+                                    <p style="font-size:12px;color:var(--lune-text-secondary);margin:0;">Created by MrDemonc · GPL-3.0 Open Source</p>
+                                </div>
+                                <div style="display:flex;gap:8px;">
+                                    <a href="https://github.com/MrDemonc/Lune" target="_blank" rel="noopener noreferrer" class="lune-badge-btn" style="text-decoration:none;">View on GitHub ↗</a>
+                                    <a href="https://github.com/MrDemonc/Lune/releases/download/1.5.2/Lune-release.apk" target="_blank" rel="noopener noreferrer" class="lune-badge-btn primary" style="text-decoration:none;">Download Latest APK</a>
+                                </div>
+                            </div>
+                            <div class="lune-portal-frame-wrap">
+                                <iframe src="https://mrdemonc.github.io/Lune/" class="lune-portal-frame" title="Lune Official Website" allow="fullscreen" loading="lazy"></iframe>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Add Content Modal -->
+    <div class="modal" id="addContentModal">
+        <div class="modal-content">
+            <span class="close-modal" id="closeModal">&times;</span>
+            <h2 class="modal-title">Add New Content</h2>
+            <div class="tab-buttons">
+                <button class="tab-btn active" data-tab="movieTab">Add Movie</button>
+                <button class="tab-btn" data-tab="tvTab">Add TV Show</button>
+            </div>
+
+            <!-- Movie Tab -->
+            <div class="tab-content active" id="movieTab">
+                <form id="movieForm">
+                    <div class="form-group">
+                        <label for="movieTitle">Movie Title</label>
+                        <input type="text" id="movieTitle" placeholder="Enter movie title" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="movieDesc">Description</label>
+                        <textarea id="movieDesc" placeholder="Enter description" rows="3"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="movieGenre">Genres (select one or more)</label>
+                        <div class="genre-options" id="movieGenreOptions"></div>
+                        <small class="help-text">Choose all genres that apply to this movie.</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="movieYear">Year</label>
+                        <input type="number" id="movieYear" placeholder="2024" min="1900" max="2030">
+                    </div>
+                    <div class="form-group">
+                        <label for="movieRating">Rating (1-10)</label>
+                        <input type="number" id="movieRating" placeholder="8.5" min="1" max="10" step="0.1">
+                    </div>
+                    <div class="form-group">
+                        <label for="moviePoster">Poster URL (Thumbnail)</label>
+                        <input type="url" id="moviePoster" placeholder="https://example.com/poster.jpg">
+                        <small class="help-text">Small portrait image shown on the movie card.</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="movieBackdrop">Backdrop URL (Large Image)</label>
+                        <input type="url" id="movieBackdrop" placeholder="https://example.com/backdrop.jpg">
+                        <small class="help-text">Wide landscape image shown on the hero banner and info modal.</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="movieLogoUrl">Movie Logo URL</label>
+                        <input type="url" id="movieLogoUrl" placeholder="https://example.com/logo.png">
+                        <small class="help-text">Paste a link to a logo image. It appears on top of the movie title in the info modal.</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="movieTmdbId">TMDB ID (optional)</label>
+                        <input type="text" id="movieTmdbId" placeholder="27205">
+                        <button type="button" class="btn-tmdb" id="movieFetchTmdb">Load from TMDB</button>
+                        <small class="help-text">Playback via a TMDB-powered player. Enter an ID like 27205, then click "Load from TMDB" to auto-fill title, poster, and more. If filled, Play uses this; otherwise it plays the direct video URL below.</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="movieImdbId">IMDb ID (optional) — auto-scan</label>
+                        <input type="text" id="movieImdbId" placeholder="tt0111161">
+                        <small class="help-text">Paste an IMDb ID (e.g. tt0111161). Auto-scans for movies, shows &amp; anime via TMDB and fills the form — no button needed, just paste.</small>
+                    </div>
+                    <input type="hidden" id="movieCertification">
+                    <div class="form-group">
+                        <label for="movieVideoUrl">Direct Video URL (optional)</label>
+                        <input type="url" id="movieVideoUrl" placeholder="https://example.com/video.mp4">
+                        <small class="help-text">Use a direct MP4, WebM, Ogg, or HLS video URL, or upload a video below. Choose Direct / Uploaded Video in the player to play it.</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="movieVideoFile">Upload Movie Video (optional)</label>
+                        <input type="file" id="movieVideoFile" accept="video/*">
+                        <small class="help-text">The file is stored in this browser and can be played with Direct / Uploaded Video.</small>
+                    </div>
+                    <button type="submit" class="btn-submit">Add Movie</button>
+                </form>
+            </div>
+
+            <!-- TV Show Tab -->
+            <div class="tab-content" id="tvTab">
+                <form id="tvShowForm">
+                    <div class="form-group">
+                        <label for="tvTitle">TV Show Title</label>
+                        <input type="text" id="tvTitle" placeholder="Enter TV show title" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="tvDesc">Description</label>
+                        <textarea id="tvDesc" placeholder="Enter description" rows="3"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="tvGenre">Genres (select one or more)</label>
+                        <div class="genre-options" id="tvGenreOptions"></div>
+                        <small class="help-text">Choose all genres that apply to this TV show.</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="tvYear">Year</label>
+                        <input type="number" id="tvYear" placeholder="2024" min="1900" max="2030">
+                    </div>
+                    <div class="form-group">
+                        <label for="tvRating">Rating (1-10)</label>
+                        <input type="number" id="tvRating" placeholder="8.5" min="1" max="10" step="0.1">
+                    </div>
+                    <div class="form-group">
+                        <label for="tvPoster">Poster URL (Thumbnail)</label>
+                        <input type="url" id="tvPoster" placeholder="https://example.com/poster.jpg">
+                        <small class="help-text">Small portrait image shown on the TV show card.</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="tvBackdrop">Backdrop URL (Large Image)</label>
+                        <input type="url" id="tvBackdrop" placeholder="https://example.com/backdrop.jpg">
+                        <small class="help-text">Wide landscape image shown on the hero banner and info modal.</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="tvLogoUrl">Logo URL</label>
+                        <input type="url" id="tvLogoUrl" placeholder="https://example.com/logo.png">
+                        <small class="help-text">Paste a link to a logo image. It appears on top of the TV show title in the info modal and hero banner.</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="tvTmdbId">TMDB ID (optional)</label>
+                        <input type="text" id="tvTmdbId" placeholder="1396">
+                        <button type="button" class="btn-tmdb" id="tvFetchTmdb">Load from TMDB</button>
+                        <small class="help-text">Playback via a TMDB-powered player. Enter an ID like 1396, then click "Load from TMDB" to auto-fill. If filled, Play uses this; otherwise it uses the episode sources below.</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="tvImdbId">IMDb ID (optional) — auto-scan</label>
+                        <input type="text" id="tvImdbId" placeholder="tt0903747">
+                        <small class="help-text">Paste an IMDb ID (e.g. tt0944947 for Breaking Bad, tt0388629 for One Piece). Auto-fills via TMDB — just paste.</small>
+                    </div>
+                    <input type="hidden" id="tvCertification">
+                    <div class="form-group">
+                        <label for="tvSeason">Season Number</label>
+                        <input type="number" id="tvSeason" placeholder="1" min="1" value="1">
+                    </div>
+
+                    <div class="episode-source-toggle">
+                        <label class="toggle-label">Episode Source</label>
+                        <div class="toggle-group">
+                            <button type="button" class="toggle-btn active" data-source="url" id="epSourceUrl">Video URLs</button>
+                            <button type="button" class="toggle-btn" data-source="file" id="epSourceFile">Upload Files</button>
+                        </div>
+                    </div>
+
+                    <div id="epUrlSection">
+                        <div class="form-group">
+                            <label>Add Episodes via Direct Video URL</label>
+                            <small class="help-text">Add episodes one by one. They will be listed in order below.</small>
+                        </div>
+                        <div class="url-ep-inputs">
+                            <div class="url-ep-row">
+                                <input type="text" class="ep-name-input" placeholder="Episode name (e.g. S01E01 - Pilot)">
+                                <input type="url" class="ep-url-input" placeholder="https://example.com/episode.mp4">
+                                <button type="button" class="btn-add-ep" id="addUrlEpBtn">+ Add</button>
+                            </div>
+                        </div>
+                        <div class="form-group" id="urlEpisodeListContainer" style="display:none;">
+                            <label>Episodes (Drag to reorder)</label>
+                            <div id="urlEpisodeList"></div>
+                        </div>
+                    </div>
+
+                    <!-- File upload episode input -->
+                    <div id="epFileSection" style="display:none;">
+                        <div class="form-group">
+                            <label for="tvEpisodes">Upload Episodes</label>
+                            <input type="file" id="tvEpisodes" accept="video/*" multiple>
+                            <small class="help-text">Select video files in order. Drag to reorder below.</small>
+                        </div>
+                        <div class="form-group" id="fileEpisodeListContainer" style="display:none;">
+                            <label>Episode Order (Drag to reorder)</label>
+                            <div id="fileEpisodeList"></div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-submit">Add TV Show</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Player Modal -->
+    <div class="modal player-modal" id="playerModal">
+        <div class="player-content">
+            <div class="player-header">
+                <div class="server-selector" id="serverSelector">
+                    <span class="server-selector-label">Playback:</span>
+                    <div class="server-select-wrap">
+                        <select id="serverSelect" class="server-dropdown">
+                            <option value="auto">Auto (Smart Fallback)</option>
+                            <option value="milkbox">Halo Player (VidLink)</option>
+                            <option value="direct">Direct / Uploaded Video</option>
+                            <option value="phantom">Phantom (40+ Sources)</option>
+                            <option value="cinesrc">CineSRC</option>
+                            <option value="vidsrcsbs">VidSrc SBS</option>
+                            <option value="vidsrc">Vidsrc (PM)</option>
+                            <option value="vidcore">VidCore</option>
+                            <option value="videasy">Videasy</option>
+                            <option value="superembed">SuperEmbed (Multi)</option>
+                            <option value="twoembed">MoviesAPI</option>
+                            <option value="autoembed">AutoEmbed.app</option>
+                            <option value="smashystream">YapGrid</option>
+                            <option value="vidfast">EmbedFlix</option>
+                            <option value="vidlink">VidLink</option>
+                            <option value="embedsu">VidSrc TO</option>
+                            <option value="nontongo">SuperEmbed (Stream)</option>
+                            <option value="vidspark">VidSpark</option>
+                            <option value="vidrock">VidRock</option>
+                            <option value="vidflix">VidFlix</option>
+                            <option value="vidlux">VidLux</option>
+                            <option value="vidsrcme">VidsrcMe</option>
+                            <option value="vidsrcin">VidsrcIn API</option>
+                            <option value="vidsrcio">VidsrcIO</option>
+                            <option value="vsembed">VSEmbed</option>
+                            <option value="twoembedcc">2Embed CC</option>
+                            <option value="embedsu2">EmbedSu (WWW)</option>
+                            <option value="vidfastvc">VidFast VC</option>
+                            <option value="wfslol">WFS Lol</option>
+                            <option value="vidsrctop">VidSrcTop</option>
+                            <option value="toustream">TouStream</option>
+                            <option value="vidhawk" id="serverOptVidhawk">VidHawk (Anime)</option>
+                            <option value="anixo" id="serverOptAnixo">Anixo (Anime)</option>
+                            <option value="autoembedanime" id="serverOptAutoembedAnime">AutoEmbed.app (Anime)</option>
+                            <option value="animekai" id="serverOptAnimekai">Megavid (Anime Sub/Dub)</option>
+                            <option value="kisskh">KissKH (All Genres) — via megavid.buzz</option>
+                        </select>
+                    </div>
+                </div>
+                <span class="close-modal player-close" id="closePlayer">&times;</span>
+            </div>
+            <div id="animeLangSelector" style="display:none; gap:8px; align-items:center; margin-bottom:12px; background:rgba(79, 209, 143,0.08); border:1px solid rgba(79, 209, 143,0.18); padding:8px 12px; border-radius:10px;">
+                <span style="font-size:12px; color:#4fd18f; font-weight:800; letter-spacing:0.5px;">AUDIO</span>
+                <button class="lang-btn active" data-lang="sub" style="background:#4fd18f;color:#000;border:none;padding:6px 14px;border-radius:20px;font-size:12px;font-weight:800;cursor:pointer">Sub</button>
+                <button class="lang-btn" data-lang="dub" style="background:rgba(255,255,255,0.08);color:#fff;border:1px solid rgba(255,255,255,0.12);padding:6px 14px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer">Dub</button>
+                <span style="font-size:11px; color:#9a9aa0; margin-left:6px;">AniDB • anime only</span>
+            </div>
+            <!-- Anime-theater layout (anime ONLY) -->
+            <div id="animeTheater" class="anime-theater" style="display:none">
+                <aside class="anime-left" id="animeLeft">
+                    <div class="anime-left-poster-wrap">
+                        <img id="animeLeftPoster" class="anime-left-poster" alt="">
+                        <div class="anime-left-poster-glow"></div>
+                    </div>
+                    <div class="anime-left-body">
+                        <h2 class="anime-left-title" id="animeLeftTitle"></h2>
+                        <div class="anime-left-sub" id="animeLeftSub"></div>
+                        <div class="anime-left-badges" id="animeLeftBadges"></div>
+                        <p class="anime-left-desc" id="animeLeftDesc"></p>
+                        <dl class="anime-left-meta" id="animeLeftMeta"></dl>
+                        <button class="anime-left-bookmark" id="animeLeftBookmark"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h12a2 2 0 0 1 2 2v18l-8-4-8 4V4a2 2 0 0 1 2-2z"/></svg> My List</button>
+                        <div class="anime-left-rating" id="animeLeftRating">
+                            <div class="anime-left-rating-label">How'd you rate this anime?</div>
+                            <div class="anime-left-rating-score" id="animeLeftRatingScore">—</div>
+                            <div class="anime-left-rating-stars" id="animeLeftRatingStars"></div>
+                        </div>
+                    </div>
+                </aside>
+                <section class="anime-center">
+                    <nav class="anime-breadcrumb" id="animeBreadcrumb">
+                        <a href="#" class="anime-bc-home" id="animeBcHome"><svg xmlns="http://www.w3.org/2000/svg" height="16" viewBox="0 -960 960 960" width="16" fill="currentColor"><path d="M240-200h120v-240h240v240h120v-360L480-740 240-560v360Zm-80 80v-440l320-240 320 240v440H560v-240H400v240H160Zm320-350Z"/></svg> Home</a>
+                        <span class="anime-bc-sep">/</span>
+                        <span class="anime-bc-title" id="animeBcTitle"></span>
+                        <span class="anime-bc-sep">/</span>
+                        <span class="anime-bc-ep" id="animeBcEp"></span>
+                    </nav>
+                    <div class="anime-player-wrap" id="animePlayerWrap"></div>
+                    <div class="anime-controls" id="animeControls">
+                        <button class="anime-ctrl" data-action="expand" id="animeCtrlExpand"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg> Expand</button>
+                        <button class="anime-ctrl" data-action="focus" id="animeCtrlFocus"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z"/><path d="M12 7v5l3 3"/></svg> Focus</button>
+                        <button class="anime-ctrl anime-ctrl-accent" data-action="autonext" id="animeCtrlAutoNext"><svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#e3e3e3"><path d="m560-240-56-58 142-142H160v-80h486L504-662l56-58 240 240-240 240Z"/></svg> AutoNext</button>
+                        <button class="anime-ctrl" data-action="autoplay" id="animeCtrlAutoPlay"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM10 16.5 16 12 10 7.5v9Z"/></svg> AutoPlay</button>
+                        <button class="anime-ctrl" data-action="w2g" id="animeCtrlW2g"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="9" r="3"/><circle cx="15" cy="9" r="3"/><path d="M5 19a5 5 0 0 1 10 0M11 19a5 5 0 0 1 10 0"/></svg> W2G</button>
+                        <button class="anime-ctrl" data-action="prev" id="animeCtrlPrev"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18V6h2v12H6Zm3-6 9-6v12l-9-6Z"/></svg> Prev</button>
+                        <button class="anime-ctrl" data-action="next" id="animeCtrlNext"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M18 18V6h-2v12h2ZM8 12l9 6V6l-9 6Z"/></svg> Next</button>
+                        <button class="anime-ctrl" data-action="report" id="animeCtrlReport"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10 3 3 19h18L14 3a2 2 0 0 0-4 0Z"/></svg> Report</button>
+                    </div>
+                </section>
+                <aside class="anime-right" id="animeRight">
+                    <div class="anime-right-head">
+                        <div class="anime-right-title-row">
+                            <h3 class="anime-right-title" id="animeRightTitle">Episodes</h3>
+                            <div class="anime-right-tools">
+                                <button class="anime-tool-pill" id="animeFindBtn" title="Find episode"><span style="color:#888">#</span> Find</button>
+                                <button class="anime-tool-pill anime-cc-pill" id="animeCcBtn" title="Toggle captions"><span style="color:#ff6b35">CC</span> <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#e3e3e3"><path d="M395-435q-35-35-35-85v-240q0-50 35-85t85-35q50 0 85 35t35 85v240q0 50-35 85t-85 35q-50 0-85-35Zm85-205Zm-40 520v-123q-104-14-172-93t-68-184h80q0 83 58.5 141.5T480-320q83 0 141.5-58.5T680-520h80q0 105-68 184t-172 93v123h-80Zm68.5-371.5Q520-503 520-520v-240q0-17-11.5-28.5T480-800q-17 0-28.5 11.5T440-760v240q0 17 11.5 28.5T480-480q17 0 28.5-11.5Z"/></svg></button>
+                                <button class="anime-tool-pill" id="animeLayoutBtn" title="Layout"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></button>
+                            </div>
+                        </div>
+                        <div class="anime-season-row"><select id="animeSeasonSelect" class="anime-season-select" aria-label="Season" style="display:none"></select></div>
+                        <div class="anime-range-row" id="animeRangeRow">
+                            <button class="anime-range-arrow" id="animeRangePrev" aria-label="Prev range">‹</button>
+                            <button class="anime-range-select" id="animeRangeSelect">001-009 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9 12 15 18 9"/></svg></button>
+                            <button class="anime-range-arrow" id="animeRangeNext" aria-label="Next range">›</button>
+                        </div>
+                    </div>
+                    <div class="anime-find-row" id="animeFindRow" style="display:none"><input id="animeFindInput" class="anime-find-input" placeholder="Search episodes..."><button id="animeFindClear" class="anime-find-clear">×</button></div>
+                    <div class="anime-episode-list" id="animeEpisodeList"></div>
+                    <div class="anime-movie-panel" id="animeMoviePanel" style="display:none">
+                        <div class="anime-movie-watching" id="animeMovieWatching"></div>
+                        <div class="anime-movie-subdub">
+                            <button class="anime-subdub-btn" data-lang="sub" id="animeMovieSubBtn"><span style="color:#ff6b35">CC</span> Sub</button>
+                            <button class="anime-subdub-btn" data-lang="dub" id="animeMovieDubBtn">Dub</button>
+                        </div>
+                        <div class="anime-movie-msg">If the current server is not working, please try switching to other servers.</div>
+                        <div class="anime-movie-servers" id="animeMovieServers">
+                            <button class="anime-server-btn active" data-srv="animekai">ANI</button>
+                            <button class="anime-server-btn" data-srv="vidhawk">ANI 2</button>
+                            <button class="anime-server-btn" data-srv="anixo">ANI 3</button>
+                            <button class="anime-server-btn" data-srv="cinesrc">CineSRC</button>
+                            <button class="anime-server-btn" data-srv="vidsrcsbs">VidSrc SBS</button>
+                            <button class="anime-server-btn" data-srv="embedsu">VidSrc TO</button>
+                            <button class="anime-server-btn" data-srv="vidcore">VidCore</button>
+                            <button class="anime-server-btn" data-srv="autoembed">HD-1</button>
+                            <button class="anime-server-btn" data-srv="tmdb">HD-2</button>
+                            <button class="anime-server-btn" data-srv="smashystream">HD-3</button>
+                            <button class="anime-server-btn" data-srv="vidsrc">HD-4</button>
+                            <button class="anime-server-btn" data-srv="superembed">HD-5</button>
+                            <button class="anime-server-btn" data-srv="twoembed">HD-6</button>
+                            <button class="anime-server-btn" data-srv="vidcore">HD-7</button>
+                            <button class="anime-server-btn" data-srv="videasy">HD-8</button>
+                            <button class="anime-server-btn" data-srv="vidlink">HD-9</button>
+                            <button class="anime-server-btn" data-srv="embedsu">HD-10</button>
+                            <button class="anime-server-btn" data-srv="nontongo">HD-11</button>
+                            <button class="anime-server-btn" data-srv="vidspark">HD-12</button>
+                            <button class="anime-server-btn" data-srv="vidrock">HD-13</button>
+                            <button class="anime-server-btn" data-srv="vidflix">HD-14</button>
+                            <button class="anime-server-btn" data-srv="vidlux">HD-15</button>
+                            <button class="anime-server-btn" data-srv="vidsrcme">HD-16</button>
+                            <button class="anime-server-btn" data-srv="vidsrctop">HD-17</button>
+                            <button class="anime-server-btn" data-srv="toustream">HD-18</button>
+                            <button class="anime-server-btn" data-srv="vidfast">HD-19</button>
+                        </div>
+                        <div class="anime-movie-fallback" id="animeMovieFallback">If all servers failed then try this…</div>
+                    </div>
+                </aside>
+            </div>
+
+            <div class="player-layout" id="genericPlayerLayout">
+                <div class="player-main">
+                    <div class="player-container" id="playerContainer" style="position:relative">
+                        <div class="player-placeholder">
+                            <h3 id="playerTitle">Now Playing</h3>
+                            <p id="playerSubtitle"></p>
+                            <div id="playerFrame"></div>
+                            <div id="playerPopupShield" style="display:none; position:absolute; inset:0; z-index:5; background:rgba(0,0,0,0.88); align-items:center; justify-content:center; cursor:pointer; flex-direction:column; gap:12px; border-radius:12px;">
+                                <div style="width:64px; height:64px; border-radius:50%; background:#e50914; display:flex; align-items:center; justify-content:center; box-shadow:0 8px 24px rgba(229,9,20,0.45);">
+                                    <svg xmlns="http://www.w3.org/2000/svg" height="28px" viewBox="0 -960 960 960" width="28px" fill="#fff"><path d="M320-200v-560l440 280-440 280Z"/></svg>
+                                </div>
+                                <div style="color:#fff; font-weight:800; font-size:14px; letter-spacing:0.3px;">Click to Play — Ads Blocked</div>
+                                <div style="color:#9a9aa0; font-size:11px;">First click removes shield, second click controls video</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="episode-selector cineby-ep-section" id="episodeSelector" style="display:none;">
+                <div class="episodes-top-bar" style="display:flex; align-items:center; gap:12px;">
+                    <h3 class="episodes-main-title" style="flex:1;"><span class="episodes-red-accent"></span>Episodes</h3>
+                    <span class="episodes-summary" id="episodesSummary"></span>
+                    <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:#e5e5e5; cursor:pointer; user-select:none; white-space:nowrap;">
+                        <input type="checkbox" id="autoPlayNextToggle" checked style="accent-color:#e50914; width:14px; height:14px; cursor:pointer;">
+                        Auto-play next
+                    </label>
+                </div>
+                <div class="episodes-filter-row">
+                    <div class="season-tabs-wrap">
+                        <button class="season-scroll-btn season-scroll-left" type="button" data-season-scroll="left" aria-label="Scroll seasons left">❮</button>
+                        <div class="season-tabs" id="seasonTabs" role="tablist" aria-label="Seasons"></div>
+                        <button class="season-scroll-btn season-scroll-right" type="button" data-season-scroll="right" aria-label="Scroll seasons right">❯</button>
+                    </div>
+                    <div class="season-select-wrapper">
+                        <select id="seasonDropdown" class="season-select-dropdown">
+                            <!-- Populated dynamically: <option value="1">Season 1</option> -->
+                        </select>
+                        <div class="season-select-arrow">
+                            <svg xmlns="http://www.w3.org/2000/svg" height="18px" viewBox="0 -960 960 960" width="18px" fill="currentColor"><path d="M480-344 240-584l56-56 184 184 184-184 56 56-240 240Z"/></svg>
+                        </div>
+                    </div>
+                    <div class="episode-search-wrapper">
+                        <svg class="search-icon-ep" xmlns="http://www.w3.org/2000/svg" height="18px" viewBox="0 -960 960 960" width="18px" fill="currentColor"><path d="M784-120 532-372q-30 24-69 38t-83 14q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l252 252-56 56ZM380-200q158 0 269-111t111-269q0-158-111-269T380-960q-158 0-269 111T0-580q0 158 111 269t269 111Z"/></svg>
+                        <input type="text" id="episodeSearchInput" class="episode-search-input" placeholder="Search episodes...">
+                    </div>
+                </div>
+                <div class="episode-loading" id="episodeLoading" style="display:none;">Loading episodes…</div>
+                <div class="episode-error" id="episodeError" style="display:none;"></div>
+                <div class="episode-cards-list" id="episodePlaylist"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Info Modal -->
+    <div class="modal" id="infoModal">
+        <div class="modal-content info-modal-content">
+            <span class="close-modal" id="closeInfo">&times;</span>
+            <div class="info-backdrop" id="infoBackdrop"></div>
+            <div class="info-vignette"></div>
+            <div class="info-overlay">
+                <div class="info-left">
+                    <img class="info-logo" id="infoLogo" alt="Logo" style="display:none">
+                    <h2 id="infoTitle"></h2>
+                    <div class="info-genres" id="infoGenre"></div>
+                    <div class="info-actions">
+                        <button class="info-play" id="infoPlayBtn"><svg xmlns="http://www.w3.org/2000/svg" height="18px" viewBox="0 -960 960 960" width="18px" fill="currentColor"><path d="M320-200v-560l440 280-440 280Z"/></svg> Play</button>
+                        <button class="info-circle" id="infoListBtn" title="My List"><svg xmlns="http://www.w3.org/2000/svg" height="18px" viewBox="0 -960 960 960" width="18px" fill="currentColor"><path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z"/></svg></button>
+                        <button class="info-circle" id="infoEditBtn" title="Edit"><svg xmlns="http://www.w3.org/2000/svg" height="18px" viewBox="0 -960 960 960" width="18px" fill="currentColor"><path d="M200-200h57l391-391-57-57-391 391v57Zm-80 80v-170l528-527q12-11 26.5-17t30.5-6q16 0 31 6t26 18l55 56q12 11 17.5 26t5.5 30q0 16-5.5 30.5T817-647L290-120H120Zm640-584-56-56 56 56Zm-141 85-28-29 57 57-29-28Z"/></svg></button>
+
+                        <button class="info-circle" id="infoDownloadBtn" title="Download"><svg xmlns="http://www.w3.org/2000/svg" height="18px" viewBox="0 -960 960 960" width="18px" fill="currentColor"><path d="m160-800 80 160h120l-80-160h80l80 160h120l-80-160h80l80 160h120l-80-160h120q33 0 56.5 23.5T880-720v480q0 33-23.5 56.5T800-160H160q-33 0-56.5-23.5T80-240v-480q0-33 23.5-56.5T160-800Zm0 240v320h640v-320H160Zm0 0v320-320Z"/></svg></button>
+                        <button class="info-circle info-circle-danger" id="infoDeleteBtn" title="Remove"><svg xmlns="http://www.w3.org/2000/svg" height="18px" viewBox="0 -960 960 960" width="18px" fill="currentColor"><path d="M280-120q-33 0-56.5-23.5T200-200v-520h-40v-80h200v-40h240v40h200v80h-40v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM360-280h80v-360h-80v360Zm160 0h80v-360h-80v360ZM280-720v520-520Z"/></svg></button>
+                    </div>
+                    <div class="info-meta-row">
+                        <span id="infoYear"></span>
+                        <span id="infoRuntime">1h 43m</span>
+                        <span id="infoCert" class="info-cert" style="display:none"></span>
+                        <span class="info-4k">4K</span>
+                        <span id="infoRating" class="rating-badge"></span>
+                    </div>
+                    <div class="info-director" id="infoDirector" style="display:none"></div>
+                    <div class="info-parental">Parental Guidance</div>
+                    <p id="infoDesc" class="info-desc"></p>
+                    <div class="info-ext-ratings" id="infoExtRatings">
+                        <span class="ext-rating"><span class="ext-imdb">IMDb</span> <span id="infoImdb">7.7/10</span></span>
+                        <span class="ext-rating"><svg xmlns="http://www.w3.org/2000/svg" height="16px" width="16px" viewBox="0 0 24 24" style="flex-shrink:0"><g transform="translate(12 12)" fill="#22c55e"><ellipse cx="0" cy="-7" rx="3.2" ry="4.6" transform="rotate(0)"/><ellipse cx="0" cy="-7" rx="3.2" ry="4.6" transform="rotate(45)"/><ellipse cx="0" cy="-7" rx="3.2" ry="4.6" transform="rotate(90)"/><ellipse cx="0" cy="-7" rx="3.2" ry="4.6" transform="rotate(135)"/><ellipse cx="0" cy="-7" rx="3.2" ry="4.6" transform="rotate(180)"/><ellipse cx="0" cy="-7" rx="3.2" ry="4.6" transform="rotate(225)"/><ellipse cx="0" cy="-7" rx="3.2" ry="4.6" transform="rotate(270)"/><ellipse cx="0" cy="-7" rx="3.2" ry="4.6" transform="rotate(315)"/><circle cx="0" cy="0" r="2.8"/></g></svg> <span id="infoRt1">96%</span></span>
+                        <span class="ext-rating">🍅 <span id="infoRt2">94%</span></span>
+                    </div>
+                </div>
+                <div class="info-right">
+                    <div class="info-status-card">
+                        <div class="status-row"><span>Status</span><strong id="infoStatus">Released</strong></div>
+                        <div class="status-row"><span>Language</span><strong id="infoLanguage">EN</strong></div>
+                        <div class="status-row"><span>Released</span><strong id="infoReleased">Aug 28, 2026</strong></div>
+                        <div class="status-row"><span>Runtime</span><strong id="infoRuntime2">1h 43m</strong></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Manga Reader Modal -->
+    <div class="modal" id="mangaModal">
+        <div class="modal-content manga-reader">
+            <button class="close-modal manga-reader-close" id="closeMangaModal" type="button" aria-label="Close reader">&times;</button>
+            <div class="manga-reader-head">
+                <div class="manga-reader-title-wrap">
+                    <h2 class="modal-title manga-reader-name" id="mangaReadName"></h2>
+                    <div class="manga-reader-info-row">
+                        <div class="manga-reader-meta" id="mangaReadMeta"></div>
+                        <div class="manga-reader-genres" id="mangaReadGenres"></div>
+                    </div>
+                </div>
+                <label class="manga-language-control" for="mangaLanguageSelect">Language
+                    <select id="mangaLanguageSelect" class="manga-language-select" aria-label="Chapter language">
+                        <option value="en">English</option>
+                        <option value="es">Spanish</option>
+                        <option value="ja">Japanese</option>
+                        <option value="fr">French</option>
+                        <option value="de">German</option>
+                        <option value="pt-br">Portuguese (Brazil)</option>
+                        <option value="all">All languages</option>
+                    </select>
+                </label>
+                <div class="manga-reader-controls">
+                    <button class="manga-reader-btn" id="mangaReadPrev" disabled>&#10094;</button>
+                    <span class="manga-reader-chapter" id="mangaReadChapterLabel"></span>
+                    <button class="manga-reader-btn" id="mangaReadNext" disabled>&#10095;</button>
+                    <button class="manga-reader-btn" id="mangaReadList">Chapters</button>
+                </div>
+            </div>
+            <div class="manga-reader-body" id="mangaReadBody" tabindex="0" aria-label="Manga page viewer">
+                <div class="manga-reader-pages" id="mangaReadPages"><div class="live-loading">Loading page images…</div></div>
+                <div class="manga-page-nav" aria-label="Page navigation">
+                    <button class="manga-reader-btn" id="mangaReadPagePrev" type="button" disabled aria-label="Previous page">&#10094; Previous</button>
+                    <button class="manga-reader-btn manga-page-next" id="mangaReadPageNext" type="button" disabled aria-label="Next page">Next &#10095;</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Manga Chapter Drawer -->
+    <div class="modal manga-drawer-layer" id="mangaDrawer">
+        <div class="manga-drawer">
+            <div class="manga-drawer-head">
+                <span>Chapters</span>
+                <button class="manga-drawer-close" id="mangaDrawerClose">&times;</button>
+            </div>
+            <div class="manga-drawer-list" id="mangaChapterList"></div>
+        </div>
+    </div>
+
+    <!-- Edit Content Modal -->
+    <div class="modal" id="editModal">
+        <div class="modal-content">
+            <span class="close-modal" id="closeEdit">&times;</span>
+            <h2 class="modal-title" id="editModalTitle">Edit Content</h2>
+            <div id="editFormContainer"></div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal" id="settingsModal">
+        <div class="modal-content settings-content">
+            <span class="close-modal" id="closeSettings">&times;</span>
+            <h2 class="settings-header-title"><svg xmlns="http://www.w3.org/2000/svg" height="28px" viewBox="0 -960 960 960" width="28px" fill="currentColor"><path d="m370-80-16-128q-13-5-24.5-12T307-235l-119 50L78-375l103-78q-1-7-1-13.5v-27q0-6.5 1-13.5L78-585l110-190 119 50q11-8 23-15t24-12l16-128h220l16 128q13 5 24.5 12t22.5 15l119-50 110 190-103 78q1 7 1 13.5v27q0 6.5-2 13.5l103 78-110 190-118-50q-11 8-23 15t-24 12L590-80H370Zm70-80h79l14-106q31-8 57.5-23.5T639-327l99 41 39-68-86-65q5-14 7-29.5t2-31.5q0-16-2-31.5t-7-29.5l86-65-39-68-99 42q-22-23-48.5-38.5T533-694l-13-106h-79l-14 106q-31 8-57.5 23.5T321-633l-99-41-39 68 86 64q-5 15-7 30t-2 32q0 16 2 31t7 30l-86 65 39 68 99-42q22 23 48.5 38.5T427-266l13 106Zm42-180q-58 0-99-41t-41-99q0-58 41-99t99-41q58 0 99 41t41 99q0 58-41 99t-99 41Zm-2-80q25 0 42.5-17.5T440-480q0-25-17.5-42.5T380-540q-25 0-42.5 17.5T320-480q0 25 17.5 42.5T380-420Z"/></svg> Settings</h2>
+
+            <div class="settings-tabs">
+                <button class="settings-tab active" data-settings-tab="general">General</button>
+                <button class="settings-tab" data-settings-tab="appearance">Appearance</button>
+                <button class="settings-tab" data-settings-tab="playback">Playback</button>
+            </div>
+
+            <!-- General Tab -->
+            <div class="settings-tab-panel active" data-settings-panel="general">
+                <div class="settings-card">
+                    <h3 class="settings-card-title">Install MATHHACKS CINEMA</h3>
+                    <p class="settings-card-desc">Add MATHHACKS CINEMA to your device and open it in its own app window. An internet connection is required.</p>
+                    <div class="settings-card-body">
+                        <div class="settings-row">
+                            <div class="settings-row-info">
+                                <div class="settings-row-label">Install the app</div>
+                                <div class="settings-row-desc">If the install button is unavailable, use your browser menu and choose Install MATHHACKS CINEMA or Add to Home Screen. On iPhone or iPad, use Share, then Add to Home Screen.</div>
+                            </div>
+                            <div class="settings-row-control">
+                                <button class="settings-apply-btn" id="installAppBtn" type="button" hidden>Install</button>
+                            </div>
+                        </div>
+                        <p id="installAppStatus" aria-live="polite"></p>
+                    </div>
+                </div>
+                <div class="settings-card">
+                    <h3 class="settings-card-title">Tab Cloak</h3>
+                    <p class="settings-card-desc">Change the browser tab name, favicon, and navbar logo.</p>
+                    <div class="settings-card-body">
+                        <div class="settings-row"><div class="settings-row-info"><div class="settings-row-label">TMDB API</div><div class="settings-row-desc">Configured server-side with <code>TMDB_ACCESS_TOKEN</code> in <code>.env</code>.</div></div></div>
+                        <div class="settings-row"><div class="settings-row-info"><div class="settings-row-label">Open in about:blank</div><div class="settings-row-desc">Open the player or the whole site in a separate cloaked tab.</div></div><div class="settings-row-control settings-action-group"><button class="settings-apply-btn" id="settingsAboutPlayerBtn" type="button">Player</button><button class="settings-apply-btn" id="settingsAboutSiteBtn" type="button">Whole Site</button></div></div>
+                        <div class="settings-row"><div class="settings-row-info"><div class="settings-row-label">Site Name</div><div class="settings-row-desc">Browser tab title for main site and about:blank.</div></div><div class="settings-row-control" style="max-width:220px;width:100%"><input type="text" id="cloakTitle" placeholder="MATHHACKS CINEMA" style="width:100%"></div></div>
+                        <div class="settings-row"><div class="settings-row-info"><div class="settings-row-label">Favicon URL</div><div class="settings-row-desc">Square image (32x32 or 64x64).</div></div><div class="settings-row-control" style="max-width:320px;width:100%"><input type="url" id="cloakFavicon" placeholder="https://example.com/favicon.png" style="width:100%"></div></div>
+                        <div class="settings-row"><div class="settings-row-info"><div class="settings-row-label">Logo Text</div><div class="settings-row-desc">Text shown in the navbar.</div></div><div class="settings-row-control" style="max-width:220px;width:100%"><input type="text" id="cloakLogoText" placeholder="MATHHACKS CINEMA" style="width:100%"></div></div>
+                        <div class="settings-row"><div class="settings-row-info"><div class="settings-row-label">Logo Image URL</div><div class="settings-row-desc">Image to the left of logo text.</div></div><div class="settings-row-control" style="max-width:320px;width:100%"><input type="url" id="cloakLogoImage" placeholder="https://example.com/logo.png" style="width:100%"></div></div>
+                        <div class="settings-row"><div class="settings-row-info"><div class="settings-row-label">Upload Logo Icon</div><div class="settings-row-desc">PNG/JPG saved locally as a data URL.</div></div><div class="settings-row-control"><input type="file" id="cloakLogoUpload" accept="image/*"></div></div>
+                        <div class="settings-row"><div class="settings-row-info"><div class="settings-row-label">Logo Preview</div></div><div class="settings-row-control"><div class="logo-preview" id="logoPreview"><span id="logoPreviewText">MATHHACKS CINEMA</span></div></div></div>
+                        <button class="settings-apply-btn" id="applyCloakBtn">Apply Cloak</button>
+                    </div>
+                </div>
+                <div class="settings-card">
+                    <h3 class="settings-card-title">Content</h3>
+                    <p class="settings-card-desc">Control how content sections behave.</p>
+                    <div class="settings-card-body">
+                        <div class="settings-row"><div class="settings-row-info"><div class="settings-row-label">Show Collections</div><div class="settings-row-desc">Show the auto-grouped franchise collections on the Home and Trending tabs.</div></div><div class="settings-row-control"><label class="settings-toggle"><input type="checkbox" id="settingsShowCollectionsToggle" checked><span class="settings-toggle-slider"></span></label></div></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Appearance Tab -->
+            <div class="settings-tab-panel" data-settings-panel="appearance">
+                <div class="settings-card">
+                    <h3 class="settings-card-title">Background Color</h3>
+                    <p class="settings-card-desc">Pick a base color for the site background.</p>
+                    <div class="settings-card-body">
+                        <div class="settings-row"><div class="settings-row-info"><div class="settings-row-label">Color</div></div><div class="settings-row-control"><div class="color-picker-row"><input type="color" id="bgColor" value="#1a1712"><input type="text" id="bgColorText" placeholder="#1a1712" class="color-text"></div></div></div>
+                        <div class="preset-colors" id="presetColors">
+                            <button class="preset-color" data-color="#1a1712" style="background:#1a1712" title="Default Dark"></button>
+                            <button class="preset-color" data-color="#0a0a1a" style="background:#0a0a1a" title="Deep Blue"></button>
+                            <button class="preset-color" data-color="#1a0a0a" style="background:#1a0a0a" title="Deep Red"></button>
+                            <button class="preset-color" data-color="#0a1a0a" style="background:#0a1a0a" title="Deep Green"></button>
+                            <button class="preset-color" data-color="#1a0a1a" style="background:#1a0a1a" title="Purple"></button>
+                            <button class="preset-color" data-color="#0d1117" style="background:#0d1117" title="GitHub Dark"></button>
+                            <button class="preset-color" data-color="#282a36" style="background:#282a36" title="Dracula"></button>
+                            <button class="preset-color" data-color="#000000" style="background:#000000" title="Pure Black"></button>
+                            <button class="preset-color" data-color="#f5f5f5" style="background:#f5f5f5;border:1px solid #ccc" title="Light"></button>
+                            <button class="preset-color" data-color="#ffffff" style="background:#ffffff;border:1px solid #ccc" title="White"></button>
+                        </div>
+                    </div>
+                </div>
+                <div class="settings-card">
+                    <h3 class="settings-card-title">Background Image / Video</h3>
+                    <p class="settings-card-desc">Set a custom background behind all content.</p>
+                    <div class="settings-card-body">
+                        <div class="settings-row"><div class="settings-row-info"><div class="settings-row-label">Image or Video URL</div><div class="settings-row-desc">Supports JPG, PNG, GIF, MP4, WebM.</div></div><div class="settings-row-control" style="max-width:320px;width:100%"><input type="url" id="bgImage" placeholder="https://example.com/background.jpg" style="width:100%"></div></div>
+                        <div class="settings-row"><div class="settings-row-info"><div class="settings-row-label">Upload</div><div class="settings-row-desc">Videos autoplay and loop. Max 100MB.</div></div><div class="settings-row-control"><input type="file" id="bgUpload" accept="image/*,video/mp4,video/webm,video/ogg"></div></div>
+                        <div class="settings-row"><div class="settings-row-info"><div class="settings-row-label">Opacity</div></div><div class="settings-row-control" style="display:flex;align-items:center;gap:10px"><input type="range" id="bgOpacity" min="0" max="100" value="30"><span id="bgOpacityVal" class="range-val">30%</span></div></div>
+                        <div class="settings-row"><div class="settings-row-info"><div class="settings-row-label">Blur</div></div><div class="settings-row-control" style="display:flex;align-items:center;gap:10px"><input type="range" id="bgBlur" min="0" max="20" value="0"><span id="bgBlurVal" class="range-val">0px</span></div></div>
+                        <div class="bg-preview" id="bgPreview"><div class="bg-preview-box" id="bgPreviewBox">Preview</div></div>
+                        <button class="settings-apply-btn" id="applyBgBtn">Apply Background</button>
+                    </div>
+                </div>
+                <div class="settings-card">
+                    <h3 class="settings-card-title">Preset Themes</h3>
+                    <p class="settings-card-desc">Pick a color palette for the entire interface.</p>
+                    <div class="settings-card-body">
+                        <div class="theme-grid">
+                            <button class="theme-card" data-theme="default"><div class="theme-swatch" style="background:linear-gradient(135deg,#1a1712,#1a1a2e)"></div><span>Default Dark</span></button>
+                            <button class="theme-card" data-theme="midnight"><div class="theme-swatch" style="background:linear-gradient(135deg,#0a0a1a,#1a0a2e)"></div><span>Midnight</span></button>
+                            <button class="theme-card" data-theme="crimson"><div class="theme-swatch" style="background:linear-gradient(135deg,#1a0a0a,#2e0a1a)"></div><span>Crimson</span></button>
+                            <button class="theme-card" data-theme="forest"><div class="theme-swatch" style="background:linear-gradient(135deg,#0a1a0a,#0a2e1a)"></div><span>Forest</span></button>
+                            <button class="theme-card" data-theme="ocean"><div class="theme-swatch" style="background:linear-gradient(135deg,#0a1a2e,#0a2e4a)"></div><span>Ocean</span></button>
+                            <button class="theme-card" data-theme="sunset"><div class="theme-swatch" style="background:linear-gradient(135deg,#2e1a0a,#4a2e0a)"></div><span>Sunset</span></button>
+                            <button class="theme-card" data-theme="christmas"><div class="theme-swatch"><img class="theme-art" src="data:image/svg+xml;charset=utf-8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 320 120%22%3E%0A  %3Cdefs%3E%0A    %3ClinearGradient id=%22sky%22 x2=%220%22 y2=%221%22%3E%0A      %3Cstop stop-color=%22%2310243d%22/%3E%0A      %3Cstop offset=%221%22 stop-color=%22%23227968%22/%3E%0A    %3C/linearGradient%3E%0A  %3C/defs%3E%0A  %3Cpath fill=%22url%28%23sky%29%22 d=%22M0 0h320v120H0z%22/%3E%0A  %3Cg fill=%22%23fff8d9%22%3E%0A    %3Ccircle cx=%2230%22 cy=%2224%22 r=%221.6%22/%3E%3Ccircle cx=%2277%22 cy=%2242%22 r=%221.4%22/%3E%0A    %3Ccircle cx=%22114%22 cy=%2218%22 r=%221.5%22/%3E%3Ccircle cx=%22205%22 cy=%2229%22 r=%221.6%22/%3E%0A    %3Ccircle cx=%22291%22 cy=%2217%22 r=%221.5%22/%3E%3Ccircle cx=%22265%22 cy=%2253%22 r=%221.3%22/%3E%0A  %3C/g%3E%0A  %3Cpath fill=%22%230e4b42%22 d=%22m60 94 25-31 15 15 20-31 38 47z%22/%3E%0A  %3Cpath fill=%22%230a3a38%22 d=%22m193 92 29-41 15 20 20-29 42 50z%22/%3E%0A  %3Cpath fill=%22%23f0f2e9%22 d=%22M0 99q50-13 103 0t108 0 109 0v21H0z%22/%3E%0A  %3Cpath fill=%22%239a412d%22 d=%22M145 66h30v34h-30z%22/%3E%0A  %3Cpath fill=%22%23197956%22 d=%22m132 74 28-39 28 39h-14l18 18h-64l18-18z%22/%3E%0A  %3Cpath fill=%22%23f4c85e%22 d=%22m160 28 3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z%22/%3E%0A  %3Cg fill=%22%23f4c85e%22%3E%3Ccircle cx=%22149%22 cy=%2269%22 r=%222%22/%3E%3Ccircle cx=%22169%22 cy=%2278%22 r=%222%22/%3E%3Ccircle cx=%22159%22 cy=%2287%22 r=%222%22/%3E%3C/g%3E%0A%3C/svg%3E%0A" alt="" aria-hidden="true"></div><span>Christmas</span></button>
+                            <button class="theme-card" data-theme="newyear"><div class="theme-swatch"><img class="theme-art" src="data:image/svg+xml;charset=utf-8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 320 120%22%3E%0A  %3Cdefs%3E%0A    %3ClinearGradient id=%22sky%22 x2=%220%22 y2=%221%22%3E%0A      %3Cstop stop-color=%22%23111733%22/%3E%0A      %3Cstop offset=%221%22 stop-color=%22%2327356b%22/%3E%0A    %3C/linearGradient%3E%0A    %3CradialGradient id=%22burst%22%3E%0A      %3Cstop stop-color=%22%23fff5c2%22/%3E%0A      %3Cstop offset=%221%22 stop-color=%22%23f8ba55%22 stop-opacity=%220%22/%3E%0A    %3C/radialGradient%3E%0A  %3C/defs%3E%0A  %3Cpath fill=%22url%28%23sky%29%22 d=%22M0 0h320v120H0z%22/%3E%0A  %3Ccircle cx=%2280%22 cy=%2242%22 r=%2228%22 fill=%22url%28%23burst%29%22/%3E%0A  %3Ccircle cx=%22242%22 cy=%2238%22 r=%2234%22 fill=%22url%28%23burst%29%22/%3E%0A  %3Cg fill=%22none%22 stroke-linecap=%22round%22%3E%0A    %3Cg stroke=%22%23ffd36a%22 stroke-width=%222%22%3E%0A      %3Cpath d=%22M80 8v9m0 50v9M46 42h9m50 0h9M56 18l7 7m35 35 7 7m0-49-7 7M63 59l-7 7%22/%3E%0A      %3Cpath d=%22M242 0v9m0 58v9m-39-38h10m58 0h10m-67-27 7 8m43 43 7 8m0-59-7 8m-43 43-7 8%22/%3E%0A    %3C/g%3E%0A    %3Cg stroke=%22%23b9d7ff%22 stroke-width=%221.5%22%3E%0A      %3Cpath d=%22M166 20v6m0 30v6m-24-21h6m36 0h6m-41-17 4 4m26 26 4 4m0-34-4 4m-26 26-4 4%22/%3E%0A    %3C/g%3E%0A  %3C/g%3E%0A  %3Cg fill=%22%23fff4cf%22%3E%0A    %3Ccircle cx=%2226%22 cy=%2222%22 r=%221.5%22/%3E%3Ccircle cx=%22129%22 cy=%2226%22 r=%221.4%22/%3E%0A    %3Ccircle cx=%22303%22 cy=%2218%22 r=%221.5%22/%3E%3Ccircle cx=%22191%22 cy=%2276%22 r=%221.4%22/%3E%0A    %3Ccircle cx=%22121%22 cy=%2282%22 r=%221.5%22/%3E%0A  %3C/g%3E%0A  %3Cpath fill=%22%23151d3c%22 d=%22M0 99q45-15 91 0t91 0 91 0 47 0v21H0z%22/%3E%0A  %3Cpath fill=%22%23202a50%22 d=%22M0 108q68-12 136 0t136 0 48 0v12H0z%22/%3E%0A%3C/svg%3E%0A" alt="" aria-hidden="true"></div><span>New Year</span></button>
+                            <button class="theme-card" data-theme="light"><div class="theme-swatch" style="background:linear-gradient(135deg,#f0f0f0,#e0e0e0)"></div><span>Light Mode</span></button>
+                            <button class="theme-card" data-theme="dracula"><div class="theme-swatch" style="background:linear-gradient(135deg,#282a36,#44475a)"></div><span>Dracula</span></button>
+                            <button class="theme-card" data-theme="nord"><div class="theme-swatch" style="background:linear-gradient(135deg,#2e3440,#4c566a)"></div><span>Nord</span></button>
+                            <button class="theme-card" data-theme="cyberpunk"><div class="theme-swatch" style="background:linear-gradient(135deg,#0d0221,#6800ff)"></div><span>Cyberpunk</span></button>
+                            <button class="theme-card" data-theme="pink"><div class="theme-swatch" style="background:linear-gradient(135deg,#3d1329,#6e2050)"></div><span>Pink</span></button>
+                            <button class="theme-card" data-theme="hotpink"><div class="theme-swatch" style="background:linear-gradient(135deg,#40101f,#701a38)"></div><span>Hot Pink</span></button>
+                            <button class="theme-card" data-theme="sakura"><div class="theme-swatch" style="background:linear-gradient(135deg,#4a1a2e,#7a2a4e)"></div><span>Sakura</span></button>
+                            <button class="theme-card" data-theme="neon"><div class="theme-swatch" style="background:linear-gradient(135deg,#0b0b1a,#00ffe1)"></div><span>Neon</span></button>
+                            <button class="theme-card" data-theme="galaxy"><div class="theme-swatch" style="background:linear-gradient(135deg,#0d0626,#3a1a6e)"></div><span>Galaxy</span></button>
+                            <button class="theme-card" data-theme="snow"><div class="theme-swatch"><img class="theme-art" src="data:image/svg+xml;charset=utf-8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 320 120%22%3E%0A  %3Cdefs%3E%0A    %3ClinearGradient id=%22sky%22 x2=%220%22 y2=%221%22%3E%0A      %3Cstop stop-color=%22%237aa9c8%22/%3E%0A      %3Cstop offset=%221%22 stop-color=%22%23e5f2f5%22/%3E%0A    %3C/linearGradient%3E%0A  %3C/defs%3E%0A  %3Cpath fill=%22url%28%23sky%29%22 d=%22M0 0h320v120H0z%22/%3E%0A  %3Ccircle cx=%22250%22 cy=%2230%22 r=%2217%22 fill=%22%23fff8d9%22 opacity=%22.88%22/%3E%0A  %3Cpath fill=%22%235f8796%22 d=%22m0 85 54-47 48 42 61-57 68 63 38-37 51 40v31H0z%22/%3E%0A  %3Cpath fill=%22%23d9e9eb%22 d=%22m54 38 14 18-16-7-14 12zm109-15 22 25-22-9-23 11zm106 26 16 18-17-8-14 10z%22/%3E%0A  %3Cpath fill=%22%23789ba7%22 d=%22m0 100 46-26 36 20 54-32 50 35 52-26 42 24 40-19v44H0z%22/%3E%0A  %3Cpath fill=%22%23f5fbfa%22 d=%22M0 104q44-15 88 0t88 0 88 0 56 0v16H0z%22/%3E%0A  %3Cg fill=%22%23fff%22%3E%0A    %3Ccircle cx=%2230%22 cy=%2225%22 r=%222%22/%3E%3Ccircle cx=%22112%22 cy=%2217%22 r=%221.5%22/%3E%0A    %3Ccircle cx=%22201%22 cy=%2231%22 r=%222%22/%3E%3Ccircle cx=%22290%22 cy=%2266%22 r=%221.6%22/%3E%0A    %3Ccircle cx=%2276%22 cy=%2268%22 r=%221.5%22/%3E%3Ccircle cx=%22139%22 cy=%2279%22 r=%222%22/%3E%0A  %3C/g%3E%0A%3C/svg%3E%0A" alt="" aria-hidden="true"></div><span>Snow</span></button>
+                        </div>
+                        <button class="settings-reset-btn" id="resetBgBtn">Reset to Default</button>
+                    </div>
+                </div>
+                <div class="settings-card">
+                    <h3 class="settings-card-title">Custom Themes</h3>
+                    <p class="settings-card-desc">Create your own themes with custom colors and backgrounds.</p>
+                    <div class="settings-card-body">
+                        <div class="settings-row"><div class="settings-row-info"><div class="settings-row-label">Theme Name</div></div><div class="settings-row-control" style="max-width:220px;width:100%"><input type="text" id="customThemeName" placeholder="My Custom Theme" style="width:100%"></div></div>
+                        <div class="settings-row"><div class="settings-row-info"><div class="settings-row-label">Background Color</div></div><div class="settings-row-control"><input type="color" id="customThemeColor" value="#1a1712"></div></div>
+                        <div class="settings-row"><div class="settings-row-info"><div class="settings-row-label">Upload Background</div><div class="settings-row-desc">Images and videos. Videos autoplay and loop.</div></div><div class="settings-row-control"><input type="file" id="customThemeBg" accept="image/*,video/mp4,video/webm,video/ogg"></div></div>
+                        <div class="settings-row"><div class="settings-row-info"><div class="settings-row-label">Or Background URL</div></div><div class="settings-row-control" style="max-width:320px;width:100%"><input type="url" id="customThemeBgUrl" placeholder="https://example.com/background.jpg or .mp4" style="width:100%"></div></div>
+                        <div class="settings-row"><div class="settings-row-info"><div class="settings-row-label">Opacity</div></div><div class="settings-row-control" style="display:flex;align-items:center;gap:10px"><input type="range" id="customThemeOpacity" min="0" max="100" value="30"><span id="customThemeOpacityVal" class="range-val">30%</span></div></div>
+                        <div class="settings-row"><div class="settings-row-info"><div class="settings-row-label">Blur</div></div><div class="settings-row-control" style="display:flex;align-items:center;gap:10px"><input type="range" id="customThemeBlur" min="0" max="20" value="0"><span id="customThemeBlurVal" class="range-val">0px</span></div></div>
+                        <div class="settings-row"><div class="settings-row-info"><div class="settings-row-label">Overlay Opacity</div><div class="settings-row-desc">Dark overlay on top of the background.</div></div><div class="settings-row-control" style="display:flex;align-items:center;gap:10px"><input type="range" id="customThemeOverlayOpacity" min="0" max="100" value="60"><span id="customThemeOverlayOpacityVal" class="range-val">60%</span></div></div>
+                        <div class="settings-row"><div class="settings-row-info"><div class="settings-row-label">Overlay Blur</div><div class="settings-row-desc">Blur behind the overlay.</div></div><div class="settings-row-control" style="display:flex;align-items:center;gap:10px"><input type="range" id="customThemeOverlayBlur" min="0" max="20" value="2"><span id="customThemeOverlayBlurVal" class="range-val">2px</span></div></div>
+                        <button class="settings-apply-btn" id="saveCustomThemeBtn">Save Custom Theme</button>
+                        <div id="customThemesGrid" class="theme-grid" style="margin-top:16px;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Playback Tab -->
+            <div class="settings-tab-panel" data-settings-panel="playback">
+                <div class="settings-card">
+                    <h3 class="settings-card-title">Playback</h3>
+                    <p class="settings-card-desc">Control how videos play.</p>
+                    <div class="settings-card-body">
+                        <div class="settings-row"><div class="settings-row-info"><div class="settings-row-label">Auto Play Next Episode</div><div class="settings-row-desc">Automatically play the next episode when the current one ends.</div></div><div class="settings-row-control"><label class="settings-toggle"><input type="checkbox" id="settingsAutoPlayNextToggle" checked><span class="settings-toggle-slider"></span></label></div></div>
+                    </div>
+                </div>
+                <div class="settings-card">
+                    <h3 class="settings-card-title">Pop-up Protection</h3>
+                    <p class="settings-card-desc">MATHHACKS CINEMA includes built-in protection for pop-ups opened by the app. No installation is needed.</p>
+                    <div class="settings-card-body">
+                        <div class="settings-row">
+                            <div class="settings-row-info">
+                                <div class="settings-row-label">Optional: browser-wide protection</div>
+                                <div class="settings-row-desc">For protection on other websites, install AdGuard PopupBlocker with a compatible userscript manager. MATHHACKS CINEMA cannot control pop-ups opened inside cross-origin playback providers, and this built-in protection does not remove banners or in-player video ads.</div>
+                            </div>
+                            <div class="settings-row-control">
+                                <a class="settings-apply-btn" style="display:inline-block;text-decoration:none" href="https://userscripts.adtidy.org/release/popup-blocker/2.5/popupblocker.user.js" target="_blank" rel="noopener noreferrer">Install AdGuard PopupBlocker</a>
+                            </div>
+                        </div>
+                        <div class="settings-row-desc">The optional userscript requires a userscript manager. See the <a href="https://github.com/AdguardTeam/PopupBlocker" target="_blank" rel="noopener noreferrer">official project instructions</a> for supported managers and setup details.</div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <!-- Footer -->
+    <footer class="footer" id="siteFooter">
+        <div class="footer-content">
+            <p id="footerTitle">MATHHACKS CINEMA - Your Personal Streaming Platform</p>
+            <p class="footer-links">
+                <a href="#" id="footerHelp">Help</a>
+                <a href="#" id="footerTerms">Terms</a>
+                <a href="#" id="footerPrivacy">Privacy</a>
+                <a href="mailto:haidaaggretsuko2@gmail.com" id="footerContact">Contact For Any Issues!</a>
+            </p>
+            <p class="copyright">&copy; 2024 <span class="footer-brand">MATHHACKS CINEMA</span>. For personal use only.</p>
+        </div>
+    </footer>
+
+<script src="/cinema/js/core.js"></script>
+<script src="/cinema/js/ui.js"></script>
+<script src="/cinema/js/app.js"></script>
+<script src="/cinema/js/extras.js"></script>
+<script src="/cinema/js/halo.js"></script>
+</body>
+</html>

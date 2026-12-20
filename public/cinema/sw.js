@@ -1,0 +1,1 @@
+/* No Scramjet proxy worker. */

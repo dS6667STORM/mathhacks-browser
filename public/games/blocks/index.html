@@ -1,0 +1,17 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#0b1114;color:#eee;font-family:system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}canvas{background:#05090c;border-radius:12px;max-width:96vw;max-height:80vh;box-shadow:0 0 0 1px #223}.hud{font-size:15px;opacity:.85}button{background:#f4f2ea;color:#111;border:0;border-radius:9px;padding:8px 16px;font-weight:700;cursor:pointer}</style></head><body><div class="hud">Score <b id="s">0</b> · Lines <b id="l">0</b></div><canvas id="c" width="300" height="600" style="max-height:78vh"></canvas><script>
+const c=document.getElementById('c'),x=c.getContext('2d'),W=10,H=20,Z=30;const SH=[[[1,1,1,1]],[[1,1],[1,1]],[[0,1,0],[1,1,1]],[[1,0,0],[1,1,1]],[[0,0,1],[1,1,1]],[[0,1,1],[1,1,0]],[[1,1,0],[0,1,1]]],CO=['#29b6f6','#fdd835','#ab47bc','#3f51b5','#fb8c00','#43a047','#e53935'];
+let g,pc,px,py,sc,ln,over,dt=0,last=0;
+function reset(){g=Array.from({length:H},()=>Array(W).fill(0));sc=0;ln=0;over=false;spawn();ui()}
+function ui(){document.getElementById('s').textContent=sc;document.getElementById('l').textContent=ln}
+function spawn(){const i=Math.random()*7|0;pc={m:SH[i].map(r=>r.slice()),c:i+1};px=(W-pc.m[0].length)/2|0;py=0;if(hit(pc.m,px,py))over=true}
+function hit(m,ox,oy){return m.some((r,j)=>r.some((v,i)=>v&&(ox+i<0||ox+i>=W||oy+j>=H||g[oy+j][ox+i])))}
+function rot(m){return m[0].map((_,i)=>m.map(r=>r[i]).reverse())}
+function lock(){pc.m.forEach((r,j)=>r.forEach((v,i)=>v&&(g[py+j][px+i]=pc.c)));let n=0;for(let j=H-1;j>=0;j--)if(g[j].every(Boolean)){g.splice(j,1);g.unshift(Array(W).fill(0));n++;j++}ln+=n;sc+=[0,100,300,500,800][n];ui();spawn()}
+function drop(){if(!hit(pc.m,px,py+1))py++;else lock()}
+addEventListener('keydown',e=>{if(over){if(e.key==' ')reset();return}const k=e.key;if(k=='ArrowLeft'&&!hit(pc.m,px-1,py))px--;if(k=='ArrowRight'&&!hit(pc.m,px+1,py))px++;if(k=='ArrowDown')drop();if(k=='ArrowUp'){const r=rot(pc.m);if(!hit(r,px,py))pc.m=r}if(k==' '){while(!hit(pc.m,px,py+1))py++;lock()}if(k.startsWith('Arrow')||k==' ')e.preventDefault()});
+let tx,ty;c.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY});c.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;const f=k=>dispatchEvent(new KeyboardEvent('keydown',{key:k}));if(Math.abs(dx)<12&&Math.abs(dy)<12)f('ArrowUp');else if(Math.abs(dx)>Math.abs(dy))f(dx<0?'ArrowLeft':'ArrowRight');else f(dy>0?' ':'ArrowUp')});
+function cell(i,j,col){x.fillStyle=CO[col-1];x.fillRect(i*Z+1,j*Z+1,Z-2,Z-2)}
+function loop(t){if(!over&&t-last>Math.max(80,550-ln*18)){last=t;drop()}x.fillStyle='#05090c';x.fillRect(0,0,300,600);g.forEach((r,j)=>r.forEach((v,i)=>v&&cell(i,j,v)));if(!over)pc.m.forEach((r,j)=>r.forEach((v,i)=>v&&cell(px+i,py+j,pc.c)));
+if(over){x.fillStyle='rgba(0,0,0,.65)';x.fillRect(0,0,300,600);x.fillStyle='#fff';x.font='bold 26px system-ui';x.textAlign='center';x.fillText('Game over — Space',150,300)}requestAnimationFrame(loop)}
+reset();requestAnimationFrame(loop);
+</script></body></html>

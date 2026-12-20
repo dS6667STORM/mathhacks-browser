@@ -1,0 +1,33 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "math-hacks",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-12-01",
+
+  // Static site: built by `npm run cf:build` (also run automatically by deploy/dev via "build" below).
+  "assets": {
+    "directory": "./cf-public",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  },
+  "build": { "command": "node scripts/build-cloudflare.mjs" },
+
+  // Live chat + "users online" counter
+  "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "Hub" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }],
+
+  "vars": {
+    // "WISP_UPSTREAM": "wss://wisp.example.com/wisp/",   // optional: relay Wisp to a server you run elsewhere
+    // "WISP_STREAMS_PER_CONN": "256",
+    // "WISP_PORT_BLACKLIST": "25,465,587,135,137-139,445,1433,3306,3389,5432,6379,11211,27017",
+    // "WISP_BLOCK_ADS": "1",
+    // "CHAT_DISABLED": "1",
+    // "ASTRA_API": "https://example.com/catalog.json",
+    // "AI_MODEL_SMART": "claude-sonnet-5-5",
+    // "AI_MODEL_FAST": "claude-haiku-5-5"
+  },
+  // Secrets (not stored here):  wrangler secret put ANTHROPIC_API_KEY   |   wrangler secret put TMDB_TOKEN
+
+  "observability": { "enabled": true }
+}

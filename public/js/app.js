@@ -628,8 +628,8 @@ async function wispPing() {
   if (!el || !d) return;
   el.textContent = "checking"; d.className = "dot";
   const result = await Engine.check();
-  el.textContent = result.ok ? "online" : "offline";
+  el.textContent = result.ok ? "online" : result.unconfigured ? "configure" : "offline";
   d.className = "dot " + (result.ok ? "ok" : "err");
-  if (badge) badge.title = result.ok ? `Halo backend online · ${result.ms} ms` : "Halo backend offline";
+  if (badge) badge.title = result.ok ? `Halo backend online · ${result.ms} ms` : result.unconfigured ? "Set a public Halo backend URL for this host in Settings" : "Halo backend did not respond at its health endpoint";
 }
 wispPing(); setInterval(() => { if (!document.hidden) wispPing(); }, 60000);

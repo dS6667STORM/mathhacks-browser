@@ -411,6 +411,7 @@ class HtmlRewriter {
         try {
           const u = new URL(decodeEntities(hm[1] ?? hm[2] ?? hm[3]), this.base);
           this.base = u.href;
+          this.noteHost(u.href);
           const p = toProxyPath(u);
           if (p) script = `<script>window.__pdSetBase&&__pdSetBase(${JSON.stringify(p).replace(/</g, '\\u003c')})</script>`;
         } catch {}
@@ -455,10 +456,27 @@ class HtmlRewriter {
   // Tell the server about other sites this page loads files from (for DNS pre-lookup).
   noteHost(val) {
     if (!this.hooks.host || this.seenHosts.size > 40) return;
+    // Ordinary relative URLs resolve against this page's current host, which is
+    // already connected. Avoid constructing a URL for each local path on pages
+    // with hundreds of links. A <base> is noted when it updates this.base below.
+    const first = val.charCodeAt(0);
+    if (first === 35 || (first !== 47 && first !== 104 && first !== 72)) return;
+    if (first === 47 && val.charCodeAt(1) !== 47) return;
     // A plain address on a site already noted (hundreds of images from one CDN): nothing to do,
     // and no need to parse it.
     const quick = FAST_ABS.exec(val);
-    if (quick && this.seenHosts.has(quick[2])) return;
+    if (quick) {
+      const host = quick[2];
+      if (this.seenHosts.has(host)) return;
+      try {
+        const u = new URL(val, this.base);
+        if ((u.protocol === 'https:' || u.protocol === 'http:') && !this.seenHosts.has(u.hostname)) {
+          this.seenHosts.add(u.hostname);
+          this.hooks.host(u.hostname);
+        }
+      } catch {}
+      return;
+    }
     try {
       const u = new URL(val, this.base);
       if ((u.protocol === 'https:' || u.protocol === 'http:') && !this.seenHosts.has(u.hostname)) {

@@ -244,6 +244,7 @@ export default {
     let resp;
     try {
       if (p === "/wisp" || p.startsWith("/wisp/")) return handleWisp(request, env); // WebSocket upgrades must not be re-wrapped
+      else if (p === "/api/proxy-config") resp = json({ halo_backend_url: env.HALO_BACKEND_URL || "" }, 200, { "cache-control": "no-store" });
       else if (p === "/healthz") resp = text("ok");
       else if (p === "/api/health") resp = json({ ok: true, service: "math-hacks-browser", version: VERSION, runtime: "cloudflare-workers", ai_configured: Boolean(env.ANTHROPIC_API_KEY), wisp: env.WISP_UPSTREAM ? "upstream" : "workers-tcp", time: new Date().toISOString() });
       else if (p === "/api/diagnostics") resp = json({ ok: true, version: VERSION, service: "math-hacks-browser", time: new Date().toISOString(), runtime: "cloudflare-workers",

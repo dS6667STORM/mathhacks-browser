@@ -47,6 +47,7 @@ app.disable("x-powered-by");
 // Dynamic routes must never be cached by Cloudflare or a browser.
 app.use(["/api"], (req, res, next) => { res.setHeader("Cache-Control", "no-store"); next(); });
 app.get("/healthz", (req, res) => res.status(200).type("text").send("ok"));
+app.get("/api/proxy-config", (req, res) => res.set("Cache-Control", "no-store").json({ halo_backend_url: process.env.HALO_BACKEND_URL || "" }));
 app.get("/api/health", (req, res) => res.set("Cache-Control", "no-store").json({
   ok: true, service: "math-hacks-browser", version: "2.1.0",
   cinema: fs.existsSync(path.join(__dirname, "public", "cinema", "index.html")),

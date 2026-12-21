@@ -18,6 +18,9 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }],
 
   "vars": {
+    // Set this to the public HTTPS origin of the separately hosted Halo backend.
+    // Local Mathhacks development auto-selects http://localhost:8080 instead.
+    "HALO_BACKEND_URL": "",
     // "WISP_UPSTREAM": "wss://wisp.example.com/wisp/",   // optional: relay Wisp to a server you run elsewhere
     // "WISP_STREAMS_PER_CONN": "256",
     // "WISP_PORT_BLACKLIST": "25,465,587,135,137-139,445,1433,3306,3389,5432,6379,11211,27017",

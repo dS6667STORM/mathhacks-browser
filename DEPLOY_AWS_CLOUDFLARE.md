@@ -16,7 +16,8 @@ AWS and Cloudflare sits in front for DNS, TLS, DDoS protection and caching of st
 
 ```bash
 bash deploy/ec2-setup.sh          # once, then log out/in
-cp .env.example .env && nano .env # paste TUNNEL_TOKEN (and ANTHROPIC_API_KEY if you want the AI)
+cp .env.example .env && nano .env # paste TUNNEL_TOKEN
+nano ai.env                        # AI, GIF and moderator keys (see ai.env.example), then: chmod 600 ai.env
 docker compose up -d --build
 docker compose logs -f
 ```

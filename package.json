@@ -1,6 +1,6 @@
 {
   "name": "math-hacks-browser",
-  "version": "2.1.1",
+  "version": "4.0.0",
   "type": "module",
   "engines": {
     "node": ">=20"
@@ -8,7 +8,7 @@
   "scripts": {
     "start": "node server.js",
     "test": "node test/smoke.mjs",
-    "check": "node --check server.js && node --check lib/extras.js && node --check public/js/app.js && node --check public/js/engine.js && node --check public/js/cloud.js && node --check public/js/ai.js && node --check public/js/personalize.js && node --check cloudflare/worker.js && node --check cloudflare/hub.js && node --check scripts/build-cloudflare.mjs",
+    "check": "node --check server.js && node --check lib/extras.js && node --check public/js/app.js && node --check public/js/engine.js && node --check public/js/cloud.js && node --check public/js/ai.js && node --check public/js/chat.js && node --check lib/ai.js && node --check lib/chat.js && node --check lib/gifs.js && node --check public/js/personalize.js && node --check cloudflare/worker.js && node --check cloudflare/hub.js && node --check scripts/build-cloudflare.mjs",
     "library": "node scripts/build-library.mjs",
     "cf:build": "node scripts/build-cloudflare.mjs",
     "cf:dev": "wrangler dev",
@@ -17,11 +17,21 @@
     "push": "bash push.sh"
   },
   "dependencies": {
+    "@mercuryworkshop/bare-mux": "^2.1.9",
+    "@mercuryworkshop/epoxy-transport": "^2.1.28",
+    "@mercuryworkshop/scramjet": "^1.1.0",
+    "@mercuryworkshop/wisp-js": "^0.5.4",
+    "@titaniumnetwork-dev/ultraviolet": "^3.2.10",
     "compression": "^1.8.2",
+    "epoxy3": "npm:@mercuryworkshop/epoxy-transport@^3.0.2",
     "express": "^4.21.2",
+    "sj2": "npm:@mercuryworkshop/scramjet@^2.1.0",
+    "sj3": "npm:@mercuryworkshop/scramjet@^3.0.0-alpha.1",
+    "sjc2": "npm:@mercuryworkshop/scramjet-controller@^0.1.0",
+    "sjc3": "npm:@mercuryworkshop/scramjet-controller@^0.2.0-alpha.1",
     "ws": "^8.23.1"
   },
-  "description": "Mathhacks Browser \u2014 Halo Engine proxy",
+  "description": "Mathhacks Browser — Halo Engine proxy",
   "devDependencies": {
     "wrangler": "^4.0.0"
   }

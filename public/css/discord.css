@@ -1,0 +1,29 @@
+#v-chat{--ui-accent:#5865f2;--ui-accent-text:#a5adff}
+#v-chat .dx{background:#313338}
+#v-chat .dx-side,#v-chat .dx-people{background:#2b2d31;overflow-y:auto}
+#v-chat .dx-bar{background:#313338;box-shadow:0 1px 3px #0005}
+#v-chat .dx-msg:hover{background:#2e3035}
+#v-chat .dx-ch,#v-chat .so-voice button{border-radius:5px;transition:background .15s,padding .15s}
+#v-chat .dx-ch:hover,#v-chat .so-voice button:hover{background:#35373c;padding-left:14px}
+#v-chat .dx-ch.on,#v-chat .so-voice button.on{background:#404249;color:#fff}
+.dx-av{overflow:hidden;cursor:pointer;transition:border-radius .2s}.dx-av:hover{border-radius:30%}
+.dx-av img,.so-pic img{width:100%;height:100%;object-fit:cover}
+.so-name{background:linear-gradient(90deg,var(--c1),var(--c2),var(--c1)) 0/200%;-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:so-flow 4s linear infinite;cursor:pointer}
+@keyframes so-flow{to{background-position:200%}}
+.dx-msg.in{animation:so-in .25s ease-out}
+@keyframes so-in{from{opacity:0;transform:translateY(8px)}}
+.so-voice{margin:8px 0 auto;display:flex;flex-direction:column;gap:2px}
+.so-voice button{text-align:left;padding:6px 10px}.so-voice small{padding-left:34px;color:#b5bac1}
+.so-bar{display:flex;gap:6px;border-top:1px solid #0006;padding-top:6px}
+.so-modal{width:min(360px,92vw);max-height:88dvh;padding:16px;border:0;border-radius:12px;background:#232428;color:#f2f3f5}
+.so-modal[open]{animation:so-pop .2s cubic-bezier(.2,1.4,.4,1)}
+@keyframes so-pop{from{opacity:0;transform:scale(.9)}}
+.so-modal::backdrop{background:#000a}
+.so-modal [data-x]{float:right;background:none;border:0;color:inherit;cursor:pointer}
+.so-modal form,.so-modal label{display:flex;flex-direction:column;gap:6px}.so-modal form{gap:12px;clear:both}
+.so-modal input,.so-modal textarea{background:#1e1f22;color:inherit;border:1px solid #0004;border-radius:6px;padding:9px;font:inherit}
+.so-go,.so-alt{padding:10px;border:0;border-radius:6px;background:#5865f2;color:#fff;cursor:pointer}.so-alt{background:#4e5058}
+.so-banner{clear:both;height:100px;border-radius:8px}
+.so-pic{width:80px;height:80px;margin:-40px 0 0 12px;border-radius:50%;border:5px solid #232428;background:#5865f2;overflow:hidden;display:grid;place-items:center;font-size:30px;position:relative}
+.so-bio{white-space:pre-wrap;overflow-wrap:anywhere}.so-status{color:#b5bac1}
+@media (prefers-reduced-motion:reduce){.so-name,.dx-msg.in,.so-modal[open]{animation:none}}

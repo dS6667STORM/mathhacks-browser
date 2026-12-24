@@ -1067,7 +1067,7 @@ function createCard(item, type) {
         <div class="card-info">
             <div class="card-title">${safeTitle}</div>
             <div class="card-meta">
-                <span class="card-year-runtime">${item.year || '2026'} <span class="dot">•</span> ${rtLabel}</span>
+                <span class="card-year-runtime">${Number(item.rating || item.vote_average) ? '★ ' + Number(item.rating || item.vote_average).toFixed(1) + ' &nbsp; ' : ''}${item.year || ''}</span>
                 <span class="card-type-pill">${typeLabel}</span>
             </div>
         </div>
@@ -2179,6 +2179,14 @@ function renderHeroItem() {
     }
     document.getElementById('heroPlayBtn').onclick = () => playItem(featured, featured.type || 'movie');
     document.getElementById('heroInfoBtn').onclick = () => showInfo(featured, featured.type || 'movie');
+    // rating / year line and the "+" (My List) button
+    let meta = document.getElementById('heroMeta');
+    if (!meta) { meta = document.createElement('div'); meta.id = 'heroMeta'; heroTitle.after(meta); }
+    meta.textContent = [Number(featured.rating) ? '★ ' + Number(featured.rating).toFixed(1) : '', featured.year, g[0]].filter(Boolean).join('     ').replace('scifi', 'Sci-Fi');
+    let add = document.getElementById('heroAddBtn');
+    if (!add) { add = document.createElement('button'); add.id = 'heroAddBtn'; add.type = 'button'; add.textContent = '+'; add.title = 'Add to or remove from My List'; document.getElementById('heroInfoBtn').before(add); }
+    add.onclick = () => toggleMyList(featured, featured.type || 'movie');
+    add.dataset.t = featured.title; add.hidden = meta.hidden = false;
     // Show the featured movie's own logo (if set) on the hero's large image; keep title text at the bottom
     if (featured.logo) {
         heroLogo.onerror = () => { heroLogo.onerror = null; applyHeroLogo(); };

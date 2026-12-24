@@ -19,8 +19,8 @@ The cinema is hosted by the same service at `/cinema/` and is opened from the br
 ## Wisp
 The proxy's Wisp endpoint is `/wisp/` on the same Render service. The service must support WebSocket upgrades. The browser defaults to `wss://<your-render-host>/wisp/` when served over HTTPS.
 
-## Optional AI
-Set `ANTHROPIC_API_KEY` in Render's environment settings to enable the built-in AI. Never commit the key to the repository.
+## AI, chat and GIFs
+Copy `ai.env.example` to `ai.env` and add the keys you have. Keys stay on the server. Restart after editing. Never commit `ai.env`.
 
 ## Ad blocker
 The browser includes a best-effort blocker for common third-party ad and tracking hosts, fetch/XHR/beacon calls, ad pop-up windows, and dynamically inserted ad scripts/frames in proxied tabs. It cannot guarantee removal of first-party ads, server-inserted ads, or ads rendered inside third-party video players. The blocker is configurable in Settings and is not a replacement for a full browser-level filtering engine.

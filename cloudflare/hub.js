@@ -1,71 +1,99 @@
-// One Durable Object holds the in-memory live state that a single Node process used to hold:
-// the "users online" counter and the Discord-style chat rooms (SSE stream + POST).
-const CHANNELS = ["general", "math-help", "games", "music", "off-topic"];
-const swear = /\b(f+u+c+k+\w*|s+h+i+t+\w*|b+i+t+c+h+\w*|c+u+n+t+\w*|n+i+g+g+\w*|f+a+g+\w*)\b/gi;
-const cleanName = (n) => String(n || "").replace(/[^\w ]/g, "").trim().slice(0, 20) || "Guest";
-const JSON_HDR = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
-const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: JSON_HDR });
-const enc = new TextEncoder();
+// One Durable Object runs the same chat, account and voice code as the Node server.
+import { attach, get } from "./fs-shim.js";
+import { mountChat } from "../lib/chat.js";
+import { mountSocial } from "../lib/social.js";
+import { mountGifs } from "../lib/gifs.js";
+
+const TYPES = { png: "image/png", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp" };
+
+// Just enough of Express for those three files.
+function miniExpress() {
+  const stack = [];
+  const add = (method) => (path, ...fns) => stack.push({ method, path, fns });
+  const app = { get: add("GET"), post: add("POST"), use: add(null) };
+  const express = {
+    json: ({ limit }) => async (req, res, next) => {
+      const max = parseInt(limit) * (limit.endsWith("mb") ? 1 << 20 : 1024);
+      const text = await req.raw.text();
+      if (text.length > max) return res.status(413).json({ error: "That's too big." });
+      try { req.body = JSON.parse(text || "{}"); } catch { return res.status(400).json({ error: "Bad request." }); }
+      next();
+    },
+    static: (dir) => (req, res, next) => {
+      const name = req.path.split("/").pop(), file = get(`${dir}/${name}`);
+      if (!file) return next();
+      res.set("content-type", TYPES[name.split(".").pop()]).set("x-content-type-options", "nosniff").send(file);
+    },
+  };
+  const match = (r, method, path) => {
+    if (r.method === null) return path === r.path || path.startsWith(r.path + "/");
+    if (r.method !== method) return false;
+    const m = /^(.*)\/:(\w+)\((.+)\)$/.exec(r.path);
+    if (!m) return path === r.path;
+    const found = new RegExp(`^${m[1]}/(${m[3]})$`).exec(path);
+    return found && { [m[2]]: found[1] };
+  };
+
+  const handle = (request) => new Promise((done) => {
+    const url = new URL(request.url), headers = new Headers(), listeners = [];
+    let status = 200, writer, closed = false;
+    const req = { raw: request, path: url.pathname, query: Object.fromEntries(url.searchParams), ip: request.headers.get("x-client-ip") || "unknown", body: {}, headers: Object.fromEntries(request.headers), params: {}, get: (h) => request.headers.get(h) };
+    const close = () => { if (!closed) { closed = true; listeners.forEach((f) => f()); } };
+    const res = {
+      status(s) { status = s; return this; },
+      set(k, v) { if (typeof k === "object") Object.entries(k).forEach(([a, b]) => headers.set(a, b)); else headers.set(k, v); return this; },
+      setHeader(k, v) { return this.set(k, v); },
+      type(t) { return this.set("content-type", t); },
+      send(b) { done(new Response(b, { status, headers })); },
+      json(o) { this.set("content-type", "application/json").set("cache-control", "no-store").send(JSON.stringify(o)); },
+      writeHead(s, h) {
+        const stream = new TransformStream();
+        writer = stream.writable.getWriter();
+        writer.closed.catch(close);
+        status = s; this.set(h); done(new Response(stream.readable, { status, headers }));
+      },
+      write(t) { writer.write(new TextEncoder().encode(t)).catch(close); },
+      end(b) { if (writer) writer.close().then(close, close); else this.send(b); },
+      on(event, fn) { if (event === "close") listeners.push(fn); },
+    };
+    let i = 0, j = 0;
+    const next = () => {
+      for (; i < stack.length; i++, j = 0) {
+        const hit = match(stack[i], request.method, url.pathname);
+        if (!hit) continue;
+        if (typeof hit === "object") req.params = hit;
+        const fn = stack[i].fns[j++];
+        if (!fn) continue;
+        i--; // stay on this route until its handlers run out
+        i++;
+        return Promise.resolve(fn(req, res, next)).catch((e) => { console.error("[hub]", e); res.status(500).json({ error: "Server error." }); });
+      }
+      res.status(404).json({ error: "Not found." });
+    };
+    next();
+  });
+  return { app, express, handle };
+}
 
 export class Hub {
   constructor(state, env) {
-    this.env = env;
-    this.seen = new Map();                                       // ip -> last seen (online counter)
-    this.history = Object.fromEntries(CHANNELS.map((c) => [c, []]));
-    this.rooms = new Set();                                      // live SSE clients
-    this.msgId = 0;
-    this.hits = new Map();                                       // ip -> recent send times
+    this.seen = new Map();
+    state.blockConcurrencyWhile(async () => {
+      for (const [k, v] of Object.entries(env)) if (typeof v === "string") process.env[k] = v;
+      process.env.CHAT_DATA_DIR = "/data";
+      await attach(state.storage);
+      const { app, express, handle } = miniExpress();
+      mountGifs(app);
+      mountChat(app, express);
+      mountSocial(app, express);
+      this.handle = handle;
+    });
   }
-
-  limited(ip) {
-    const now = Date.now(), b = (this.hits.get(ip) || []).filter((t) => now - t < 10000);
-    b.push(now); this.hits.set(ip, b);
-    if (this.hits.size > 5000) for (const [k, v] of this.hits) if (!v.length || now - v[v.length - 1] > 10000) this.hits.delete(k);
-    return b.length > 6;
-  }
-  evt(c, name, data) { try { c.writer.write(enc.encode(`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`)).catch(() => {}); } catch {} }
-  pushMembers() {
-    const m = [...new Map([...this.rooms].map((c) => [c.uid || c.name, { name: c.name }])).values()];
-    for (const c of this.rooms) this.evt(c, "members", m);
-  }
-
-  async fetch(request) {
-    const url = new URL(request.url);
-    const ip = (request.headers.get("x-client-ip") || "unknown").slice(0, 64);
-
-    if (url.pathname === "/api/online") {
-      const now = Date.now();
-      this.seen.set(ip, now);
-      for (const [k, t] of this.seen) if (now - t > 45000) this.seen.delete(k);
-      return json({ count: this.seen.size });
-    }
-
-    if (url.pathname === "/api/room/stream") {
-      if (this.rooms.size >= 400) return json({ error: "Chat is full right now." }, 503);
-      const ch = CHANNELS.includes(url.searchParams.get("ch")) ? url.searchParams.get("ch") : "general";
-      const { readable, writable } = new TransformStream();
-      const me = { ch, writer: writable.getWriter(), name: cleanName(url.searchParams.get("name")), uid: String(url.searchParams.get("uid") || "").slice(0, 32) };
-      this.rooms.add(me);
-      me.writer.write(enc.encode("retry: 3000\n\n")).catch(() => {});
-      this.evt(me, "history", this.history[ch].slice(-60));
-      this.pushMembers();
-      const hb = setInterval(() => me.writer.write(enc.encode(": hb\n\n")).catch(() => {}), 20000);
-      me.writer.closed.catch(() => {}).finally(() => { clearInterval(hb); this.rooms.delete(me); this.pushMembers(); });
-      return new Response(readable, { headers: { "content-type": "text/event-stream", "cache-control": "no-cache, no-transform", "x-accel-buffering": "no" } });
-    }
-
-    if (url.pathname === "/api/room/send" && request.method === "POST") {
-      const body = await request.json().catch(() => ({}));
-      const { ch, name, uid, text } = body || {};
-      if (!CHANNELS.includes(ch) || typeof text !== "string") return json({ error: "Bad message." }, 400);
-      if (this.limited(ip)) return json({ error: "Slow down a little." }, 429);
-      const t = text.replace(/\s+/g, " ").trim().slice(0, 500).replace(swear, (w) => "*".repeat(w.length));
-      if (!t) return json({ error: "Empty message." }, 400);
-      const m = { id: ++this.msgId, name: cleanName(name), uid: String(uid || "").slice(0, 32), text: t, ts: Date.now() };
-      this.history[ch].push(m); if (this.history[ch].length > 100) this.history[ch].shift();
-      for (const c of this.rooms) if (c.ch === ch) this.evt(c, "msg", m);
-      return json({ ok: true });
-    }
-    return json({ error: "Not found." }, 404);
+  fetch(request) {
+    if (new URL(request.url).pathname !== "/api/online") return this.handle(request);
+    const now = Date.now();
+    this.seen.set(request.headers.get("x-client-ip"), now);
+    for (const [k, t] of this.seen) if (now - t > 45000) this.seen.delete(k);
+    return Response.json({ count: this.seen.size });
   }
 }

@@ -4,20 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Math Hacks</title>
-<meta name="theme-color" content="#0b1a12">
-<link rel="icon" id="favicon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 28C4 12 14 4 28 4c0 14-8 24-24 24z' fill='%236fae7a'/%3E%3Cpath d='M6 26C12 18 18 12 24 8' stroke='%23f6f1de' stroke-width='2' fill='none'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600;700&display=swap">
+<meta name="theme-color" content="#000000">
+<link rel="icon" id="favicon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 28C4 12 14 4 28 4c0 14-8 24-24 24z' fill='%239c9c9d'/%3E%3Cpath d='M6 26C12 18 18 12 24 8' stroke='%23f0f0f1' stroke-width='2' fill='none'/%3E%3C/svg%3E">
 
 <script>try{var l=document.createElement("link");l.rel="preload";l.as="script";l.href=localStorage.getItem("halo.transport")==="epoxy"?"/epoxy/index.js":"/libcurl/index.js";document.head.appendChild(l)}catch(e){}</script>
-<link rel="stylesheet" href="/css/halo.css">
-<link rel="stylesheet" href="/css/theme.css">
-<link rel="stylesheet" href="/css/lumen.css">
-<link rel="stylesheet" href="/css/cloud.css">
-<link rel="stylesheet" href="/css/opium.css?v=green-nature-13">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,500..700,0..100,0..1&family=Nunito:wght@400;600;700;800&display=swap">
-<link rel="stylesheet" href="/css/nature.css?v=1">
-<link rel="stylesheet" href="/css/personalize.css?v=1">
-</head>
+<link rel="stylesheet" href="/css/app.min.css?v=8">
+<link rel="stylesheet" href="/css/premium.css?v=1">
+<link rel="stylesheet" href="/css/graph.css?v=3">
+<link rel="stylesheet" href="/css/ui.css?v=1"><link rel="stylesheet" href="/css/discord.css"><link rel="stylesheet" href="/css/studio.css"></head>
 <body>
 <canvas id="bg"></canvas>
 <div id="bgimg"></div>
@@ -41,7 +35,7 @@
     <a data-view="ai"><i data-ic="spark"></i><span>AI</span></a>
     <a data-view="chat"><i data-ic="chat"></i><span>Chat</span></a>
     <a data-view="links"><i data-ic="link"></i><span>Links</span></a>
-    <a id="musicBtn"><i data-ic="music"></i><span>Music</span></a>
+    <a id="musicBtn" data-view="music"><i data-ic="music"></i><span>Music</span></a>
     <hr>
     <a data-view="diag"><i data-ic="gear"></i><span>Diagnostics</span></a>
     <a data-view="settings"><i data-ic="gear"></i><span>Settings</span></a>
@@ -70,7 +64,7 @@
   <section class="view" id="v-home">
     <div class="hero">
       <h1 class="logo" id="logo"><span>Math Hacks</span><svg id="hat" viewBox="0 0 120 90" aria-hidden="true"><path d="M8 66c8-38 40-58 82-52 4 18 2 36 4 52z" fill="#d52b2b"/><path d="M60 22c14-6 28-8 30-8 4 18 2 36 4 52-10-4-24-4-34-44z" fill="#a81616" opacity=".55"/><rect x="2" y="62" width="100" height="26" rx="13" fill="#fff"/><circle cx="92" cy="14" r="11" fill="#fff"/></svg></h1>
-      <div class="tagline">search · play · watch · grow</div>
+      <div class="tagline">search · play · watch</div>
       <div class="onlinepill">Users online: <b id="uc2">1</b></div>
       <div class="bar"><i data-ic="search"></i><input id="q" spellcheck="false" autocomplete="off" placeholder="Search or enter address"><button id="go" class="launch go" aria-label="Launch">Launch</button></div>
       <div class="pills"><button data-view="games"><i data-ic="game"></i>Games</button><button id="pillMusic"><i data-ic="music"></i>Music</button><button data-view="cinema"><i data-ic="film"></i>Movies</button><button data-view="ai"><i data-ic="spark"></i>AI</button><button data-view="chat"><i data-ic="chat"></i>Chat</button><button data-view="links"><i data-ic="link"></i>Links</button></div>
@@ -89,12 +83,12 @@
   <section class="view" id="v-games" hidden>
     <div class="vhead">
       <div><h2>Game Library</h2><p id="gCount"></p></div>
-      <div class="gtools"><div class="mode" id="gMode" role="group" aria-label="Game mode"><button type="button" data-m="normal" class="on">Normal</button><button type="button" data-m="cloud">Cloud</button></div><input id="gSearch" placeholder="Search games…"><select id="gSort"><option value="az">A – Z</option><option value="za">Z – A</option><option value="recent">Recently played</option></select></div>
+      <div class="gtools"><div class="mode" id="gMode" role="group" aria-label="Game mode"><button type="button" data-m="normal" class="on">Normal</button><button type="button" data-m="cloud">Cloud</button></div><input id="gSearch" placeholder="Search games…"><select id="gSort"><option value="az">Featured</option><option value="za">Z – A</option><option value="recent">Recently played</option></select></div>
     </div>
     <div class="cats" id="gCats"></div>
     <div class="grid" id="gGrid"></div>
     <div id="gCloud" hidden></div>
-    <div class="game-library-foot"><p class="hint">Imported Yahiazakiz OS + HALO OS catalogs (22,000 games). External game pages, navigation and game assets use the Mathhacks Halo backend.</p><button class="btn" id="gMore" type="button" hidden>Load more games</button></div>
+    <div class="game-library-foot"><p class="hint">Imported Yahiazakiz OS + HALO OS catalogs . External game pages, navigation and game assets use the Mathhacks Halo backend.</p><button class="btn" id="gMore" type="button" hidden>Load more games</button></div>
   </section>
 
   <section class="view" id="v-links" hidden>
@@ -103,15 +97,27 @@
     <div class="grid links" id="lGrid"></div>
   </section>
 
-  <section class="view wide" id="v-chat" hidden>
-    <div class="dc">
-      <aside class="dcch"><div class="dchead">Math Hacks</div><div id="chList"></div><div class="grow"></div><button class="dcme" id="chMe"></button></aside>
-      <div class="dcmain">
-        <div class="dctitle" id="chTitle"># general</div>
-        <div class="dcmsgs" id="chMsgs"></div>
-        <form class="dcform" id="chForm"><input id="chIn" maxlength="500" autocomplete="off" placeholder="Message #general"><button class="launch go" aria-label="Send"><i data-ic="right"></i></button></form>
+  <section class="view app-view" id="v-chat" hidden>
+    <div class="dx">
+      <aside class="dx-side">
+        <div class="dx-title">Math Hacks</div>
+        <div class="dx-label">Text channels</div>
+        <nav class="dx-list" id="chList"></nav>
+        <button class="dx-me" id="chMe" type="button"></button>
+      </aside>
+      <div class="dx-main">
+        <header class="dx-bar"><button class="dx-icon dx-burger" id="chMenu" type="button" aria-label="Channels">☰</button><i>#</i><b id="chTitle">general</b><span class="dx-topic" id="chTopic"></span><input class="dx-search" id="chSearch" type="search" placeholder="Search messages" aria-label="Search messages"><button class="dx-icon" id="chPins" type="button" title="Pinned messages" aria-label="Pinned messages">📌</button><button class="dx-icon" id="chSound" type="button" aria-label="Mention sound"></button><button class="dx-icon" id="chPeople" type="button" title="Show or hide members" aria-label="Members">👥</button></header>
+        <div class="dx-msgs" id="chMsgs" aria-live="polite"></div>
+        <div class="dx-foot">
+          <button class="dx-jump" id="chJump" type="button" hidden></button>
+          <div class="dx-suggest" id="chSuggest" role="listbox" hidden></div>
+          <div class="dx-pop" id="chPop" hidden></div>
+          <div class="dx-replying" id="chReply" hidden>Replying to <b id="chReplyName"></b><button type="button" id="chReplyX" aria-label="Cancel reply">✕</button></div>
+          <form class="dx-form" id="chForm"><textarea id="chIn" rows="1" maxlength="4000" placeholder="Message #general" aria-label="Message"></textarea><button class="dx-tool gif" id="chGif" type="button" title="GIFs">GIF</button><button class="dx-tool" id="chEmoji" type="button" title="Emoji" aria-label="Emoji">🙂</button><button class="dx-send" aria-label="Send">➤</button></form>
+          <div class="dx-typing" id="chTyping"></div>
+        </div>
       </div>
-      <aside class="dcmem"><div class="dchead">Online — <span id="chN">0</span></div><div id="chMem"></div></aside>
+      <aside class="dx-people"><div class="dx-label">Online — <span id="chN">0</span></div><div id="chMem"></div></aside>
     </div>
   </section>
 
@@ -120,8 +126,9 @@
     <div class="cards">
       <div class="card"><h3>Proxy</h3>
         <label>Search engine<select id="sEngine"><option value="https://duckduckgo.com/?q=%s">DuckDuckGo</option><option value="https://www.google.com/search?q=%s">Google</option><option value="https://www.bing.com/search?q=%s">Bing</option><option value="https://search.brave.com/search?q=%s">Brave</option></select></label>
-        <label>Halo backend URL<input id="sWisp" spellcheck="false" placeholder="Local auto: port 8080 · Hosted: public HTTPS URL"></label>
-        <button class="btn" id="sApply">Apply</button>
+        <label>Halo backend URL<input id="sWisp" spellcheck="false" placeholder="Leave blank to use this server"></label>
+        <button class="btn" id="sApply">Apply</button> <button class="btn" id="sTest">Test connection</button>
+        <p id="sTestOut" role="status"></p>
       </div>
       <div class="card"><h3>HALO Diagnostics</h3>
         <p class="muted">Live status for proxy, engine, memory and features. No private data is sent or shown.</p>
@@ -152,19 +159,47 @@
   <section class="view" id="v-privacy" hidden>
     <div class="vhead"><div><h2>Privacy</h2></div></div>
     <div class="cards one"><div class="card prose">
-      <p>Everything you save (favorites, recent games, settings, wallpaper, AI chats and memories) stays in this browser's local storage. AI messages are sent to the AI provider through this server to get a reply.</p>
+      <p>Favorites, recent games, settings, wallpaper, AI chats and memories are saved in this browser's local storage. AI messages (including @ai questions in chat) are sent through this server to a third-party AI provider to get a reply.</p>
+      <p>Live chat is public. Recent messages are held in the server's memory and cleared when it restarts. GIF searches go through this server to Klipy or GIPHY, and GIF images load directly from them.</p>
       <p>Browsing uses the Mathhacks Halo backend on this server. That server — and the sites you visit — can still see the traffic that leaves it, so don't sign in to anything you wouldn't trust the host with.</p>
       <p>The "users online" number is an anonymous in-memory counter of recent visits and is not stored.</p>
     </div></div>
   </section>
 
-  <section class="view wide mathhacks-ai-view" id="v-ai" hidden>
-    <iframe id="mathhacksAiFrame" title="MathHacks AI" src="/mathhacks-ai/" loading="lazy" allow="clipboard-read; clipboard-write" referrerpolicy="same-origin"></iframe>
+  <section class="view app-view" id="v-ai" hidden>
+    <div class="dx ax">
+      <aside class="dx-side">
+        <div class="dx-title">Math Hacks AI</div>
+        <button class="ax-new" id="aiNew" type="button">＋ New chat</button>
+        <div class="dx-list" id="aiList"></div>
+        <button class="ax-side-link" id="aiMem" type="button">Memory (<span id="memN">0</span>)</button>
+        <a class="ax-side-link" href="/mathhacks-ai/" target="_blank" rel="noopener">Classic AI tools ↗</a>
+      </aside>
+      <div class="dx-main">
+        <header class="dx-bar"><button class="dx-icon dx-burger" id="aiMenu" type="button" aria-label="Your chats">☰</button><b id="aiTitle">New chat</b><span class="dx-topic"></span><select id="aiProvider" aria-label="AI provider"></select><select id="aiModel" aria-label="Model" hidden></select></header>
+        <div class="dx-msgs" id="aiMsgs"></div>
+        <div class="dx-foot">
+          <form class="dx-form" id="aiForm"><div id="aiTray"></div><input type="file" id="aiFile" accept="image/*" multiple hidden><button type="button" id="aiClip" title="Add image" aria-label="Add image">＋</button><textarea id="aiIn" rows="1" maxlength="12000" placeholder="Ask anything" aria-label="Ask the AI"></textarea><button class="ax-send" id="aiSend">Send</button></form>
+          <div class="dx-typing">AI can be wrong. Check important answers.</div>
+        </div>
+      </div>
+    </div>
   </section>
   <section class="view cinema-view" id="v-cinema" hidden>
     <iframe id="cinemaFrame" title="MATHHACKS CINEMA" loading="lazy" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
   </section>
   <section class="view" id="v-search" hidden></section>
+  <section class="view" id="v-music" hidden>
+    <header class="mu-top"><h1>Music</h1><input id="muQ" type="search" placeholder="Search songs or artists" aria-label="Search music"></header>
+    <nav id="muTabs"><button class="on" data-g="">Trending</button><button data-g="Electronic">Electronic</button><button data-g="Hip-Hop/Rap">Hip-Hop</button><button data-g="Pop">Pop</button><button data-g="Lo-Fi">Lo-Fi</button><button data-g="liked">Liked</button></nav>
+    <div id="muGrid"></div><p class="mu-credit">Music from Audius</p>
+  </section>
+  <div id="muBar" hidden>
+    <div class="mu-now"><img id="muArt" alt=""><div><b id="muTitle"></b><span id="muBy"></span></div><button id="muLike" aria-label="Like">♡</button></div>
+    <div class="mu-mid"><div><button id="muShuf" aria-label="Shuffle">⇄</button><button id="muPrev" aria-label="Previous">⏮</button><button id="muPlay" aria-label="Play or pause">▶</button><button id="muNext" aria-label="Next">⏭</button><button id="muRep" aria-label="Repeat">↻</button></div>
+    <div class="mu-seek"><span id="muCur">0:00</span><input id="muSeek" type="range" min="0" max="1000" value="0" aria-label="Seek"><span id="muDur">0:00</span></div></div>
+    <input id="muVol" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume">
+  </div>
   <div id="frames"></div>
 </main>
 
@@ -184,11 +219,12 @@
 </div>
 <div id="toast"></div>
 <input type="file" id="file" accept="image/*" hidden>
-<script src="/js/engine.js?v=halo-port-8080"></script>
+<script src="/js/cloudgaming-nav.js"></script><script src="/js/engine.js"></script>
 <script src="/js/cloud.js"></script>
-<script src="/js/app.js?v=halo-health-cloudflare-2"></script>
-<script src="/js/nature-scene.js?v=1"></script>
-<script src="/js/nature.js?v=1"></script>
+<script src="/js/app.js?v=12"></script>
+<script src="/js/ai.js?v=12"></script>
+<script src="/js/chat.js?v=12"></script>
+<script src="/js/social.js"></script><script src="/js/music.js"></script>
 <script src="/js/personalize.js?v=1"></script>
 </body>
 </html>

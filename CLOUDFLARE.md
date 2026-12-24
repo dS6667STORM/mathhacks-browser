@@ -30,11 +30,7 @@ Then check the live site: `npm run cf:check -- https://math-hacks.<your-subdomai
 | chat rooms + online counter (in-memory) | one Durable Object (`cloudflare/hub.js`) |
 | `wisp-js` server | `cloudflare/wisp.js` (Wisp v1 over `cloudflare:sockets`) |
 
-The Node server continues to support local development, while the Worker deployment reads its public backend URL from its own environment.
-
-## Halo backend URL
-
-The browser UI and the Halo proxy run as separate services. Local development on `localhost`, `127.0.0.1`, or `0.0.0.0` automatically uses Halo on port 8080. A Cloudflare Worker cannot connect to a visitor's `localhost`, so set `HALO_BACKEND_URL` to the public HTTPS origin of the separately hosted Halo backend in the `vars` section of `wrangler.jsonc` (or the Worker environment settings). The Worker exposes this setting at `/api/proxy-config`; Mathhacks uses it for both proxy navigation and the live health indicator. If it is blank, the app reports `configure` instead of falsely treating the Worker itself as the proxy.
+`server.js`, `Dockerfile` and the AWS docs are untouched; both deployments work from the same repo.
 
 ## Read this: Wisp on Workers has real limits
 

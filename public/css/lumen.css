@@ -1,28 +1,28 @@
 /* Aurora redesign: floating pill nav, centered logo, status pills. Loaded last; overrides halo.css + theme.css */
-:root{--side:0px;--tb:64px;--glass:rgba(34,20,22,.5);--line:rgba(255,255,255,.17)}
+:root{--side:0px;--tb:64px;--glass:rgba(8,8,11,.5);--line:rgba(254,254,255,.17)}
 body:has(#tabs .tab:nth-child(2)){--tb:108px}
-body{background:#0c0809}
+body{background:#030306}
 body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:
- radial-gradient(65% 85% at 6% 28%,rgba(160,34,42,.7),transparent 62%),
- radial-gradient(60% 85% at 96% 40%,rgba(20,140,70,.7),transparent 60%),
- radial-gradient(90% 55% at 50% 108%,rgba(0,0,0,.8),transparent 70%),linear-gradient(180deg,#1b0b0e,#0b100d)}
+ radial-gradient(65% 85% at 6% 28%,rgba(23,23,26,.7),transparent 62%),
+ radial-gradient(60% 85% at 96% 40%,rgba(109,109,112,.7),transparent 60%),
+ radial-gradient(90% 55% at 50% 108%,rgba(0,0,3,.8),transparent 70%),linear-gradient(180deg,#050508,#050508)}
 body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.8;background:
- radial-gradient(1.6px 1.6px at 12% 18%,#fff9 50%,transparent),radial-gradient(1.6px 1.6px at 31% 62%,#fff8 50%,transparent),
- radial-gradient(2px 2px at 47% 36%,#fffb 50%,transparent),radial-gradient(1.6px 1.6px at 66% 78%,#fff8 50%,transparent),
- radial-gradient(1.6px 1.6px at 83% 24%,#6f9a 50%,transparent),radial-gradient(2px 2px at 92% 66%,#fff9 50%,transparent),
- radial-gradient(1.6px 1.6px at 6% 84%,#f77a 50%,transparent),radial-gradient(1.6px 1.6px at 58% 12%,#fff7 50%,transparent),
- radial-gradient(2px 2px at 24% 40%,#fff6 50%,transparent),radial-gradient(1.6px 1.6px at 74% 50%,#fff7 50%,transparent)}
+ radial-gradient(1.6px 1.6px at 12% 18%,#fefeff99 50%,transparent),radial-gradient(1.6px 1.6px at 31% 62%,#fefeff88 50%,transparent),
+ radial-gradient(2px 2px at 47% 36%,#fefeffbb 50%,transparent),radial-gradient(1.6px 1.6px at 66% 78%,#fefeff88 50%,transparent),
+ radial-gradient(1.6px 1.6px at 83% 24%,#d7d7d8aa 50%,transparent),radial-gradient(2px 2px at 92% 66%,#fefeff99 50%,transparent),
+ radial-gradient(1.6px 1.6px at 6% 84%,#939394aa 50%,transparent),radial-gradient(1.6px 1.6px at 58% 12%,#fefeff77 50%,transparent),
+ radial-gradient(2px 2px at 24% 40%,#fefeff66 50%,transparent),radial-gradient(1.6px 1.6px at 74% 50%,#fefeff77 50%,transparent)}
 #bg{mix-blend-mode:screen;opacity:.6}
 
 /* floating pill nav (sidebar markup reused, so every data-view click still works) */
 #side{left:0;right:0;top:8px;bottom:auto;width:auto;height:0;padding:0;display:block;background:none;border:0;backdrop-filter:none;pointer-events:none;z-index:9}
 #side .brand,#side .grow,#side hr,#side #collapse{display:none}
-#side .menu{pointer-events:auto;position:absolute;left:50%;top:0;transform:translateX(-50%);flex-direction:row;align-items:center;gap:4px;padding:5px;max-width:96vw;border:1px solid var(--line);border-radius:999px;background:rgba(44,26,28,.5);backdrop-filter:blur(18px) saturate(1.3);box-shadow:0 8px 30px rgba(0,0,0,.35)}
-#side .menu a{width:40px;height:40px;padding:0;justify-content:center;border-radius:999px;color:#d9cdc8;transition:background .15s,color .15s}
+#side .menu{pointer-events:auto;position:absolute;left:50%;top:0;transform:translateX(-50%);flex-direction:row;align-items:center;gap:4px;padding:5px;max-width:96vw;border:1px solid var(--line);border-radius:999px;background:rgba(11,11,14,.5);backdrop-filter:blur(18px) saturate(1.3);box-shadow:0 8px 30px rgba(0,0,3,.35)}
+#side .menu a{width:40px;height:40px;padding:0;justify-content:center;border-radius:999px;color:#cfcfd0;transition:background .15s,color .15s}
 #side .menu a span{display:none}
-#side .menu a.on{width:auto;padding:0 15px;gap:8px;color:#fff;background:linear-gradient(135deg,rgba(176,56,56,.6),rgba(54,140,88,.6));box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+#side .menu a.on{width:auto;padding:0 15px;gap:8px;color:#fefeff;background:linear-gradient(135deg,rgba(81,81,84,.6),rgba(117,117,120,.6));box-shadow:inset 0 0 0 1px rgba(254,254,255,.18)}
 #side .menu a.on span{display:inline;font-weight:600}
-#side .menu a:not(.on):hover{background:rgba(255,255,255,.12);color:#fff}
+#side .menu a:not(.on):hover{background:rgba(254,254,255,.12);color:#fefeff}
 @media(max-width:640px){#side .menu a{width:34px;height:34px}#side .menu a.on{padding:0 10px}}
 
 /* tab strip sits under the pill, only when real tabs are open */
@@ -33,30 +33,30 @@ body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opac
 #toolbar{border-radius:0}
 
 /* status pills, bottom-left */
-.engine{position:fixed;left:10px;bottom:10px;margin:0;z-index:8;pointer-events:auto;min-width:118px;border-radius:14px;background:rgba(36,22,22,.6);backdrop-filter:blur(14px);border-color:rgba(255,200,120,.28)}
-.wping{position:fixed;left:140px;bottom:10px;z-index:8;display:flex;flex-direction:column;gap:2px;padding:8px 14px;border:1px solid rgba(255,200,120,.28);border-radius:14px;background:rgba(36,22,22,.6);backdrop-filter:blur(14px)}
+.engine{position:fixed;left:10px;bottom:10px;margin:0;z-index:8;pointer-events:auto;min-width:118px;border-radius:14px;background:rgba(9,9,12,.6);backdrop-filter:blur(14px);border-color:rgba(205,205,206,.28)}
+.wping{position:fixed;left:140px;bottom:10px;z-index:8;display:flex;flex-direction:column;gap:2px;padding:8px 14px;border:1px solid rgba(205,205,206,.28);border-radius:14px;background:rgba(9,9,12,.6);backdrop-filter:blur(14px)}
 .wping small{font-size:9px;letter-spacing:.14em;color:var(--mut)}.wping b{display:flex;align-items:center;gap:8px;font-weight:600}
 @media(max-width:560px){.wping{display:none}}
 
 /* hero: brand, online pill, search */
 .hero{padding-top:0;min-height:calc(100vh - var(--tb));justify-content:center;gap:16px}
 .hero .logo,.hero .chips{display:flex}.hero .chips{flex-wrap:wrap}
-.hero .logo{justify-content:center;font:700 clamp(54px,8vw,96px)/1 "Inter",system-ui,sans-serif;letter-spacing:-.045em;text-transform:lowercase;background:linear-gradient(180deg,#fff 10%,#d8b8b0 95%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 8px 30px rgba(0,0,0,.45));margin-bottom:6px}
-.logo::after{display:block;content:"";position:absolute;left:50%;bottom:-12px;width:110px;height:3px;border-radius:3px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,#e5484d,#e9e2d0,#3fb877,transparent)}
+.hero .logo{justify-content:center;font:700 clamp(54px,8vw,96px)/1 "Inter",system-ui,sans-serif;letter-spacing:-.045em;text-transform:lowercase;background:linear-gradient(180deg,#fefeff 10%,#bebebf 95%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 8px 30px rgba(0,0,3,.45));margin-bottom:6px}
+.logo::after{display:block;content:"";position:absolute;left:50%;bottom:-12px;width:110px;height:3px;border-radius:3px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,#69696c,#e2e2e3,#99999a,transparent)}
 .onlinepill{padding:6px 16px;border:1px solid var(--line);border-radius:999px;background:var(--glass);font-weight:600;font-size:13px;backdrop-filter:blur(12px);margin-top:14px}
-.bar{width:min(670px,92%);height:58px;padding:0 7px 0 18px;border-radius:20px;background:rgba(40,24,26,.5);border:1px solid rgba(255,255,255,.2)}
-.bar input{font-size:15px}.bar input::placeholder{color:rgba(255,255,255,.4)}
-.bar:focus-within{border-color:rgba(255,255,255,.45);box-shadow:0 0 0 4px rgba(255,255,255,.06)}
-.launch{height:44px;padding:0 24px;border-radius:14px;background:#eef2ec;color:#14110f;font-weight:700;box-shadow:none}
-.chips button{padding:8px 15px;font-weight:600;font-size:13px;color:#e9dcd6;background:rgba(40,24,26,.45);border-color:rgba(255,255,255,.22);backdrop-filter:blur(10px)}
+.bar{width:min(670px,92%);height:58px;padding:0 7px 0 18px;border-radius:20px;background:rgba(10,10,13,.5);border:1px solid rgba(254,254,255,.2)}
+.bar input{font-size:15px}.bar input::placeholder{color:rgba(254,254,255,.4)}
+.bar:focus-within{border-color:rgba(254,254,255,.45);box-shadow:0 0 0 4px rgba(254,254,255,.06)}
+.launch{height:44px;padding:0 24px;border-radius:14px;background:#f0f0f1;color:#060609;font-weight:700;box-shadow:none}
+.chips button{padding:8px 15px;font-weight:600;font-size:13px;color:#dededf;background:rgba(10,10,13,.45);border-color:rgba(254,254,255,.22);backdrop-filter:blur(10px)}
 
 /* Normal / Cloud toggle */
 .mode{display:inline-flex;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--glass);backdrop-filter:blur(12px)}
-.mode button{padding:7px 16px;border-radius:999px;font-weight:600;font-size:13px;color:#cdbfba;transition:background .15s,color .15s}
-.mode button.on{color:#fff;background:linear-gradient(135deg,rgba(176,56,56,.65),rgba(54,140,88,.65))}
-.ccard .cicon{font-size:40px;filter:drop-shadow(0 4px 12px rgba(0,0,0,.4))}
+.mode button{padding:7px 16px;border-radius:999px;font-weight:600;font-size:13px;color:#c1c1c2;transition:background .15s,color .15s}
+.mode button.on{color:#fefeff;background:linear-gradient(135deg,rgba(81,81,84,.65),rgba(117,117,120,.65))}
+.ccard .cicon{font-size:40px;filter:drop-shadow(0 4px 12px rgba(0,0,3,.4))}
 .ccard .gart{display:grid;place-items:center}
-.ctag{display:inline-block;margin-top:6px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);font-style:normal;font-size:11px;color:#e9dcd6}
+.ctag{display:inline-block;margin-top:6px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);font-style:normal;font-size:11px;color:#dededf}
 .bar .go{width:auto;padding:0 24px;display:block;flex:none}
 .wping{left:10px;bottom:66px}
 
@@ -69,52 +69,52 @@ body.low::before,body.low::after{animation:none}
 @media(prefers-reduced-motion:reduce){body::before,body::after,.hero>*{animation:none!important}}
 
 /* glass: soft top highlight + deeper blur everywhere */
-#side .menu,.bar,.onlinepill,.chips button,.engine,.wping,.mode,#tabbar,.gcard{background-image:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.015))}
-#side .menu,.bar,.engine,.wping{backdrop-filter:blur(22px) saturate(1.45);box-shadow:0 10px 40px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.16)}
+#side .menu,.bar,.onlinepill,.chips button,.engine,.wping,.mode,#tabbar,.gcard{background-image:linear-gradient(180deg,rgba(254,254,255,.09),rgba(254,254,255,.015))}
+#side .menu,.bar,.engine,.wping{backdrop-filter:blur(22px) saturate(1.45);box-shadow:0 10px 40px rgba(0,0,3,.4),inset 0 1px 0 rgba(254,254,255,.16)}
 
 /* nav */
 #side .menu a{transition:transform .18s,background .18s,color .18s;position:relative}
 #side .menu a:not(.on):hover{transform:translateY(-2px) scale(1.06)}
-#side .menu a.on{box-shadow:0 0 22px rgba(205,70,70,.35),0 0 26px rgba(60,170,105,.28),inset 0 0 0 1px rgba(255,255,255,.22)}
-#side .menu a[data-view]:not(.on):hover::after{content:attr(data-view);position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);padding:4px 10px;border-radius:8px;background:rgba(18,12,13,.92);border:1px solid var(--line);font-size:11px;font-weight:600;text-transform:capitalize;white-space:nowrap;pointer-events:none}
+#side .menu a.on{box-shadow:0 0 22px rgba(98,98,101,.35),0 0 26px rgba(141,141,142,.28),inset 0 0 0 1px rgba(254,254,255,.22)}
+#side .menu a[data-view]:not(.on):hover::after{content:attr(data-view);position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);padding:4px 10px;border-radius:8px;background:rgba(5,5,8,.92);border:1px solid var(--line);font-size:11px;font-weight:600;text-transform:capitalize;white-space:nowrap;pointer-events:none}
 
 /* hero */
 .hero>*{animation:rise .8s cubic-bezier(.2,.7,.2,1) both}
 .hero>:nth-child(2){animation-delay:.08s}.hero>:nth-child(3){animation-delay:.16s}.hero>:nth-child(4){animation-delay:.24s}.hero>:nth-child(n+5){animation-delay:.32s}
 @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
-.hero .logo{font-size:clamp(60px,9vw,116px);filter:drop-shadow(0 0 38px rgba(255,150,130,.28)) drop-shadow(0 10px 30px rgba(0,0,0,.5))}
-.logo::after{width:150px;height:3px;bottom:-14px;background:linear-gradient(90deg,transparent,#ff5a5f,#f3ead6,#3ddc84,transparent);background-size:200% 100%;animation:sheen 5s linear infinite;box-shadow:0 0 16px rgba(255,120,100,.45)}
+.hero .logo{font-size:clamp(60px,9vw,116px);filter:drop-shadow(0 0 38px rgba(170,170,171,.28)) drop-shadow(0 10px 30px rgba(0,0,3,.5))}
+.logo::after{width:150px;height:3px;bottom:-14px;background:linear-gradient(90deg,transparent,#7d7d7e,#eaeaeb,#b3b3b4,transparent);background-size:200% 100%;animation:sheen 5s linear infinite;box-shadow:0 0 16px rgba(147,147,148,.45)}
 @keyframes sheen{to{background-position:200% 0}}
 .onlinepill{display:inline-flex;align-items:center;gap:8px}
-.onlinepill::before{content:"";width:7px;height:7px;border-radius:50%;background:#3ddc84;box-shadow:0 0 10px #3ddc84;animation:pulse 2s ease-in-out infinite}
+.onlinepill::before{content:"";width:7px;height:7px;border-radius:50%;background:#b3b3b4;box-shadow:0 0 10px #b3b3b4;animation:pulse 2s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.35}}
 
 /* search bar */
 .bar{height:62px;border-radius:22px;transition:transform .2s,box-shadow .25s,border-color .25s}
-.bar:hover{transform:translateY(-1px);border-color:rgba(255,255,255,.3)}
-.bar:focus-within{transform:translateY(-2px);border-color:rgba(255,255,255,.5);box-shadow:0 16px 50px rgba(0,0,0,.5),0 0 0 4px rgba(255,255,255,.06),0 0 44px rgba(225,80,80,.22),0 0 44px rgba(60,180,110,.2),inset 0 1px 0 rgba(255,255,255,.18)}
+.bar:hover{transform:translateY(-1px);border-color:rgba(254,254,255,.3)}
+.bar:focus-within{transform:translateY(-2px);border-color:rgba(254,254,255,.5);box-shadow:0 16px 50px rgba(0,0,3,.5),0 0 0 4px rgba(254,254,255,.06),0 0 44px rgba(110,110,113,.22),0 0 44px rgba(149,149,150,.2),inset 0 1px 0 rgba(254,254,255,.18)}
 .launch{transition:transform .15s,box-shadow .2s,background .2s}
-.launch:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(255,255,255,.18)}
+.launch:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(254,254,255,.18)}
 .launch:active{transform:scale(.97)}
 .chips button{transition:transform .18s,background .18s,border-color .18s,color .18s}
-.chips button:hover{transform:translateY(-2px);background-color:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4);color:#fff}
+.chips button:hover{transform:translateY(-2px);background-color:rgba(254,254,255,.12);border-color:rgba(254,254,255,.4);color:#fefeff}
 
 /* status pills */
-.engine,.wping{border-color:rgba(255,255,255,.18);transition:transform .18s,border-color .2s}
-.engine:hover,.wping:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.34)}
+.engine,.wping{border-color:rgba(254,254,255,.18);transition:transform .18s,border-color .2s}
+.engine:hover,.wping:hover{transform:translateY(-2px);border-color:rgba(254,254,255,.34)}
 
 /* game library */
 .gcard{transition:transform .2s,box-shadow .25s,border-color .25s;border-radius:16px;overflow:hidden}
-.gcard:hover{transform:translateY(-4px);border-color:rgba(255,255,255,.3);box-shadow:0 16px 40px rgba(0,0,0,.5),0 0 30px rgba(200,70,70,.16)}
+.gcard:hover{transform:translateY(-4px);border-color:rgba(254,254,255,.3);box-shadow:0 16px 40px rgba(0,0,3,.5),0 0 30px rgba(97,97,100,.16)}
 .vhead h2{font-weight:700;letter-spacing:-.02em;font-size:28px}
-::selection{background:rgba(220,80,80,.4)}
+::selection{background:rgba(109,109,112,.4)}
 
 /* author display rules must not beat the hidden attribute (cloud toggle) */
 [hidden]{display:none!important}
 #cGrid{margin-top:20px}
 .ccard .ginfo{padding:12px 14px 14px}
 .ccard .ginfo b{display:block;font-size:15px;margin-bottom:4px}
-.ccard .ginfo small{display:block;line-height:1.45;color:#b9aaa5;font-size:12px}
+.ccard .ginfo small{display:block;line-height:1.45;color:#acacad;font-size:12px}
 /* Green proxy accents */
-#engine{border-color:rgba(61,220,132,.5)}
+#engine{border-color:rgba(179,179,180,.5)}
 #engine #dot,#wping #wdot{box-shadow:0 0 10px currentColor}

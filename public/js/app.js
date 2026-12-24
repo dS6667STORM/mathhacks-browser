@@ -26,10 +26,8 @@ const paintIcons = (r = document) => $$("i[data-ic]", r).forEach((e) => { if (!e
 paintIcons();
 
 /* ---------- background ---------- */
-  const NATURE_BACKGROUNDS = ["https://images.unsplash.com/photo-1576956046184-f0d8c0d25b82?auto=format&fit=crop&w=2200&q=82", "https://images.unsplash.com/photo-1550947819-98400828e3e0?auto=format&fit=crop&w=2200&q=82", "https://images.unsplash.com/photo-1559416981-2d2d008e1c26?auto=format&fit=crop&w=2200&q=82", "https://images.unsplash.com/photo-1546587348-d12660c30c50?auto=format&fit=crop&w=2200&q=82", "https://images.unsplash.com/photo-1724852442095-01791033e3dc?auto=format&fit=crop&w=2200&q=82", "https://images.unsplash.com/photo-1666008490793-338bc347ca2e?auto=format&fit=crop&w=2200&q=82", "https://images.unsplash.com/photo-1731512820214-901f23bb6615?auto=format&fit=crop&w=2200&q=82", "https://images.unsplash.com/photo-1726655538307-e364616e79cd?auto=format&fit=crop&w=2200&q=82", "https://images.unsplash.com/photo-1697653765821-24491cb81d71?auto=format&fit=crop&w=2200&q=82", "https://images.unsplash.com/photo-1763608342562-adeb23f2e12a?auto=format&fit=crop&w=2200&q=82"];
-const natureBackground = NATURE_BACKGROUNDS[Math.floor(Math.random() * NATURE_BACKGROUNDS.length)];
-const WALLS = {
-  nature: { name: "Nature (changes each visit)", css: `center/cover no-repeat url("${natureBackground}") #10251d` },
+  const WALLS = {
+  obsidian: { name: "Black obsidian", css: "center/cover no-repeat url(/img/obsidian.jpg) #000" },
   mh: { name: "Night sky", css: "transparent" },
   crown: { name: "Crowned (default)", css: "center/cover no-repeat url(/img/crown.jpg) #12030a" },
   aurora: { name: "Aurora (live)", live: true },
@@ -46,10 +44,10 @@ function sizeBg() {
   stars = Array.from({ length: Math.min(230, Math.floor(innerWidth / 6)) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.4 * d + .3, p: Math.random() * 6.28, s: .4 + Math.random() }));
 }
 function drawBg(t) {
-  const w = WALLS[store.get("wall", "nature")] || WALLS.aurora; const hue = w.hue || [150, 170, 30];
+  const w = WALLS[store.get("wall", "obsidian")] || WALLS.aurora; const hue = w.hue || [150, 170, 30];
   cx.fillStyle = "#05070f"; cx.fillRect(0, 0, W, H);
   cx.globalCompositeOperation = "lighter";
-  const calm = store.get("wall", "nature") === "mh"; // default = plain night sky, no aurora bands
+  const calm = store.get("wall", "obsidian") === "mh"; // default = plain night sky, no aurora bands
   for (let i = 0; i < (calm ? 0 : 3); i++) {
     cx.beginPath(); const base = H * (.25 + i * .22), amp = H * .08;
     for (let x = 0; x <= W; x += 24) { const y = base + Math.sin(x / W * 4 + t / 4200 + i * 2) * amp + Math.sin(x / W * 9 - t / 3000 + i) * amp * .4 + x * .12 * (i - 1) / 3; x ? cx.lineTo(x, y) : cx.moveTo(x, y); }
@@ -61,7 +59,7 @@ function drawBg(t) {
   cx.globalAlpha = 1; raf = requestAnimationFrame(drawBg);
 }
 function applyLook() {
-  const wall = store.get("wall", "nature"), low = store.get("low", false), img = store.get("img", null);
+  const wall = store.get("wall", "obsidian"), low = store.get("low", false), img = store.get("img", null);
   document.body.classList.toggle("low", low); document.body.classList.toggle("nohat", !store.get("hat", new Date().getMonth() === 11));
   const bi = $("#bgimg"); cancelAnimationFrame(raf);
   if (img && wall === "custom") { bi.style.background = `center/cover url(${img})`; bi.classList.add("on"); }
@@ -84,10 +82,11 @@ function show(v, cat) {
   $("#musicBtn").classList.remove("on"); $("#pillMusic")?.classList.remove("on");
   $$("#tabs .tab").forEach((t) => t.classList.toggle("on", t.id === "homeTab"));
   $$("#frames iframe").forEach((f) => f.classList.remove("on"));
-  if (v === "games") applyMode(); if (v === "links") renderLinks(cat || "All"); if (v === "settings") loadSettings(); if (v === "chat") chOpen(); if (v === "diag") runDiagnostics();
+  if (v === "games") applyMode(); if (v === "links") renderLinks(cat || "All"); if (v === "settings") loadSettings(); if (v === "chat") window.Chat?.open(); if (v === "ai") window.AI?.open(); if (v === "diag") runDiagnostics();
   // Cinema opens at a versioned URL so a redirect cached by an older build can never be replayed.
   if (v === "cinema") { const cf = $("#cinemaFrame"); if (cf) { installFrameAdBlock(cf); if (!cf.src) cf.src = "/cinema/?v=2.0.0"; } }
-  if (v !== "chat" && es) { es.close(); es = null; }
+  if (v !== "chat") window.Chat?.close();
+  document.body.dataset.page = v;
   // A section view always clears the Music shortcut state; only an active Spotify tab owns it.
   $("#musicBtn").classList.remove("on"); $("#pillMusic")?.classList.remove("on");
 }
@@ -255,6 +254,7 @@ Engine.onStatus((s, d) => {
   const dot = $("#dot"); dot.className = "dot" + (s === "ready" ? " ok" : s === "error" ? " err" : "");
   const badge = $("#engine"); badge.classList.toggle("status-ready", s === "ready"); badge.classList.toggle("status-error", s === "error");
   $("#engineName").textContent = "Mathhacks Halo Backend";
+  if (s === "error") toast("Engine error: " + (d && d.message));
 });
 $("#engine").onclick = (e) => { const b = e.target.closest("button[data-t]"); if (b) { Engine.setTransport(b.dataset.t).then(() => { toast("Transport: " + b.dataset.t); }); } $("#engine").classList.toggle("open"); };
 document.addEventListener("click", (e) => { if (!e.target.closest("#engine")) $("#engine").classList.remove("open"); });
@@ -284,7 +284,6 @@ const QAPPS = [["YouTube", "https://www.youtube.com"], ["Discord", "https://disc
 const tileSvg = (n) => (TILES.find((t) => t[0] === n) || [])[2] || "";
 $("#qapps").innerHTML = QAPPS.map(([n, u, svg]) => `<a data-u="${u}" title="${n}"><span class="lg">${svg || tileSvg(n)}</span></a>`).join("") + `<a data-view="links" title="More apps"><span class="plus">+</span></a>`;
 $("#qapps").addEventListener("click", (e) => { const a = e.target.closest("a[data-u]"); if (a) openUrl(a.dataset.u); });
-$("#pillMusic").onclick = () => $("#musicBtn").click();
 function renderLinks(cat) {
   const cats = ["All", ...new Set(LINKS.map((l) => l[2]))]; cat = cat || renderLinks.cat || "All"; renderLinks.cat = cat;
   $("#lCats").innerHTML = cats.map((c) => `<button class="${c === cat ? "on" : ""}" data-c="${c}">${c}</button>`).join("");
@@ -294,18 +293,24 @@ $("#lCats").onclick = (e) => { const b = e.target.closest("button[data-c]"); if 
 $("#lGrid").onclick = (e) => { const c = e.target.closest("[data-u]"); if (c) openUrl(c.dataset.u); };
 
 /* ---------- unified game library ---------- */
+// jsDelivr logo failed: try the raw GitHub copy once, then leave the letter tile.
+window.imgFail = (i) => { const m = i.src.match(/^https:\/\/cdn\.jsdelivr\.net\/gh\/([^/]+)\/([^/@]+)(?:@([^/]+))?\/(.*)$/); if (m) i.src = `https://raw.githubusercontent.com/${m[1]}/${m[2]}/${m[3] || "HEAD"}/${m[4]}`; else i.remove(); };
 let GAMES = [], gcat = "All", gamePage = 1, playing = null, playingFrame = null;
 const GAME_PAGE_SIZE = 60;
 async function loadGames() {
   try {
-    const r = await fetch("/api/games", { cache: "no-store" });
+    const r = await fetch("/api/games", { cache: "no-cache" });
     if (!r.ok) throw new Error("catalog HTTP " + r.status);
-    const data = await r.json(); GAMES = Array.isArray(data) ? data : []; for (const g of GAMES) g._s = (g.name + " " + (g.category || "") + " " + (g.description || "") + " " + (g.source || "")).toLowerCase();
+    const data = await r.json(); GAMES = (Array.isArray(data) ? data : []).filter((g) => !g.name.startsWith("[!]"));
+    const rank = (g) => (g.image ? 0 : 2) + (/^[a-z]/i.test(g.name) ? 0 : 1); GAMES.sort((a, b) => rank(a) - rank(b));
+    const good = (g) => (/jsdelivr|githubusercontent/.test(g.image || "") ? 0 : 1); GAMES.sort((a, b) => rank(a) - rank(b) || good(a) - good(b));
+    const seen = new Set(); // same title twice: keep the copy with the most reliable logo
+    GAMES = GAMES.filter((g) => { const k = g.name.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "") || g.name; return !seen.has(k) && seen.add(k); }); for (const g of GAMES) g._s = (g.name + " " + (g.category || "") + " " + (g.description || "") + " " + (g.source || "")).toLowerCase();
   } catch (e) { GAMES = []; console.warn("[games] catalog load failed", e); }
 }
 /* ---------- Normal / Cloud toggle (saved on this device) ---------- */
 // Cloud mode = the Achroma/Astra cloud library (catalog + proxied embed frame) from js/cloud.js
-const cloudOn = () => store.get("cloudMode", false);
+const cloudOn = () => false;
 function renderCloud() { Cloud.render($("#gSearch").value); }
 function applyMode() {
   const on = cloudOn();
@@ -324,13 +329,13 @@ async function renderGames() {
   if (catsFor !== GAMES) { catsFor = GAMES; catList = ["All", "Favorites", ...new Set(GAMES.map((g) => g.category || "Other"))]; }
   const cats = catList;
   if (!cats.includes(gcat)) gcat = "All";
-  $("#gCats").innerHTML = cats.map((c) => `<button class="${c === gcat ? "on" : ""}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
+  $("#gCats").innerHTML = cats.map((c) => `<button class="${c === gcat ? "on" : ""}" data-c="${esc(c)}">${esc(c.replace(" (links file)", ""))}</button>`).join("");
   const q = $("#gSearch").value.trim().toLowerCase(), f = favs(), r = recents(), sort = $("#gSort").value;
   let list = GAMES.filter((g) => (gcat === "All" || (gcat === "Favorites" ? f.has(g.id) : (g.category || "Other") === gcat)) && (!q || (g._s || "").includes(q)));
   if (sort !== "az" && sort !== "") list.sort(sort === "za" ? (a, b) => COLL.compare(b.name, a.name) : sort === "recent" ? (a, b) => (r[b.id] || 0) - (r[a.id] || 0) : (a, b) => COLL.compare(a.name, b.name));
   const visible = list.slice(0, gamePage * GAME_PAGE_SIZE);
   $("#gCount").textContent = `${list.length.toLocaleString()} games · ${GAMES.length.toLocaleString()} total · ${f.size} favorites`;
-  $("#gGrid").innerHTML = visible.length ? visible.map((g) => `<div class="gcard" data-id="${esc(g.id)}"><div class="gart" style="background:linear-gradient(135deg,${esc(g.color || "#5368c9")},#0b1114)">${g.image ? `<img loading="lazy" decoding="async" src="${esc(g.image)}" alt="" onerror="this.remove()">` : esc(g.icon || "🎮")}</div><div class="star ${f.has(g.id) ? "on" : ""}" data-fav="${esc(g.id)}" role="button" aria-label="Toggle favorite">★</div><div class="gmeta"><b>${esc(g.name)}</b><small>${esc(g.category || "Other")} · ${esc(g.source || "Mathhacks")}</small></div></div>`).join("") : `<div class="empty">No games found.</div>`;
+  $("#gGrid").innerHTML = visible.length ? visible.map((g) => `<div class="gcard" data-id="${esc(g.id)}"><div class="gart"><i>${esc([...g.name.trim()][0] || "?")}</i>${g.image ? `<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(g.image)}" alt="" onerror="imgFail(this)">` : ""}</div><div class="star ${f.has(g.id) ? "on" : ""}" data-fav="${esc(g.id)}" role="button" aria-label="Toggle favorite">★</div><div class="gmeta"><b>${esc(g.name)}</b><small>${esc(g.category || "Other")} · ${esc(g.source || "Mathhacks")}</small></div></div>`).join("") : `<div class="empty">No games found.</div>`;
   const more = $("#gMore"); if (more) { more.hidden = visible.length >= list.length; more.textContent = `Load more (${Math.max(0, list.length - visible.length).toLocaleString()} remaining)`; }
 }
 $("#gCats").onclick = (e) => { const b = e.target.closest("button[data-c]"); if (b) { gcat = b.dataset.c; gamePage = 1; renderGames(); } };
@@ -367,6 +372,12 @@ function showLoad(title, msg) {
   const retry = $("#pRetry"); if (retry) retry.hidden = true;
 }
 function hideLoad() { const box = $("#pLoad"); if (box) box.hidden = true; }
+// Decide by address, not only the catalog flag: these hosts send .html as plain text (raw source on screen).
+const PLAIN_HOSTS = /^((cdn|fastly|gcore|testingcf)\.jsdelivr\.net|raw\.githubusercontent\.com|gn-math\.dev)$/i;
+function needsFetch(g) {
+  if (g.fetchGame) return true;
+  try { const u = new URL(g.url, location.href); return PLAIN_HOSTS.test(u.hostname) && /\.html?$/i.test(u.pathname); } catch { return false; }
+}
 async function play(id) {
   const g = GAMES.find((x) => x.id === id); if (!g || !g.url) return;
   playing = g; const token = ++playToken;
@@ -380,6 +391,14 @@ async function play(id) {
     : ["Connect Halo Engine", "Open proxied game"];
   showLoad(g.name, "Preparing…");
   setLoadStage(stages, 0, "on");
+  // Plain-text hosts: load the server's text/html copy, otherwise the source code shows.
+  if (needsFetch(g)) {
+    setLoadStage(stages, 0, "ok");
+    frameEl.addEventListener("load", hideLoad, { once: true });
+    frameEl.src = "/api/gameframe?url=" + encodeURIComponent(g.url);
+    $("#pName").textContent = g.name;
+    return;
+  }
   // Local / bundled games: instant, no tunnel needed.
   if (g.url.startsWith("/")) {
     setLoadStage(stages, 0, "ok");
@@ -437,7 +456,7 @@ function applyCloak() { const k = store.get("cloak", ""); const c = CLOAKS[k]; d
 function loadSettings() {
   $("#sEngine").value = store.get("engine", "https://duckduckgo.com/?q=%s");
   $("#sWisp").value = localStorage.getItem("halo.engine") || ""; $("#sCloak").value = store.get("cloak", ""); $("#sPanicKey").value = store.get("pkey", "`"); $("#sPanicUrl").value = store.get("purl", "https://classroom.google.com");
-  const w = $("#sWall"); w.innerHTML = Object.entries(WALLS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join("") + (store.get("img", null) ? `<option value="custom">My picture</option>` : ""); w.value = store.get("wall", "nature");
+  const w = $("#sWall"); w.innerHTML = Object.entries(WALLS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join("") + (store.get("img", null) ? `<option value="custom">My picture</option>` : ""); w.value = store.get("wall", "obsidian");
   $("#sLow").checked = store.get("low", false); $("#sHat").checked = store.get("hat", new Date().getMonth() === 11);
   $("#sAdBlock").checked = store.get("adblock", true);
 }
@@ -476,40 +495,7 @@ const uid = store.get("uid", null) || (() => { const v = Math.random().toString(
 const ping = () => fetch("/api/online?id=" + uid).then((r) => r.json()).then((d) => { $("#uc").textContent = d.count; const u2 = $("#uc2"); if (u2) u2.textContent = d.count; }).catch(() => {});
 ping(); setInterval(ping, 20000);
 
-/* ---------- music: Spotify in this window ---------- */
-const isSpotify = (t) => { try { return /(^|\.)spotify\.com$/.test(new URL(t.url).hostname); } catch { return false; } };
-$("#musicBtn").onclick = () => { const t = tabs.find(isSpotify); t ? activate(t.id) : openUrl("https://open.spotify.com"); };
-
-/* ---------- live chat (Discord-style) ---------- */
-const CH = ["general", "math-help", "games", "music", "off-topic"];
-let chan = store.get("chan", "general"), es = null, chName = store.get("name", "Guest" + (1000 + Math.floor(Math.random() * 9000))), lastMsg = null;
-store.set("name", chName);
-const hue = (s) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
-const av = (n) => `<div class="cav" style="background:hsl(${hue(n)},55%,42%)">${esc(n[0].toUpperCase())}</div>`;
-const clock = (ts) => new Date(ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-function addMsg(m) {
-  const box = $("#chMsgs"), near = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
-  const grp = lastMsg && lastMsg.uid === m.uid && lastMsg.name === m.name && m.ts - lastMsg.ts < 300000;
-  const d = document.createElement("div"); d.className = "cm" + (grp ? " grp" : "");
-  d.innerHTML = (grp ? `<span class="ct">${clock(m.ts)}</span>` : av(m.name)) + `<div class="cb">${grp ? "" : `<div class="chd"><b style="color:hsl(${hue(m.name)},75%,72%)">${esc(m.name)}</b><span>${clock(m.ts)}</span></div>`}<div class="cx">${esc(m.text)}</div></div>`;
-  box.appendChild(d); lastMsg = m; if (near || m.uid === uid) box.scrollTop = box.scrollHeight;
-}
-function chOpen() {
-  $("#chList").innerHTML = CH.map((c) => `<a class="${c === chan ? "on" : ""}" data-ch="${c}"># ${c}</a>`).join("");
-  $("#chTitle").textContent = "# " + chan; $("#chIn").placeholder = "Message #" + chan;
-  $("#chMe").innerHTML = av(chName) + `<span><b>${esc(chName)}</b><small>Click to rename</small></span>`;
-  if (es) es.close(); $("#chMsgs").innerHTML = ""; lastMsg = null;
-  es = new EventSource(`/api/room/stream?ch=${chan}&uid=${uid}&name=${encodeURIComponent(chName)}`);
-  es.addEventListener("history", (e) => { $("#chMsgs").innerHTML = ""; lastMsg = null; JSON.parse(e.data).forEach(addMsg); $("#chMsgs").scrollTop = 1e9; });
-  es.addEventListener("msg", (e) => addMsg(JSON.parse(e.data)));
-  es.addEventListener("members", (e) => { const l = JSON.parse(e.data); $("#chN").textContent = l.length; $("#chMem").innerHTML = l.map((m) => `<div class="cmem">${av(m.name)}<span>${esc(m.name)}</span></div>`).join(""); });
-}
-$("#chList").onclick = (e) => { const x = e.target.closest("[data-ch]"); if (x) { chan = x.dataset.ch; store.set("chan", chan); chOpen(); } };
-$("#chMe").onclick = () => { const n = (prompt("Display name (2–20 letters or numbers)", chName) || "").replace(/[^\w ]/g, "").trim().slice(0, 20); if (n.length >= 2) { chName = n; store.set("name", n); chOpen(); } };
-$("#chForm").onsubmit = async (e) => {
-  e.preventDefault(); const text = $("#chIn").value.trim(); if (!text) return; $("#chIn").value = "";
-  try { const r = await fetch("/api/room/send", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ch: chan, name: chName, uid, text }) }); if (!r.ok) toast((await r.json().catch(() => ({}))).error || "Couldn't send"); } catch { toast("Couldn't send. Check your connection."); }
-};
+const hue = (s) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }; // also used by cloud.js
 
 /* ---------- collapse sidebar + shortcuts ---------- */
 const setCollapsed = (c) => { document.body.classList.toggle("collapsed", c); store.set("collapsed", c); };
@@ -618,18 +604,57 @@ document.getElementById("sDiagCopy")?.addEventListener("click", () => {
   navigator.clipboard?.writeText(t).then(() => toast("Report copied")).catch(() => toast("Copy failed"));
 });
 
-store.set("wall", "nature"); applyLook(); applyCloak(); show("home");
+if (["nature", null].includes(store.get("wall", null))) store.set("wall", "obsidian"); applyLook(); applyCloak(); show("home");
 // Library folders (/library/<game>/) link here with #play=<game id>.
 loadGames().then(() => { const m = /^#play=([A-Za-z0-9_.-]{1,80})$/.exec(location.hash); if (m && GAMES.some((g) => g.id === m[1])) { show("games"); play(m[1]); } });
 
-/* ---------- Halo backend health: query the configured proxy backend itself ---------- */
-async function wispPing() {
-  const el = $("#wms"), d = $("#wdot"), badge = $("#wping");
-  if (!el || !d) return;
-  el.textContent = "checking"; d.className = "dot";
-  const result = await Engine.check();
-  el.textContent = result.ok ? "online" : result.unconfigured ? "configure" : "offline";
-  d.className = "dot " + (result.ok ? "ok" : "err");
-  if (badge) badge.title = result.ok ? `Halo backend online · ${result.ms} ms` : result.unconfigured ? "Set a public Halo backend URL for this host in Settings" : "Halo backend did not respond at its health endpoint";
+$("#sTest").onclick = () => {
+  const out = $("#sTestOut"), base = ($("#sWisp").value.trim() || location.origin).replace(/^http/, "ws").replace(/\/$/, "");
+  const url = base + "/wisp/", t0 = performance.now(); let ws, done = false;
+  const fin = (msg) => { if (done) return; done = true; out.textContent = msg; try { ws.close(); } catch {} };
+  out.textContent = "Testing " + url + "…";
+  try { ws = new WebSocket(url); } catch { return fin("That address isn't valid."); }
+  ws.onopen = () => fin("Connected in " + Math.round(performance.now() - t0) + " ms");
+  ws.onerror = () => fin("Couldn't connect. Check the address and that the server allows WebSockets.");
+  setTimeout(() => fin("No response after 6 seconds."), 6000);
+};
+/* ---------- Wisp ping pill: time a real WebSocket handshake to the tunnel ---------- */
+function wispPingOld() {
+  const t0 = performance.now(); let done = false, ws;
+  try { ws = new WebSocket(Engine.wispUrl()); } catch { return; }
+  const fin = (ok) => { if (done) return; done = true; try { ws.close(); } catch {}
+    const ms = Math.round(performance.now() - t0), el = $("#wms"), d = $("#wdot"); if (!el || !d) return;
+    el.textContent = ok ? ms + "ms" : "offline"; d.className = "dot " + (ok ? "ok" : "err");
+    const badge = $("#engine"); badge.classList.toggle("status-ready", ok); badge.classList.toggle("status-error", !ok); };
+  ws.onopen = () => fin(true); ws.onerror = () => fin(false); setTimeout(() => fin(false), 6000);
 }
 wispPing(); setInterval(() => { if (!document.hidden) wispPing(); }, 60000);
+
+// The proxy is served by this server now (no Wisp), so the status badge times a plain request.
+async function wispPing() { const t = performance.now(); let ok = false; try { ok = (await fetch((localStorage.getItem("halo.engine") || "") + "/healthz", { cache: "no-store" })).ok; } catch {} $("#wms").textContent = ok ? Math.round(performance.now() - t) + " ms" : "offline"; $("#wdot").style.background = ok ? "#dadadb" : "#666669"; }
+wispPing();
+
+/* ---------- storefront: featured banner + shelves above the grid ---------- */
+(() => {
+  const PICKS = ["Slope", "Retro Bowl", "1v1.LOL", "Cookie Clicker", "Geometry Dash", "Subway Surfers", "Drift Hunters", "Run 3", "Moto X3M", "Basketball Stars", "A Dance of Fire and Ice", "Getaway Shootout", "Tunnel Rush", "Smash Karts", "Paper.io 2", "2048"];
+  const key = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const box = document.createElement("div"); box.id = "gStore"; $("#gCats").before(box);
+  const card = (g) => `<button class="sc" data-id="${esc(g.id)}"><i>${esc([...g.name][0] || "?")}</i>${g.image ? `<img loading="lazy" referrerpolicy="no-referrer" src="${esc(g.image)}" alt="" onerror="imgFail(this)">` : ""}<b>${esc(g.name)}</b></button>`;
+  const shelf = (title, list) => (list.length ? `<h3>${title}</h3><div class="shelf">${list.map(card).join("")}</div>` : "");
+  let hero = null;
+  function draw() {
+    box.hidden = cloudOn() || !!$("#gSearch").value.trim() || gcat !== "All";
+    if (box.hidden || !GAMES.length) return;
+    const byName = new Map(); for (const g of GAMES) { const good = (u) => /jsdelivr|githubusercontent/.test(u || ""), k = key(g.name); if (g.image && (!byName.has(k) || (good(g.image) && !good(byName.get(k).image)))) byName.set(k, g); }
+    const popular = PICKS.map((n) => byName.get(key(n))).filter(Boolean);
+    const shown = popular.filter((g) => /jsdelivr|githubusercontent/.test(g.image)); const pool = shown.length ? shown : popular; hero ||= pool[Math.floor(Math.random() * pool.length)];
+    const r = recents(), f = favs();
+    box.innerHTML = (hero ? `<div class="feat"><img class="bgart" src="${esc(hero.image)}" alt="" referrerpolicy="no-referrer" onerror="imgFail(this)"><img class="art" src="${esc(hero.image)}" alt="" referrerpolicy="no-referrer" onerror="imgFail(this)"><div><h4>${esc(hero.name)}</h4><p>${esc((hero.category || "Game").replace(" (links file)", ""))}</p><button data-id="${esc(hero.id)}">▶ Play</button></div></div>` : "")
+      + shelf("Jump back in", GAMES.filter((g) => r[g.id]).sort((a, b) => r[b.id] - r[a.id]).slice(0, 14))
+      + shelf("Your favorites", GAMES.filter((g) => f.has(g.id)).slice(0, 14))
+      + shelf("Popular picks", popular) + "<h3>All games</h3>";
+  }
+  box.onclick = (e) => { const b = e.target.closest("[data-id]"); if (b) play(b.dataset.id); };
+  const base = renderGames;
+  renderGames = async function () { await base(); draw(); };
+})();

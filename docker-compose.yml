@@ -10,11 +10,6 @@ services:
       BEHIND_CLOUDFLARE: "1"
       PORT: "3000"
       HOST: "0.0.0.0"
-      ANTHROPIC_API_KEY:
-      ANTHROPIC_BASE_URL:
-      AI_MODEL_SMART:
-      AI_MODEL_FAST:
-      AI_RATE_PER_MIN:
       TMDB_TOKEN:
       TMDB_API_KEY:
       TMDB_CACHE_SEC:
@@ -38,6 +33,12 @@ services:
       WISP_DNS_TTL:
       WISP_BLOCK_ADS:
       WISP_LOG:
+    # AI and GIF keys live in ai.env (kept separate from .env so the tunnel token never reaches the app).
+    env_file:
+      - path: ai.env
+        required: false
+    volumes:
+      - chatdata:/app/chat-data   # chat history survives rebuilds
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     expose:
@@ -57,3 +58,5 @@ services:
     depends_on:
       app:
         condition: service_healthy
+volumes:
+  chatdata:

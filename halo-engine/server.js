@@ -2435,7 +2435,7 @@ function startVault() {
   vs.on('clientError', (err, socket) => socket.destroy());
   openServers.push(vs);
   vs.once('error', (err) => console.log(`Password manager is off: port ${VAULT_PORT} isn't available (${err.code}). Set VAULT_PORT to use another.`));
-  vs.listen(VAULT_PORT, () => {
+  vs.listen(VAULT_PORT, process.env.HOST, () => {
     vaultReady = true;
     console.log(`Password manager vault on port ${VAULT_PORT}`);
   });
@@ -2511,7 +2511,7 @@ warmSearch();
 keepDohWarm();
 
 startVault();
-server.listen(PORT, () => {
+server.listen(PORT, process.env.HOST, () => {
   server.removeListener('error', startFailed);
   server.on('error', (err) => console.error('[server]', err.code || '', err.message));
   log.info('halo', `Halo Engine running at ${TLS_CERT && TLS_KEY ? 'https' : 'http'}://localhost:${PORT}${TLS_CERT && TLS_KEY ? ' (HTTP/2)' : ''}`);
@@ -2523,7 +2523,7 @@ server.listen(PORT, () => {
     s.on('clientError', clientError);
     s.once('error', () => {}); // port taken: just use fewer
     openServers.push(s);
-    s.listen(port, () => {
+    s.listen(port, process.env.HOST, () => {
       shardPorts.push(port);
       shardPorts.sort((a, b) => a - b);
       if (shardPorts.length === SHARD_COUNT) console.log(`Fast mode: files spread across ports ${PORT + 1}-${PORT + SHARD_COUNT}`);

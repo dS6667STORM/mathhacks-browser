@@ -1,4 +1,5 @@
-import "./lib/tune.js"; // must stay first: sizes the libuv thread pool before anything uses it
+import "./lib/env.js"; // loads ai.env / .env
+import "./lib/tune.js"; // keep ahead of everything else: sizes the libuv thread pool before anything uses it
 import express from "express";
 import compression from "compression";
 import { createServer } from "node:http";
@@ -10,6 +11,13 @@ import dns from "node:dns";
 import net from "node:net";
 
 import { mountExtras, precompressedStatic, cachedJson } from "./lib/extras.js";
+import { uvPath } from "@titaniumnetwork-dev/ultraviolet";
+import { server as wisp } from "@mercuryworkshop/wisp-js/server";
+import { mountHalo } from "./lib/halo-gateway.js";
+import { mountAi, configured as aiProviders } from "./lib/ai.js";
+import { mountGifs } from "./lib/gifs.js";
+import { mountSocial } from "./lib/social.js";
+import { mountChat } from "./lib/chat.js";
 import { loadHaloCatalog, normName } from "./lib/halo-catalog.js";
 
 // ---------------- Speed tuning ----------------
@@ -47,11 +55,10 @@ app.disable("x-powered-by");
 // Dynamic routes must never be cached by Cloudflare or a browser.
 app.use(["/api"], (req, res, next) => { res.setHeader("Cache-Control", "no-store"); next(); });
 app.get("/healthz", (req, res) => res.status(200).type("text").send("ok"));
-app.get("/api/proxy-config", (req, res) => res.set("Cache-Control", "no-store").json({ halo_backend_url: process.env.HALO_BACKEND_URL || "" }));
 app.get("/api/health", (req, res) => res.set("Cache-Control", "no-store").json({
   ok: true, service: "math-hacks-browser", version: "2.1.0",
   cinema: fs.existsSync(path.join(__dirname, "public", "cinema", "index.html")),
-  ai_configured: Boolean(process.env.ANTHROPIC_API_KEY),
+  ai_configured: aiProviders().length > 0,
   uptime_seconds: Math.floor(process.uptime()), memory_mb: Math.round(process.memoryUsage().rss / 1048576),
   time: new Date().toISOString()
 }));
@@ -73,7 +80,7 @@ app.get("/api/diagnostics", (req, res) => {
     },
     features: {
       cinema: fs.existsSync(path.join(__dirname, "public", "cinema", "index.html")),
-      ai_configured: Boolean(process.env.ANTHROPIC_API_KEY),
+      ai_configured: aiProviders().length > 0,
       behind_cloudflare: Boolean(process.env.BEHIND_CLOUDFLARE === "1"),
     },
     paths: {
@@ -87,7 +94,7 @@ app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "SAMEORIGIN");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(self), geolocation=()");
   res.setHeader("X-DNS-Prefetch-Control", "off");
   if (req.secure) res.setHeader("Strict-Transport-Security", "max-age=15552000; includeSubDomains");
   next();
@@ -104,82 +111,8 @@ const cc = (sec) => (res) => res.setHeader("Cache-Control", `public, max-age=${s
 // noDelay: no Nagle buffering on small writes (SSE, API replies); keepAlive: reuse sockets.
 const server = createServer({ noDelay: true, keepAlive: true, keepAliveInitialDelay: 30000 }, app);
 
-const MODELS = {
-  smart: process.env.AI_MODEL_SMART || "claude-sonnet-5-5",
-  fast: process.env.AI_MODEL_FAST || "claude-haiku-5-5",
-};
-const SYSTEM = `You are Math Hacks AI, a brilliant, friendly assistant built into the Math Hacks Browser.
-You are excellent at math, science, writing, coding, studying and everyday questions. Think carefully before answering.
-- For math and logic, work step by step, double-check the arithmetic, and state the final answer clearly.
-- Be direct and conversational. Match the length to the question; use Markdown (lists, code blocks) when it helps.
-- If you are unsure or don't know something, say so instead of guessing. Never invent facts, sources or links.
-- You help people learn: when asked for homework answers, give the answer AND a short explanation they can follow.
-MEMORY: You can remember lasting facts about the user across chats (name, grade, interests, preferences, goals).
-When you learn one, add it at the very END of your reply as <memory>short fact</memory> (one tag per fact, max 2 per reply).
-Never mention the memory tags, and never store sensitive data (passwords, addresses, phone numbers, health details).`;
-
-app.use("/api/chat", express.json({ limit: "400kb" }));
-const buckets = new Map();
-function limited(ip) {
-  const now = Date.now(), b = (buckets.get(ip) || []).filter((t) => now - t < 60000);
-  b.push(now); buckets.set(ip, b);
-  if (buckets.size > 5000) for (const [k, v] of buckets) if (!v.length || now - v[v.length - 1] > 60000) buckets.delete(k);
-  return b.length > (Number(process.env.AI_RATE_PER_MIN) || 20);
-}
-
-app.get("/api/ai/status", (req, res) => res.json({ ready: !!process.env.ANTHROPIC_API_KEY }));
-
-app.post("/api/chat", async (req, res) => {
-  const key = process.env.ANTHROPIC_API_KEY;
-  if (!key) return res.status(503).json({ error: "The AI isn't set up yet. The site owner needs to add ANTHROPIC_API_KEY on the server." });
-  if (limited(req.ip)) return res.status(429).json({ error: "You're sending messages too fast. Wait a few seconds and try again." });
-
-  const { messages, memories, model } = req.body || {};
-  if (!Array.isArray(messages) || !messages.length) return res.status(400).json({ error: "No messages." });
-  const clean = messages.slice(-40)
-    .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim())
-    .map((m) => ({ role: m.role, content: m.content.slice(0, 12000) }));
-  while (clean.length && clean[0].role !== "user") clean.shift();
-  if (!clean.length || clean[clean.length - 1].role !== "user") return res.status(400).json({ error: "Invalid conversation." });
-
-  const mem = (Array.isArray(memories) ? memories : []).slice(0, 50).map((m) => String(m).slice(0, 300).replace(/[<>]/g, ""));
-  const system = SYSTEM + `\n\nToday's date: ${new Date().toDateString()}.` +
-    (mem.length ? `\n\nThings you remember about this user:\n- ${mem.join("\n- ")}` : "");
-
-  const ctrl = new AbortController();
-  res.on("close", () => ctrl.abort());
-  let up;
-  try {
-    up = await fetch((process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com") + "/v1/messages", {
-      method: "POST", signal: AbortSignal.any([ctrl.signal, AbortSignal.timeout(90000)]),
-      headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: MODELS[model] || MODELS.smart, max_tokens: 4096, stream: true, system, messages: clean }),
-    });
-  } catch (e) { return res.status(502).json({ error: "Couldn't reach the AI service." }); }
-  if (!up.ok) {
-    const txt = await up.text().catch(() => ""); console.error("Anthropic error", up.status, txt.slice(0, 300));
-    const msg = up.status === 401 ? "The AI key on the server is invalid." : up.status === 429 || up.status === 529 ? "The AI is busy right now. Try again in a moment." : "The AI service returned an error.";
-    return res.status(502).json({ error: msg });
-  }
-  res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform", Connection: "keep-alive", "X-Accel-Buffering": "no" });
-  const send = (o) => res.write(`data: ${JSON.stringify(o)}\n\n`);
-  try {
-    const dec = new TextDecoder(); let buf = "";
-    for await (const chunk of up.body) {
-      buf += dec.decode(chunk, { stream: true });
-      let i;
-      while ((i = buf.indexOf("\n\n")) >= 0) {
-        const ev = buf.slice(0, i); buf = buf.slice(i + 2);
-        const line = ev.split("\n").find((l) => l.startsWith("data:")); if (!line) continue;
-        let d; try { d = JSON.parse(line.slice(5)); } catch { continue; }
-        if (d.type === "content_block_delta" && d.delta?.type === "text_delta") send({ t: d.delta.text });
-        else if (d.type === "error") send({ error: "The AI stopped unexpectedly." });
-      }
-    }
-    send({ done: true });
-  } catch { if (!ctrl.signal.aborted) send({ error: "Connection to the AI was interrupted." }); }
-  res.end();
-});
+// AI providers (see lib/ai.js)
+mountAi(app, express);
 
 // Live "users online" counter (anonymous, in-memory)
 const seen = new Map();
@@ -230,42 +163,10 @@ function buildGames() {
 const gamesJson = cachedJson(async () => buildGames(), { ttlMs: envNum("GAMES_CACHE_SEC", 60) * 1000 });
 app.get("/api/games", gamesJson);
 
-// ---------------- Live chat rooms (Discord-style: SSE + POST, in-memory) ----------------
-const CHANNELS = ["general", "math-help", "games", "music", "off-topic"];
-const history = Object.fromEntries(CHANNELS.map((c) => [c, []]));
-const rooms = new Set(); let msgId = 0;
-const cleanName = (n) => String(n || "").replace(/[^\w ]/g, "").trim().slice(0, 20) || "Guest";
-const swear = /\b(f+u+c+k+\w*|s+h+i+t+\w*|b+i+t+c+h+\w*|c+u+n+t+\w*|n+i+g+g+\w*|f+a+g+\w*)\b/gi;
-const evt = (res, name, data) => { try { res.write(`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`); } catch {} };
-const pushMembers = () => { const m = [...new Map([...rooms].map((c) => [c.uid || c.name, { name: c.name }])).values()]; for (const c of rooms) evt(c.res, "members", m); };
-const roomHits = new Map();
-const roomLimited = (ip) => { const now = Date.now(), b = (roomHits.get(ip) || []).filter((t) => now - t < 10000); b.push(now); roomHits.set(ip, b); return b.length > 6; };
-setInterval(() => { const now = Date.now(); for (const [k, v] of roomHits) if (!v.length || now - v[v.length - 1] > 10000) roomHits.delete(k); }, 60000).unref();
-
-app.use("/api/room", (req, res, next) => (process.env.CHAT_DISABLED ? res.status(503).json({ error: "Chat is turned off." }) : next()));
-app.get("/api/room/stream", (req, res) => {
-  if (rooms.size >= 400) return res.status(503).json({ error: "Chat is full right now." });
-  const ch = CHANNELS.includes(req.query.ch) ? req.query.ch : "general";
-  const me = { ch, res, name: cleanName(req.query.name), uid: String(req.query.uid || "").slice(0, 32) };
-  res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform", Connection: "keep-alive", "X-Accel-Buffering": "no" });
-  res.write("retry: 3000\n\n"); rooms.add(me);
-  evt(res, "history", history[ch].slice(-60)); pushMembers();
-  const hb = setInterval(() => { try { res.write(": hb\n\n"); } catch {} }, 20000);
-  // IncomingMessage "close" can fire as soon as the GET request is parsed. The
-  // response close event is the correct lifecycle signal for a long-lived SSE stream.
-  res.on("close", () => { clearInterval(hb); rooms.delete(me); pushMembers(); });
-});
-app.post("/api/room/send", express.json({ limit: "4kb" }), (req, res) => {
-  const { ch, name, uid, text } = req.body || {};
-  if (!CHANNELS.includes(ch) || typeof text !== "string") return res.status(400).json({ error: "Bad message." });
-  if (roomLimited(req.ip)) return res.status(429).json({ error: "Slow down a little." });
-  const t = text.replace(/\s+/g, " ").trim().slice(0, 500).replace(swear, (w) => "*".repeat(w.length));
-  if (!t) return res.status(400).json({ error: "Empty message." });
-  const m = { id: ++msgId, name: cleanName(name), uid: String(uid || "").slice(0, 32), text: t, ts: Date.now() };
-  history[ch].push(m); if (history[ch].length > 100) history[ch].shift();
-  for (const c of rooms) if (c.ch === ch) evt(c.res, "msg", m);
-  res.json({ ok: true });
-});
+// ---------------- Live chat + GIFs (see lib/chat.js, lib/gifs.js) ----------------
+mountGifs(app);
+const chat = mountChat(app, express);
+mountSocial(app, express);
 
 // Cinema TMDB relay, game page loader, cloud catalog (see lib/extras.js)
 const allowedGameHosts = new Set();
@@ -322,6 +223,17 @@ app.use((err, req, res, next) => { console.error("[express]", err); if (!res.hea
 // Keep-alive must outlive the upstream proxy's idle timeout (AWS ALB 60s default) so it never reuses a socket we closed (502s)
 server.keepAliveTimeout = 65000; server.headersTimeout = 66000;
 server.on("clientError", (err, socket) => { if (socket.writable) socket.end("HTTP/1.1 400 Bad Request\r\n\r\n"); else socket.destroy(); });
+app.use("/eng/uv/dist", express.static(uvPath));
+app.use("/eng/sj/dist", express.static(path.join(__dirname, "node_modules/@mercuryworkshop/scramjet/dist")));
+app.use("/eng/baremux", express.static(path.join(__dirname, "node_modules/@mercuryworkshop/bare-mux/dist")));
+app.use("/eng/epoxy", express.static(path.join(__dirname, "node_modules/@mercuryworkshop/epoxy-transport/dist")));
+for (const p of ["sj2","sj3","sjc2","sjc3","epoxy3"]) app.use("/eng/pkg/" + p, express.static(path.join(__dirname, "node_modules", p, "dist")));
+// Wisp has no login check, so it stays off when the app is password protected.
+server.on("upgrade", (req, sock, head) => {
+  if (req.url === "/wisp/" && !process.env.ACCESS_PASSWORD) wisp.routeRequest(req, sock, head);
+  else if (req.url === "/wisp/") sock.destroy();
+});
+mountHalo(server, __dirname);
 const PORT = process.env.PORT || 3000;
 const HOST = process.env.HOST || "0.0.0.0";
 server.listen(PORT, HOST, () => console.log(`Mathhacks Browser + MATHHACKS CINEMA running on http://${HOST}:${PORT} (cloudflare=${BEHIND_CLOUDFLARE})`));
@@ -331,4 +243,4 @@ setTimeout(() => gamesJson.warm(), 250); // pre-build + compress the games list 
 for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => { console.log(sig, "received, shutting down"); server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 8000).unref(); });
 
 // Memory log (an out-of-memory kill looks like a random shutdown)
-setInterval(() => console.log(`[mem] rss ${Math.round(process.memoryUsage().rss / 1048576)} MB, chat ${rooms.size} online`), 5 * 60 * 1000).unref();
+setInterval(() => console.log(`[mem] rss ${Math.round(process.memoryUsage().rss / 1048576)} MB, chat ${chat.online()} online`), 5 * 60 * 1000).unref();

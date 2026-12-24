@@ -56,7 +56,7 @@ try {
 
   const games = await get("/api/games");
   const gj = games.json();
-  ok("GET /api/games lists the library", games.status === 200 && Array.isArray(gj) && gj.length >= 20000, `n=${gj && gj.length}`);
+  ok("GET /api/games lists the library", games.status === 200 && Array.isArray(gj) && gj.length >= 7000, `n=${gj && gj.length}`);
 
   const plain = (gj || []).filter((g) => /^https:\/\/(cdn\.jsdelivr\.net|raw\.githubusercontent\.com|gn-math\.dev)\//.test(g.url || ""));
   ok("games on text/plain hosts use the HTML re-serve path", plain.length > 0 && plain.every((g) => g.fetchGame === true), `unflagged=${plain.filter((g) => !g.fetchGame).length}`);

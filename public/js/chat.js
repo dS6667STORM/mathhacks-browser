@@ -1,0 +1,305 @@
+/* Math Hacks live chat: channels, replies, reactions, typing, edit/delete, emoji and GIFs. */
+(() => {
+  const root = $("#v-chat"), box = $("#chMsgs"), input = $("#chIn"), pop = $("#chPop");
+  const EMOJI = "😀 😂 🤣 😊 😍 😎 🤔 😅 😭 😤 😴 🤯 🥳 😇 🙃 😬 👍 👎 👏 🙌 🙏 💪 🤝 👀 🔥 ✨ 🎉 💯 ❤️ 💔 💀 🤡 🐐 🐸 🐱 🐶 🍕 🍔 🌮 🍿 ⚽ 🏀 🎮 🎧 🎵 📚 ✏️ 🧠 ➕ ➖ ✖️ ➗ 📐 📏 ✅ ❌ ❓ ❗".split(" ");
+  let secret = store.get("chatKey", "");
+  if (!secret) { secret = [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, "0")).join(""); store.set("chatKey", secret); }
+  let name = store.get("name", "") || "Guest" + (1000 + Math.floor(Math.random() * 9000));
+  store.set("name", name);
+  let chan = store.get("chan", "general"), es = null, me = "", channels = [], reactions = [], msgs = [], members = [];
+  let replying = null, editing = null, typing = new Map(), lastTyped = 0;
+  const unread = new Set();
+  let sound = store.get("chatSound", true), mod = sessionStorage.getItem("chatMod") || "", query = "", missed = 0, firstNew = 0, audio = null;
+  let favs = store.get("gifFavs", []);
+  const viaServer = (u) => "/api/gif?u=" + encodeURIComponent(u); // GIFs load from this site, not from the GIF service
+  const atBottom = () => box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+  const beep = () => {
+    if (!sound) return;
+    try {
+      audio ||= new AudioContext(); const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+      o.frequency.value = 880; g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.25);
+    } catch {}
+  };
+  const pinged = (m) => m.uid !== me && (new RegExp(`@${name.replace(/ /g, "")}\\b`, "i").test(m.text) || m.replyTo?.name === name);
+
+  const hue = (s) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+  const avatar = (n, bot) => bot ? `<div class="dx-av bot">✦</div>` : `<div class="dx-av" style="background:hsl(${hue(n)} 52% 44%)">${esc(n[0].toUpperCase())}</div>`;
+  const clock = (ts) => new Date(ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const day = (ts) => new Date(ts).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+
+  async function post(path, body) {
+    try {
+      const r = await fetch("/api/room/" + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ch: chan, uid: secret, name, ...body }) });
+      if (r.ok) return true;
+      toast((await r.json().catch(() => ({}))).error || "That didn't work");
+    } catch { toast("Couldn't reach chat. Check your connection."); }
+    return false;
+  }
+
+  function msgHtml(m, prev) {
+    const newDay = !prev || day(prev.ts) !== day(m.ts);
+    const grouped = !newDay && !m.replyTo && prev.uid === m.uid && prev.name === m.name && m.ts - prev.ts < 300000;
+    const mine = m.uid === me, ping = pinged(m), big = /^(\p{Extended_Pictographic}|\uFE0F|\u200D|\s){1,12}$/u.test(m.text);
+    const reacts = Object.entries(m.reactions).map(([e, who]) => `<button class="dx-react ${who.includes(me) ? "on" : ""}" data-react="${e}">${e} <b>${who.length}</b></button>`).join("");
+    const body = editing === m.id
+      ? `<textarea class="dx-edit" rows="2" maxlength="4000">${esc(m.text)}</textarea><small class="dx-hint">Enter to save, Esc to cancel</small>`
+      : `${m.text ? `<div class="dx-text ${big ? "big" : ""}">${md(m.text).replace(/\|\|([^|<]+)\|\|/g, '<span class="dx-spoiler" tabindex="0">$1</span>')}${m.edited ? ' <span class="dx-edited">(edited)</span>' : ""}</div>` : ""}${m.gif ? `<span class="dx-gifwrap"><img class="dx-gif" src="${viaServer(m.gif)}" alt="GIF" loading="lazy"><button class="dx-fav ${favs.includes(m.gif) ? "on" : ""}" data-fav="${esc(m.gif)}" title="Favorite GIF" aria-label="Favorite GIF">★</button></span>` : ""}`;
+    return (newDay ? `<div class="dx-day"><span>${day(m.ts)}</span></div>` : "") +
+      `<div class="dx-msg ${grouped ? "grp" : ""} ${ping ? "ping" : ""}" data-id="${m.id}">
+        ${m.replyTo ? `<button class="dx-reply" data-jump="${m.replyTo.id}"><b>@${esc(m.replyTo.name)}</b> ${esc(m.replyTo.text)}</button>` : ""}
+        ${grouped ? `<span class="dx-time">${clock(m.ts)}</span>` : avatar(m.name, m.bot)}
+        <div class="dx-body">${grouped ? "" : `<div class="dx-head"><b style="color:${m.bot ? "var(--ui-accent-text)" : `hsl(${hue(m.name)} 75% 74%)`}">${esc(m.name)}</b>${m.bot ? '<em>BOT</em>' : ""}<span>${clock(m.ts)}</span>${m.pinned ? "<span>📌 pinned</span>" : ""}</div>`}
+          ${body}${reacts ? `<div class="dx-reacts">${reacts}</div>` : ""}</div>
+        <div class="dx-actions"><button data-act="react" title="Add reaction" aria-label="Add reaction">☺</button><button data-act="reply" title="Reply" aria-label="Reply">↩</button>${mod ? `<button data-act="pin" title="${m.pinned ? "Unpin" : "Pin"}" aria-label="Pin">📌</button>` : ""}${mine ? `<button data-act="edit" title="Edit" aria-label="Edit">✎</button>` : ""}${mine || mod ? `<button data-act="delete" title="Delete" aria-label="Delete">🗑</button>` : ""}</div>
+      </div>`;
+  }
+  function render(toBottom) {
+    const near = atBottom(), at = box.scrollTop;
+    const info = channels.find((c) => c.id === chan);
+    const q = query.toLowerCase();
+    if (q) {
+      const found = msgs.filter((m) => m.text.toLowerCase().includes(q) || m.name.toLowerCase().includes(q));
+      box.innerHTML = `<div class="dx-start"><p>${found.length} result${found.length === 1 ? "" : "s"} for “${esc(query)}” in #${esc(chan)}</p></div>` + found.map((m) => msgHtml(m)).join("");
+    } else {
+      box.innerHTML = `<div class="dx-start"><div>#</div><h2>Welcome to #${esc(chan)}</h2><p>${esc(info?.topic || "")}</p></div>` +
+        msgs.map((m, i) => (m.id === firstNew ? '<div class="dx-new"><span>New</span></div>' : "") + msgHtml(m, msgs[i - 1])).join("");
+    }
+    box.scrollTop = toBottom || (near && !q) ? box.scrollHeight : at;
+    // GIFs change height when they load; stay pinned to the bottom if we were there.
+    if (toBottom || (near && !q)) box.querySelectorAll(".dx-gif").forEach((i) => i.addEventListener("load", () => (box.scrollTop = box.scrollHeight), { once: true }));
+    renderJump();
+  }
+  function renderJump() {
+    const b = $("#chJump");
+    if (atBottom()) { missed = 0; b.hidden = true; return; }
+    b.hidden = false; b.textContent = missed ? `↓ ${missed} new message${missed > 1 ? "s" : ""}` : "↓ Jump to latest";
+  }
+  function renderSide() {
+    $("#chList").innerHTML = channels.map((c) => `<a class="dx-ch ${c.id === chan ? "on" : ""} ${unread.has(c.id) ? "unread" : ""}" data-ch="${c.id}" tabindex="0"><i>#</i><span>${c.id}</span></a>`).join("");
+    $("#chTitle").textContent = chan; $("#chTopic").textContent = channels.find((c) => c.id === chan)?.topic || "";
+    input.placeholder = `Message #${chan}`;
+    $("#chMe").innerHTML = avatar(name) + `<span><b>${esc(name)}</b><small>Profile and account</small></span>`;
+  }
+  function renderMembers() {
+    $("#chN").textContent = members.filter((m) => !m.bot).length;
+    $("#chMem").innerHTML = members.map((m) => `<button class="dx-member" data-mention="${m.bot ? "ai" : esc(m.name.replace(/ /g, ""))}">${avatar(m.name, m.bot)}<span>${esc(m.name)}</span>${m.bot ? "<em>BOT</em>" : ""}</button>`).join("");
+  }
+  function renderTyping() {
+    const who = [...typing.values()].map((t) => t.name);
+    $("#chTyping").textContent = !who.length ? "" : who.length > 2 ? "Several people are typing…" : `${who.join(" and ")} ${who.length > 1 ? "are" : "is"} typing…`;
+  }
+  const stopTyping = (id) => { clearTimeout(typing.get(id)?.timer); typing.delete(id); renderTyping(); };
+  function renderReply() {
+    $("#chReply").hidden = !replying;
+    if (replying) $("#chReplyName").textContent = replying.name;
+  }
+
+  function connect() {
+    es?.close(); msgs = []; editing = replying = null; typing.clear(); unread.delete(chan);
+    box.innerHTML = `<div class="dx-start"><p>Connecting…</p></div>`; query = ""; $("#chSearch").value = ""; missed = firstNew = 0; hideSuggest(); renderSide(); renderReply(); renderTyping(); closePop();
+    es = new EventSource(`/api/room/stream?ch=${encodeURIComponent(chan)}&uid=${secret}&name=${encodeURIComponent(name)}`);
+    const on = (ev, fn) => es.addEventListener(ev, (e) => fn(JSON.parse(e.data)));
+    on("hello", (d) => { me = d.id; channels = d.channels; reactions = d.reactions; renderSide(); });
+    on("history", (d) => {
+      msgs = d;
+      const seen = store.get("seen." + chan, 0);
+      firstNew = seen ? d.find((m) => m.id > seen && m.uid !== me)?.id || 0 : 0;
+      if (d.length) store.set("seen." + chan, d[d.length - 1].id);
+      render(true);
+    });
+    on("members", (d) => { members = d; renderMembers(); });
+    on("msg", (m) => {
+      msgs.push(m); if (msgs.length > 200) msgs.shift(); stopTyping(m.uid); store.set("seen." + chan, m.id);
+      if (m.uid !== me && !atBottom()) missed++;
+      if (pinged(m)) beep();
+      render(m.uid === me);
+    });
+    on("update", (m) => { const i = msgs.findIndex((x) => x.id === m.id); if (i >= 0 && editing !== m.id) { msgs[i] = m; render(); } });
+    on("delete", (d) => { msgs = msgs.filter((m) => m.id !== d.id); render(); });
+    on("activity", (d) => { unread.add(d.ch); renderSide(); });
+    on("typing", (d) => {
+      if (d.id === me) return;
+      stopTyping(d.id);
+      if (d.ms) { typing.set(d.id, { name: d.name, timer: setTimeout(() => stopTyping(d.id), d.ms) }); renderTyping(); }
+    });
+  }
+
+  /* ---------- popovers: emoji, reactions, GIFs ---------- */
+  function closePop() { pop.hidden = true; pop.dataset.kind = ""; pop.innerHTML = ""; }
+  function emojiPop(list, onPick, kind) {
+    if (pop.dataset.kind === kind) return closePop();
+    pop.hidden = false; pop.dataset.kind = kind;
+    pop.innerHTML = `<div class="dx-emoji">${list.map((e) => `<button type="button">${e}</button>`).join("")}</div>`;
+    pop.onclick = (e) => { const b = e.target.closest(".dx-emoji button"); if (b) onPick(b.textContent); };
+  }
+  async function sendGif(url) {
+    closePop();
+    if (await post("send", { gif: url, text: "", replyTo: replying?.id })) { replying = null; renderReply(); }
+  }
+  const gifButton = (url, preview, alt) => `<button type="button" data-gif="${esc(url)}"><img src="${viaServer(preview)}" alt="${esc(alt)}" loading="lazy"></button>`;
+  function gifPop(start = "") {
+    if (pop.dataset.kind === "gif") return closePop();
+    pop.hidden = false; pop.dataset.kind = "gif";
+    pop.innerHTML = `<input class="dx-gifq" type="search" placeholder="Search GIFs" aria-label="Search GIFs"><div class="dx-chips">${["Trending", "★ Favorites", "lol", "hype", "bruh", "gg", "study"].map((c) => `<button type="button" data-chip="${c}">${c}</button>`).join("")}</div><div class="dx-gifs"><p>Loading…</p></div><small class="dx-gifby"></small>`;
+    const q = pop.querySelector("input"), grid = pop.querySelector(".dx-gifs");
+    let timer, seq = 0;
+    const load = async () => {
+      const n = ++seq;
+      try {
+        const d = await (await fetch("/api/gifs?q=" + encodeURIComponent(q.value.trim()))).json();
+        if (n !== seq) return;
+        if (d.error) return (grid.innerHTML = `<p>${esc(d.error)}</p>`);
+        if (!d.ready) return (grid.innerHTML = `<p>GIF search needs a free GIPHY or Klipy key in ai.env.</p>`);
+        pop.querySelector(".dx-gifby").textContent = "Powered by " + d.provider;
+        grid.innerHTML = d.gifs.map((g) => gifButton(g.url, g.preview, g.alt)).join("") || "<p>No GIFs found</p>";
+      } catch { grid.innerHTML = "<p>Couldn't load GIFs</p>"; }
+    };
+    q.oninput = () => { clearTimeout(timer); timer = setTimeout(load, 350); };
+    pop.onclick = (e) => {
+      const chip = e.target.closest("[data-chip]")?.dataset.chip;
+      if (chip === "★ Favorites") { seq++; grid.innerHTML = favs.map((u) => gifButton(u, u, "Favorite GIF")).join("") || "<p>Tap ★ on any GIF in chat to keep it here.</p>"; return; }
+      if (chip) { q.value = chip === "Trending" ? "" : chip; return load(); }
+      const b = e.target.closest("[data-gif]"); if (b) sendGif(b.dataset.gif);
+    };
+    q.value = start; load(); q.focus();
+  }
+
+  /* ---------- @mention and /command suggestions ---------- */
+  const COMMANDS = [
+    ["/ai", "Ask MathHacks AI"], ["/gif", "Search for a GIF"], ["/me", "Describe what you're doing"],
+    ["/roll", "Roll a die, e.g. /roll 20"], ["/flip", "Flip a coin"], ["/shrug", "¯\\_(ツ)_/¯"], ["/tableflip", "(╯°□°)╯︵ ┻━┻"], ["/mod", "Moderator sign in"],
+  ];
+  const suggest = $("#chSuggest"); let options = [], chosen = 0;
+  function hideSuggest() { options = []; suggest.hidden = true; }
+  function updateSuggest() {
+    const before = input.value.slice(0, input.selectionStart);
+    const cmd = before.match(/^\/(\w*)$/), at = before.match(/(^|\s)@(\w*)$/);
+    if (cmd) options = COMMANDS.filter(([c]) => c.startsWith("/" + cmd[1].toLowerCase())).map(([c, d]) => ({ label: c, detail: d, from: 0, text: c + " " }));
+    else if (at) {
+      const names = ["ai", ...new Set(members.filter((m) => !m.bot).map((m) => m.name.replace(/ /g, "")))];
+      options = names.filter((n) => n.toLowerCase().startsWith(at[2].toLowerCase())).slice(0, 8).map((n) => ({ label: "@" + n, detail: n === "ai" ? "MathHacks AI" : "", from: before.length - at[2].length - 1, text: `@${n} ` }));
+    } else options = [];
+    chosen = 0; drawSuggest();
+  }
+  function drawSuggest() {
+    suggest.hidden = !options.length;
+    suggest.innerHTML = options.map((o, i) => `<button type="button" role="option" aria-selected="${i === chosen}" data-i="${i}"><b>${esc(o.label)}</b><span>${esc(o.detail)}</span></button>`).join("");
+  }
+  function accept(i) {
+    const o = options[i];
+    input.value = input.value.slice(0, o.from) + o.text + input.value.slice(input.selectionStart);
+    input.selectionStart = input.selectionEnd = o.from + o.text.length;
+    hideSuggest(); input.focus(); grow();
+  }
+  suggest.onclick = (e) => { const b = e.target.closest("[data-i]"); if (b) { e.stopPropagation(); accept(+b.dataset.i); } };
+
+  // Returns the text to send, or null when the command was handled here.
+  async function command(raw) {
+    const [, cmd, rest = ""] = raw.match(/^\/(\w+)(?:\s+([\s\S]*))?$/) || [];
+    const roll = (n) => 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % n);
+    switch (cmd) {
+      case "ai": return rest ? "@ai " + rest : null;
+      case "gif": closePop(); gifPop(rest); return null;
+      case "me": return rest ? `*${rest.replace(/\*/g, "")}*` : null;
+      case "shrug": return `${rest} ¯\\_(ツ)_/¯`.trim();
+      case "tableflip": return `${rest} (╯°□°)╯︵ ┻━┻`.trim();
+      case "roll": { const n = Math.min(Math.max(parseInt(rest, 10) || 6, 2), 1000); return `🎲 rolled **${roll(n)}** (1-${n})`; }
+      case "flip": return `🪙 flipped **${roll(2) === 1 ? "heads" : "tails"}**`;
+      case "mod":
+        if (await post("mod", { mod: rest })) { mod = rest; sessionStorage.setItem("chatMod", rest); toast("Moderator tools on"); render(); }
+        return null;
+      default: return raw;
+    }
+  }
+
+  /* ---------- composer ---------- */
+  const grow = () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 160) + "px"; };
+  async function submit() {
+    const raw = input.value.trim(); if (!raw) return;
+    hideSuggest();
+    let out = raw;
+    if (raw.startsWith("/")) { input.value = ""; grow(); out = await command(raw); if (out === null) return; }
+    const link = /^https:\/\/[\w.-]*(klipy|giphy)\.com\/\S+\.(gif|webp)(\?\S*)?$/i.test(out);
+    const reply = replying;
+    input.value = ""; grow(); replying = null; renderReply(); closePop(); lastTyped = 0;
+    const ok = await post("send", link ? { gif: out, text: "", replyTo: reply?.id } : { text: out, replyTo: reply?.id });
+    if (!ok && !input.value) { input.value = raw; replying = reply; renderReply(); grow(); }
+  }
+  input.addEventListener("input", () => { grow(); updateSuggest(); if (input.value && !input.value.startsWith("/") && Date.now() - lastTyped > 3000) { lastTyped = Date.now(); post("typing", {}); } });
+  input.addEventListener("keydown", (e) => {
+    if (options.length) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); chosen = (chosen + (e.key === "ArrowDown" ? 1 : -1) + options.length) % options.length; return drawSuggest(); }
+      // Enter on an already complete command sends it.
+      if (e.key === "Tab" || (e.key === "Enter" && !e.shiftKey && input.value.trim() !== options[chosen].text.trim())) { e.preventDefault(); return accept(chosen); }
+      if (e.key === "Escape") { e.stopPropagation(); return hideSuggest(); }
+    }
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit(); }
+    if (e.key === "ArrowUp" && !input.value) { const m = [...msgs].reverse().find((x) => x.uid === me); if (m) { e.preventDefault(); startEdit(m.id); } }
+  });
+  $("#chForm").onsubmit = (e) => { e.preventDefault(); submit(); };
+  $("#chEmoji").onclick = () => emojiPop(EMOJI, (e) => { input.value += e; input.focus(); }, "emoji");
+  $("#chGif").onclick = () => gifPop();
+  $("#chJump").onclick = () => { box.scrollTop = box.scrollHeight; renderJump(); };
+  box.addEventListener("scroll", renderJump, { passive: true });
+  $("#chSearch").oninput = (e) => { query = e.target.value.trim(); render(!query); };
+  $("#chPins").onclick = (e) => {
+    e.stopPropagation();
+    if (pop.dataset.kind === "pins") return closePop();
+    const list = msgs.filter((m) => m.pinned);
+    pop.hidden = false; pop.dataset.kind = "pins"; pop.onclick = null;
+    pop.innerHTML = `<div class="dx-pins"><b>Pinned in #${esc(chan)}</b>${list.map((m) => `<p><b>${esc(m.name)}</b> ${esc(m.text || "GIF")}</p>`).join("") || "<p>Nothing pinned yet.</p>"}</div>`;
+  };
+  const drawSound = () => { $("#chSound").textContent = sound ? "🔔" : "🔕"; $("#chSound").title = sound ? "Mention sound on" : "Mention sound off"; };
+  $("#chSound").onclick = () => { sound = !sound; store.set("chatSound", sound); drawSound(); beep(); };
+  drawSound();
+  $("#chReplyX").onclick = () => { replying = null; renderReply(); };
+
+  function startEdit(id) {
+    editing = id; render();
+    const t = box.querySelector(".dx-edit"); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
+  }
+  box.addEventListener("keydown", async (e) => {
+    if (!e.target.classList.contains("dx-edit")) return;
+    if (e.key === "Escape") { e.stopPropagation(); editing = null; render(); }
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      const id = editing, text = e.target.value;
+      if (await post("edit", { id, text })) { const m = msgs.find((x) => x.id === id); if (m) { m.text = text.trim(); m.edited = true; } editing = null; render(); }
+    }
+  });
+  box.addEventListener("click", (e) => {
+    const a = e.target.closest("a[data-u]"); if (a) { e.preventDefault(); return openUrl(a.dataset.u); }
+    const jump = e.target.closest("[data-jump]");
+    if (jump) { const t = box.querySelector(`[data-id="${jump.dataset.jump}"]`); if (t) { t.scrollIntoView({ block: "center" }); t.classList.add("flash"); setTimeout(() => t.classList.remove("flash"), 1200); } return; }
+    const fav = e.target.closest("[data-fav]");
+    if (fav) { const u = fav.dataset.fav; favs = favs.includes(u) ? favs.filter((x) => x !== u) : [u, ...favs].slice(0, 40); store.set("gifFavs", favs); fav.classList.toggle("on", favs.includes(u)); return; }
+    const sp = e.target.closest(".dx-spoiler"); if (sp) return sp.classList.add("shown");
+    const row = e.target.closest(".dx-msg"); if (!row) return;
+    const id = +row.dataset.id, m = msgs.find((x) => x.id === id);
+    const r = e.target.closest("[data-react]"); if (r) return post("react", { id, emoji: r.dataset.react });
+    const act = e.target.closest("[data-act]")?.dataset.act;
+    if (act === "reply") { replying = m; renderReply(); input.focus(); }
+    else if (act === "edit") startEdit(id);
+    else if (act === "delete") { if (confirm("Delete this message?")) post("delete", { id, mod }); }
+    else if (act === "pin") post("pin", { id, mod });
+    else if (act === "react") { closePop(); emojiPop(reactions, (emoji) => { post("react", { id, emoji }); closePop(); }, "react-" + id); }
+    else if (matchMedia("(pointer:coarse)").matches) { box.querySelectorAll(".dx-msg.tap").forEach((x) => x !== row && x.classList.remove("tap")); row.classList.toggle("tap"); }
+  });
+
+  /* ---------- sidebar ---------- */
+  const pickChannel = (e) => { const x = e.target.closest("[data-ch]"); if (x) { chan = x.dataset.ch; store.set("chan", chan); root.classList.remove("drawer"); connect(); } };
+  $("#chList").onclick = pickChannel;
+  $("#chList").onkeydown = (e) => { if (e.key === "Enter") pickChannel(e); };
+  $("#chMem").onclick = (e) => { const m = e.target.closest("[data-mention]"); if (m) { input.value += `${input.value && !input.value.endsWith(" ") ? " " : ""}@${m.dataset.mention} `; root.classList.remove("people"); input.focus(); } };
+  $("#chMe").onclick = () => {
+    const n = (prompt("Display name (2–20 letters or numbers)", name) || "").replace(/[^\w ]/g, "").trim().slice(0, 20);
+    if (n.length >= 2) { name = n; store.set("name", n); connect(); }
+  };
+  $("#chMenu").onclick = () => root.classList.toggle("drawer");
+  $("#chPeople").onclick = () => root.classList.toggle(matchMedia("(max-width:1100px)").matches ? "people" : "nopeople");
+  document.addEventListener("click", (e) => { if (!pop.hidden && e.target.isConnected && !e.target.closest("#chPop,#chEmoji,#chGif,#chPins,#chSuggest,[data-act=react]")) closePop(); });
+  root.addEventListener("keydown", (e) => { if (e.key === "Escape") { closePop(); if (replying) { replying = null; renderReply(); } root.classList.remove("drawer", "people"); } });
+
+  window.Chat = { open: connect, close() { es?.close(); es = null; } };
+})();

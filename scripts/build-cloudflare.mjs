@@ -100,7 +100,7 @@ fs.writeFileSync(path.join(out, "_headers"), `/*
   X-Content-Type-Options: nosniff
   X-Frame-Options: SAMEORIGIN
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Permissions-Policy: camera=(), microphone=(self), geolocation=()
   Strict-Transport-Security: max-age=15552000; includeSubDomains
 /
   Cache-Control: no-cache

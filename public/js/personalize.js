@@ -22,10 +22,10 @@
 
   /* ---------- wallpaper layer ---------- */
   const PRESETS = [
-    { id: "p:/img/nature-1.svg", name: "Meadow", src: "/img/nature-1.svg" },
-    { id: "p:/img/nature-2.svg", name: "Forest", src: "/img/nature-2.svg" },
-    { id: "p:/img/nature-3.svg", name: "Lake", src: "/img/nature-3.svg" },
-    { id: "p:/img/nature-4.svg", name: "Dusk", src: "/img/nature-4.svg" }
+    { id: "p:/img/obsidian-1.svg", name: "Obsidian ridge", src: "/img/obsidian-1.svg" },
+    { id: "p:/img/obsidian-2.svg", name: "Obsidian fold", src: "/img/obsidian-2.svg" },
+    { id: "p:/img/obsidian-3.svg", name: "Obsidian tide", src: "/img/obsidian-3.svg" },
+    { id: "p:/img/obsidian-4.svg", name: "Obsidian drift", src: "/img/obsidian-4.svg" }
   ];
   const layer = document.createElement("div"); layer.id = "userWall"; document.body.prepend(layer);
   let curUrl = "";
@@ -115,7 +115,7 @@
     const box = $("#pzWalls"); if (!box) return;
     const mine = await dbAll();
     const cell = (id, name, style, del) => `<div class="pz-item${st.wall === id ? " on" : ""}" data-id="${id}" title="${name}" tabindex="0" style="${style}"><span>${name}</span>${del ? `<b class="pz-x" data-del="${id}" title="Remove">×</b>` : ""}</div>`;
-    box.innerHTML = cell("", "Live nature", "background:linear-gradient(135deg,#12301f,#2f7a4d)", false)
+    box.innerHTML = cell("", "Theme default", "background:linear-gradient(135deg,#2b2c31,#000)", false)
       + PRESETS.map((p) => cell(p.id, p.name, `background-image:url('${p.src}')`, false)).join("")
       + mine.map((m) => { const u = URL.createObjectURL(m.blob); setTimeout(() => URL.revokeObjectURL(u), 8000); return cell(m.id, m.name || "Mine", `background-image:url('${u}')`, true); }).join("");
   }

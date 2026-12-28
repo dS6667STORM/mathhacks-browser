@@ -1,0 +1,8 @@
+node_modules
+.git
+*.log
+test
+bench
+
+DEPLOY.md
+.github

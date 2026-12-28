@@ -1,0 +1,13 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#0b1114;color:#eee;font-family:system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}canvas{background:#05090c;border-radius:12px;max-width:96vw;max-height:80vh;box-shadow:0 0 0 1px #223}.hud{font-size:15px;opacity:.85}button{background:#f4f2ea;color:#111;border:0;border-radius:9px;padding:8px 16px;font-weight:700;cursor:pointer}</style></head><body><div class="hud">Score <b id="s">0</b> · Best <b id="b">0</b></div><canvas id="c" width="360" height="520"></canvas><script>
+const c=document.getElementById('c'),x=c.getContext('2d');let y,v,ps,sc,state,fr;const B=()=>+localStorage.getItem('fl.b')||0;document.getElementById('b').textContent=B();
+function reset(){y=240;v=0;ps=[];sc=0;state=0;fr=0;document.getElementById('s').textContent=0}
+function flap(){if(state==2){reset();return}state=1;v=-7.2}
+addEventListener('keydown',e=>{if(e.key==' '||e.key=='ArrowUp'){flap();e.preventDefault()}});c.addEventListener('pointerdown',flap);
+function tick(){if(state==1){fr++;v+=.45;y+=v;if(fr%90==1)ps.push({x:370,g:120+Math.random()*220,s:0});ps.forEach(p=>p.x-=2.6);ps=ps.filter(p=>p.x>-60);
+ps.forEach(p=>{if(!p.s&&p.x<80){p.s=1;sc++;document.getElementById('s').textContent=sc}if(p.x<112&&p.x+52>88&&(y<p.g-70||y>p.g+70-0))state=2});if(y>500||y<0)state=2;
+if(state==2&&sc>B()){localStorage.setItem('fl.b',sc);document.getElementById('b').textContent=sc}}
+x.fillStyle='#4aa8e0';x.fillRect(0,0,360,520);x.fillStyle='#3cb371';ps.forEach(p=>{x.fillRect(p.x,0,52,p.g-70);x.fillRect(p.x,p.g+70,52,520)});
+x.fillStyle='#ffd54a';x.beginPath();x.arc(100,y,14,0,7);x.fill();x.fillStyle='#000';x.beginPath();x.arc(106,y-4,3,0,7);x.fill();
+x.fillStyle='#fff';x.font='bold 22px system-ui';x.textAlign='center';if(state==0)x.fillText('Tap / Space to flap',180,150);if(state==2)x.fillText('Game over — tap to retry',180,150);requestAnimationFrame(tick)}
+reset();tick();
+</script></body></html>

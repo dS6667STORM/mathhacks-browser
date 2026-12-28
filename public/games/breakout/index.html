@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#0b1114;color:#eee;font-family:system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}canvas{background:#05090c;border-radius:12px;max-width:96vw;max-height:80vh;box-shadow:0 0 0 1px #223}.hud{font-size:15px;opacity:.85}button{background:#f4f2ea;color:#111;border:0;border-radius:9px;padding:8px 16px;font-weight:700;cursor:pointer}</style></head><body><div class="hud">Score <b id="s">0</b> · Lives <b id="l">3</b></div><canvas id="c" width="560" height="420"></canvas><script>
+const c=document.getElementById('c'),x=c.getContext('2d');let p,b,br,sc,lv,run,keys={};
+function reset(){p={x:230,w:100};br=[];for(let r=0;r<6;r++)for(let i=0;i<10;i++)br.push({x:i*56+4,y:r*22+40,a:1,c:'hsl('+(r*50)+',70%,55%)'});sc=0;lv=3;serve()}
+function serve(){b={x:280,y:340,vx:3.2*(Math.random()<.5?-1:1),vy:-4};run=false;ui()}
+function ui(){document.getElementById('s').textContent=sc;document.getElementById('l').textContent=lv}
+function mv(e){const r=c.getBoundingClientRect();p.x=Math.max(0,Math.min(460,(e.clientX-r.left)*560/r.width-p.w/2))}
+c.addEventListener('mousemove',mv);c.addEventListener('touchmove',e=>{mv(e.touches[0]);e.preventDefault()});c.addEventListener('click',()=>run=true);addEventListener('keydown',e=>{keys[e.key]=1;if(e.key==' ')run=true});addEventListener('keyup',e=>keys[e.key]=0);
+function tick(){if(keys.ArrowLeft)p.x=Math.max(0,p.x-7);if(keys.ArrowRight)p.x=Math.min(460,p.x+7);
+if(run){b.x+=b.vx;b.y+=b.vy;if(b.x<6||b.x>554)b.vx*=-1;if(b.y<6)b.vy*=-1;
+if(b.y>396&&b.y<410&&b.x>p.x&&b.x<p.x+p.w&&b.vy>0){b.vy=-Math.abs(b.vy);b.vx=((b.x-p.x)/p.w-.5)*9}
+br.forEach(k=>{if(k.a&&b.x>k.x&&b.x<k.x+52&&b.y>k.y&&b.y<k.y+18){k.a=0;b.vy*=-1;sc+=10;ui()}});
+if(b.y>430){lv--;ui();lv<=0?reset():serve()}if(!br.some(k=>k.a)){reset()}}else b.x=p.x+p.w/2,b.y=392;
+x.fillStyle='#05090c';x.fillRect(0,0,560,420);br.forEach(k=>{if(k.a){x.fillStyle=k.c;x.fillRect(k.x,k.y,52,18)}});x.fillStyle='#f4f2ea';x.fillRect(p.x,402,p.w,10);x.beginPath();x.arc(b.x,b.y,6,0,7);x.fill();
+if(!run){x.fillStyle='#9ab';x.font='16px system-ui';x.textAlign='center';x.fillText('Click or press Space to launch',280,250)}requestAnimationFrame(tick)}
+reset();tick();
+</script></body></html>

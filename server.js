@@ -1,0 +1,247 @@
+import "./lib/env.js"; // loads ai.env / .env
+import "./lib/tune.js"; // keep ahead of everything else: sizes the libuv thread pool before anything uses it
+import express from "express";
+import compression from "compression";
+import { createServer } from "node:http";
+import { createRequire } from "node:module";
+import path from "node:path";
+import fs from "node:fs";
+import { fileURLToPath } from "node:url";
+import dns from "node:dns";
+import net from "node:net";
+
+import { mountExtras, precompressedStatic, cachedJson } from "./lib/extras.js";
+import { uvPath } from "@titaniumnetwork-dev/ultraviolet";
+import { server as wisp } from "@mercuryworkshop/wisp-js/server";
+import { mountHalo } from "./lib/halo-gateway.js";
+import { mountAi, configured as aiProviders } from "./lib/ai.js";
+import { mountGifs } from "./lib/gifs.js";
+import { mountSocial } from "./lib/social.js";
+import { mountChat } from "./lib/chat.js";
+import { loadHaloCatalog, normName } from "./lib/halo-catalog.js";
+
+// ---------------- Speed tuning ----------------
+// Many hosts (including default EC2 VPCs) have no working IPv6 route: trying AAAA first adds seconds to every new site.
+dns.setDefaultResultOrder("ipv4first");
+const envNum = (k, d) => (Number.isFinite(Number(process.env[k])) && process.env[k] !== undefined && process.env[k] !== "" ? Number(process.env[k]) : d);
+const envList = (k, d) => (process.env[k] === undefined ? d : process.env[k].split(",").map((x) => x.trim()).filter(Boolean));
+// Never let one bad socket or request take the whole server down
+
+const require = createRequire(import.meta.url);
+const proxyaddr = require("proxy-addr");
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+const app = express();
+// ---------------- Client IP behind Cloudflare / AWS ----------------
+// Traffic path: browser -> Cloudflare -> (cloudflared tunnel | ALB | nginx) -> this server.
+// Without this, every visitor looks like the same Cloudflare/tunnel address, which makes the
+// per-IP Wisp/chat/AI limits and the "online" counter treat the whole site as ONE user.
+// BEHIND_CLOUDFLARE=1 trusts the CF-Connecting-IP header. Only enable it when the origin can be
+// reached ONLY through Cloudflare (Tunnel, or a security group limited to Cloudflare's IP ranges),
+// otherwise anyone can spoof the header.
+const BEHIND_CLOUDFLARE = /^(1|true|yes)$/i.test(process.env.BEHIND_CLOUDFLARE || "");
+app.set("trust proxy", envNum("TRUST_PROXY_HOPS", 1));
+const ipOk = (v) => typeof v === "string" && net.isIP(v.trim()) ? v.trim() : null;
+function clientIp(req) {
+  if (BEHIND_CLOUDFLARE) {
+    const cf = ipOk(req.headers["cf-connecting-ip"]);
+    if (cf) return cf;
+  }
+  try { const p = proxyaddr(req, app.get("trust proxy fn")); if (p) return String(p).slice(0, 64); } catch {}
+  return String(req.socket.remoteAddress || "unknown").slice(0, 64);
+}
+app.use((req, res, next) => { Object.defineProperty(req, "ip", { value: clientIp(req), configurable: true }); next(); });
+app.disable("x-powered-by");
+// Dynamic routes must never be cached by Cloudflare or a browser.
+app.use(["/api"], (req, res, next) => { res.setHeader("Cache-Control", "no-store"); next(); });
+app.get("/healthz", (req, res) => res.status(200).type("text").send("ok"));
+app.get("/api/health", (req, res) => res.set("Cache-Control", "no-store").json({
+  ok: true, service: "math-hacks-browser", version: "2.1.0",
+  cinema: fs.existsSync(path.join(__dirname, "public", "cinema", "index.html")),
+  ai_configured: aiProviders().length > 0,
+  uptime_seconds: Math.floor(process.uptime()), memory_mb: Math.round(process.memoryUsage().rss / 1048576),
+  time: new Date().toISOString()
+}));
+app.get("/api/diagnostics", (req, res) => {
+  const mem = process.memoryUsage();
+  res.set("Cache-Control", "no-store").json({
+    ok: true,
+    version: "2.1.0",
+    service: "math-hacks-browser",
+    time: new Date().toISOString(),
+    uptime_seconds: Math.floor(process.uptime()),
+    node: process.version,
+    platform: process.platform,
+    memory: {
+      rss_mb: Math.round(mem.rss / 1048576),
+      heap_used_mb: Math.round(mem.heapUsed / 1048576),
+      heap_total_mb: Math.round(mem.heapTotal / 1048576),
+      external_mb: Math.round(mem.external / 1048576),
+    },
+    features: {
+      cinema: fs.existsSync(path.join(__dirname, "public", "cinema", "index.html")),
+      ai_configured: aiProviders().length > 0,
+      behind_cloudflare: Boolean(process.env.BEHIND_CLOUDFLARE === "1"),
+    },
+    paths: {
+      halo_engine: true,
+      public: true,
+    },
+    note: "Client-side proxy, SW, WebRTC and game status are reported by the browser Diagnostics view. No secrets, cookies or private session data are included."
+  });
+});
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "SAMEORIGIN");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(self), geolocation=()");
+  res.setHeader("X-DNS-Prefetch-Control", "off");
+  if (req.secure) res.setHeader("Strict-Transport-Security", "max-age=15552000; includeSubDomains");
+  next();
+});
+// Don't compress live streams (AI chat / live room): compression buffers them and delays every token.
+app.use(compression({
+  level: 4, threshold: 1024,
+  filter: (req, res) => (String(res.getHeader("Content-Type") || "").includes("text/event-stream") ? false : compression.filter(req, res)),
+}));
+// express sets its own Cache-Control only if none exists yet, so we write the full value (fresh for N s, then serve stale while revalidating)
+const cc = (sec) => (res) => res.setHeader("Cache-Control", `public, max-age=${sec}, stale-while-revalidate=86400`);
+
+// HTTP server is created here (not at the bottom) so feature modules can attach WebSocket relays.
+// noDelay: no Nagle buffering on small writes (SSE, API replies); keepAlive: reuse sockets.
+const server = createServer({ noDelay: true, keepAlive: true, keepAliveInitialDelay: 30000 }, app);
+
+// AI providers (see lib/ai.js)
+mountAi(app, express);
+
+// Live "users online" counter (anonymous, in-memory)
+const seen = new Map();
+app.get("/api/online", (req, res) => {
+  // One per browser, so a school sharing one IP isn't counted as 1. Capped per IP against inflation.
+  const ip = String(req.ip || req.socket.remoteAddress || "unknown").slice(0, 64);
+  const id = ip + "|" + String(req.query.id || "").slice(0, 24);
+  const now = Date.now();
+  for (const [k, t] of seen) if (now - t > 45000) seen.delete(k);
+  if (seen.has(id) || [...seen.keys()].filter((k) => k.startsWith(ip + "|")).length < 100) seen.set(id, now);
+  res.set("Cache-Control", "no-store").json({ count: seen.size });
+});
+
+// Game library: every folder in public/games with a game.json (or index.html) is listed.
+// Built once, compressed once, refreshed in the background every 60 s, served with an ETag (repeat visits are 304s).
+function buildGames() {
+  const dir = path.join(__dirname, "public", "games");
+  const out = [];
+  for (const id of fs.readdirSync(dir)) {
+    const folder = path.join(dir, id);
+    if (!fs.statSync(folder).isDirectory() || !fs.existsSync(path.join(folder, "index.html"))) continue;
+    let meta = {};
+    try { meta = JSON.parse(fs.readFileSync(path.join(folder, "game.json"), "utf8")); } catch {}
+    out.push({
+      id,
+      name: meta.name || id.replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
+      category: meta.category || "Other",
+      description: meta.description || "",
+      color: meta.color || "#8fb7a5",
+      icon: meta.icon || "🎮",
+      url: `/games/${encodeURIComponent(id)}/index.html`,
+    });
+  }
+  // Static catalog extracted from the user's Yahiazakiz OS upload.
+  // External game URLs are opened by the browser's Scramjet/Wisp engine, never as direct player navigations.
+  try {
+    const imported = JSON.parse(fs.readFileSync(path.join(__dirname, "public", "data", "yahiazakiz-games.json"), "utf8"));
+    if (Array.isArray(imported)) out.push(...imported.filter(g => g && typeof g.id === "string" && typeof g.name === "string" && /^https:\/\//i.test(g.url || "")));
+  } catch (e) { console.error("[games] imported catalog unavailable", e.message); }
+  // HALO OS catalog (v1.0 merge): ~77k entries; titles already present above are skipped.
+  try {
+    out.push(...loadHaloCatalog(path.join(__dirname, "data", "halo-games.json"), new Set(out.map((g) => normName(g.name)))));
+  } catch (e) { console.error("[games] HALO catalog unavailable", e.message); }
+  const unique = [...new Map(out.map(g => [g.id, g])).values()];
+  const coll = new Intl.Collator();
+  unique.sort((a, b) => coll.compare(a.name, b.name));
+  return unique;
+}
+const gamesJson = cachedJson(async () => buildGames(), { ttlMs: envNum("GAMES_CACHE_SEC", 60) * 1000 });
+app.get("/api/games", gamesJson);
+
+// ---------------- Live chat + GIFs (see lib/chat.js, lib/gifs.js) ----------------
+mountGifs(app);
+const chat = mountChat(app, express);
+mountSocial(app, express);
+
+// Cinema TMDB relay, game page loader, cloud catalog (see lib/extras.js)
+const allowedGameHosts = new Set();
+try {
+  const imported = JSON.parse(fs.readFileSync(path.join(__dirname, "public", "data", "yahiazakiz-games.json"), "utf8"));
+  for (const g of imported) { try { const u = new URL(g.url); if (u.protocol === "https:") allowedGameHosts.add(u.hostname.toLowerCase()); } catch {} }
+} catch (e) { console.error("[games] host allowlist unavailable", e.message); }
+try { for (const g of loadHaloCatalog(path.join(__dirname, "data", "halo-games.json"))) { try { const u = new URL(g.url); if (u.protocol === "https:") allowedGameHosts.add(u.hostname.toLowerCase()); } catch {} } }
+catch (e) { console.error("[games] HALO host allowlist unavailable", e.message); }
+mountExtras(app, server, { clientIp, allowedGameHosts, root: __dirname });
+
+// Cinema is served from an isolated prefix so its original root-level asset paths cannot
+// collide with the browser's own CSS, scripts, or Scramjet service worker.
+const cinemaDir = path.join(__dirname, "public", "cinema");
+// Only redirect when the slash is actually missing. Express's non-strict routing makes app.get("/cinema")
+// match "/cinema/" too, which redirected /cinema/ to itself forever (the Cinema never loaded).
+app.use((req, res, next) => {
+  const [p, q] = req.originalUrl.split("?");
+  // 302 + no-store (not a cacheable 301/308): a browser can never get stuck replaying a stale redirect for this URL.
+  if (p === "/cinema") { res.setHeader("Cache-Control", "no-store"); return res.redirect(302, "/cinema/" + (q ? "?" + q : "")); }
+  next();
+});
+// App assets (shell JS/CSS/HTML, Cinema, AI page, game pages): served from memory, Brotli/gzip compressed once.
+// Anything not text (images, fonts, video) falls through to express.static below.
+const publicCC = (f) => (f.ext === ".html" || /(^|\/)sw\.js$/.test(f.rel) ? "no-cache"          // always revalidate (cheap 304)
+  : f.rel.startsWith("/cinema/") ? "public, max-age=86400, stale-while-revalidate=604800"
+  : "public, max-age=300, stale-while-revalidate=86400");   // short: fixes in the shell JS reach browsers within minutes
+// /library holds ~22k tiny per-game stub pages. Keeping them out of this in-memory store cuts startup (no 22k-entry
+// directory walk) and RAM (the store keeps every file it serves); express.static below serves them straight from disk.
+const inLibrary = (r) => r === "/library" || r.startsWith("/library/");
+app.use(precompressedStatic(path.join(__dirname, "public"), { prewarm: false, cacheControl: publicCC, exclude: inLibrary }));
+app.use("/cinema", express.static(cinemaDir, {
+  index: "index.html",
+  extensions: ["html"],
+  setHeaders: (res, file) => {
+    if (file.endsWith(".html")) res.setHeader("Cache-Control", "no-cache");
+    else res.setHeader("Cache-Control", "public, max-age=86400, stale-while-revalidate=604800");
+  },
+}));
+
+app.use(express.static(path.join(__dirname, "public"), {
+  extensions: ["html"],
+  setHeaders: (res, file) => {
+    if (file.includes(path.sep + "library" + path.sep)) res.setHeader("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400");
+    else if (file.endsWith("sw.js") || file.endsWith(".html")) res.setHeader("Cache-Control", "no-cache"); // always revalidate (cheap 304)
+    else if (/\.(jpe?g|png|webp|svg|woff2?)$/i.test(file)) res.setHeader("Cache-Control", "public, max-age=604800");
+    else cc(3600)(res);
+  },
+}));
+
+// Last-resort Express error handler: log it, answer 500, keep running
+app.use((err, req, res, next) => { console.error("[express]", err); if (!res.headersSent) res.status(500).json({ error: "Server error." }); else res.end(); });
+
+// Keep-alive must outlive the upstream proxy's idle timeout (AWS ALB 60s default) so it never reuses a socket we closed (502s)
+server.keepAliveTimeout = 65000; server.headersTimeout = 66000;
+server.on("clientError", (err, socket) => { if (socket.writable) socket.end("HTTP/1.1 400 Bad Request\r\n\r\n"); else socket.destroy(); });
+app.use("/eng/uv/dist", express.static(uvPath));
+app.use("/eng/sj/dist", express.static(path.join(__dirname, "node_modules/@mercuryworkshop/scramjet/dist")));
+app.use("/eng/baremux", express.static(path.join(__dirname, "node_modules/@mercuryworkshop/bare-mux/dist")));
+app.use("/eng/epoxy", express.static(path.join(__dirname, "node_modules/@mercuryworkshop/epoxy-transport/dist")));
+for (const p of ["sj2","sj3","sjc2","sjc3","epoxy3"]) app.use("/eng/pkg/" + p, express.static(path.join(__dirname, "node_modules", p, "dist")));
+// Wisp has no login check, so it stays off when the app is password protected.
+server.on("upgrade", (req, sock, head) => {
+  if (req.url === "/wisp/" && !process.env.ACCESS_PASSWORD) wisp.routeRequest(req, sock, head);
+  else if (req.url === "/wisp/") sock.destroy();
+});
+mountHalo(server, __dirname);
+const PORT = process.env.PORT || 3000;
+const HOST = process.env.HOST || "0.0.0.0";
+server.listen(PORT, HOST, () => console.log(`Mathhacks Browser + MATHHACKS CINEMA running on http://${HOST}:${PORT} (cloudflare=${BEHIND_CLOUDFLARE})`));
+setTimeout(() => gamesJson.warm(), 250); // pre-build + compress the games list so the first visitor gets it instantly (healthz is already up)
+
+// Graceful shutdown on container/instance restart
+for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => { console.log(sig, "received, shutting down"); server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 8000).unref(); });
+
+// Memory log (an out-of-memory kill looks like a random shutdown)
+setInterval(() => console.log(`[mem] rss ${Math.round(process.memoryUsage().rss / 1048576)} MB, chat ${chat.online()} online`), 5 * 60 * 1000).unref();

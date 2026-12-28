@@ -1,0 +1,30 @@
+body #v-games .gart img{width:100%;height:100%;object-fit:cover}
+/* cursive proxy screens */
+html body #lm h1{font-family:GreatVibes,cursive!important;letter-spacing:0!important}
+html body #v-home h1{font-size:clamp(64px,9vw,120px)!important;font-weight:400!important}
+html body #v-home :is(input,button,span,div.on){font-size:22px!important}
+html body #lmClock, html body #lmClock *{font-size:23px!important}
+html body #tabbar *{font-size:20px}
+/* typed addresses stay easy to read, so a wrong site is easy to spot */
+html body :is(#q,#tbUrl):not(:placeholder-shown){font-family:Inter,system-ui,sans-serif!important;font-size:15px!important}
+/* browsing toolbar */
+body #toolbar{gap:8px;padding:0 16px;background:#07070acc!important;backdrop-filter:blur(20px);border-bottom:1px solid #ffffff14}
+body #toolbar>button{border-radius:99px;background:#ffffff0d}
+body #toolbar>button:hover{background:#ffffff22}
+body #tbForm{flex:1}
+body #tbUrl{width:100%;height:36px;border-radius:99px;border:1px solid #ffffff1f;background:#151517;padding:0 18px;font-size:22px}
+body #tbUrl:focus{outline:0;border-color:#a78bfa;box-shadow:0 0 0 3px #a78bfa33}
+html body #v-home .apps{gap:18px!important;flex-wrap:wrap;justify-content:center}
+html body #v-home .apps button{min-width:92px;white-space:nowrap;font-size:21px!important;line-height:1.5}
+
+html body #v-home .bar{height:62px!important;border-radius:99px;background:#101014b8!important;backdrop-filter:blur(24px) saturate(1.6);border:1px solid #ffffff2b!important;box-shadow:0 18px 60px #000a,inset 0 1px #ffffff14;transition:box-shadow .25s,border-color .25s,transform .25s}
+html body #v-home .bar:focus-within{transform:scale(1.04);border-color:#c4b5fd!important;box-shadow:0 0 0 4px #8b5cf655,0 0 70px #8b5cf688}
+html body #v-home .apps b{transition:transform .2s,box-shadow .2s,border-color .2s}
+html body #v-home .apps button:is(:hover,:focus-visible) b{transform:translateY(-9px) scale(1.18);border-color:#c4b5fd;box-shadow:0 14px 34px #8b5cf688}
+html body #v-home h1{text-shadow:0 0 40px #a78bfa88}
+#lmPick{position:fixed;left:64px;bottom:20px;z-index:20;display:grid;grid-template-columns:repeat(3,150px);gap:10px;padding:14px;border-radius:22px;background:#0b0b10e8;border:1px solid #ffffff22;backdrop-filter:blur(24px);box-shadow:0 20px 60px #000}
+#lmPick[hidden],body:not(.lm-home) #lmPick{display:none}
+#lmPick button{height:88px;border-radius:14px;border:2px solid transparent;color:#fff;font:600 15px Inter,system-ui,sans-serif;text-shadow:0 2px 8px #000;display:flex;align-items:flex-end;justify-content:center;padding:6px}
+#lmPick button[aria-pressed="true"]{border-color:#fff}
+@media(max-width:600px){#lmPick{grid-template-columns:repeat(2,130px)}}
+@media(prefers-reduced-motion:reduce){html body #v-home *{transition:none!important}}

@@ -1,0 +1,23 @@
+#v-ai{max-width:none!important;padding:0!important;height:100%}
+#v-ai .ax{height:100vh;border:0;border-radius:0;gap:56px;padding:12px;background:radial-gradient(#ffffff55 1px,transparent 1.6px) 0 0/130px 150px,radial-gradient(ellipse at 0 0,#3d1416,transparent 55%),radial-gradient(ellipse at 95% 80%,#17301f,transparent 55%),#090708}
+#v-ai .ax::before{content:"";position:fixed;left:52px;right:0;top:0;height:3px;background:repeating-linear-gradient(90deg,#e5534b 0 18px,#f5d67b 18px 36px,#63d68b 36px 54px)}
+#v-ai .dx-side{background:#150b0ccc!important;border:1px solid #5a2a2e;border-radius:22px;padding:16px;margin-top:108px;width:240px}
+#v-ai .dx-title{display:none}
+#v-ai .ax-new{padding:16px;border-radius:15px;border:1px solid #c5694f;font-weight:700;color:#fff;background:repeating-linear-gradient(45deg,#9d3033 0 14px,#872528 14px 28px)}
+#v-ai .dx-main,#v-ai .dx-bar,#v-ai .dx-foot{background:transparent!important;border:0;box-shadow:none}
+#v-ai .dx-bar{min-height:66px}
+#v-ai .dx-bar::after{content:"✧ AI";position:absolute;left:50%;top:18px;padding:9px 38px;border-radius:99px;font-weight:700;border:1px solid #ffffff8c;background:linear-gradient(120deg,#6b2528,#2b5536);box-shadow:0 0 0 7px #ffffff14}
+#v-ai #aiTitle,#v-ai .dx-topic{display:none}
+#v-ai select{position:fixed;left:64px;top:70px;border:1px solid #5a2a2e;border-radius:99px;background:#170c0d;padding:11px 14px;width:172px}
+#v-ai select+select{left:242px;width:66px}
+#v-ai .dx-form{display:grid;grid-template-columns:1fr auto;gap:10px;border-radius:26px;padding:16px 18px;background:#160b0ccc;border:1px solid #5a2a2e}
+#v-ai #aiTray{grid-column:1/-1}
+#v-ai #aiIn{grid-column:1/-1;grid-row:2;min-height:48px;width:100%}
+#v-ai #aiClip{grid-row:3;grid-column:1;justify-self:start}
+#v-ai .ax-send{grid-row:3;grid-column:2;width:40px;height:40px;border-radius:50%;background:#a93134!important;border:1px solid #d9845c;color:#fff!important;font-size:0!important}
+#v-ai .ax-send::after{content:"↑";font-size:20px}
+@media(max-width:700px){#v-ai .dx-bar::after,#v-ai select+select{display:none}#v-ai .ax{gap:0}}
+#v-ai select{height:44px;line-height:20px;color:#eee}
+#v-ai .ax-orb{background:linear-gradient(135deg,#a93134,#2b7a4b)!important;box-shadow:0 0 50px #a9313466!important}
+#v-ai .ax-sugg button{background:#160b0ccc;border-color:#5a2a2e;border-radius:16px;transition:transform .15s}
+#v-ai .ax-sugg button:hover{transform:translateY(-3px);border-color:#d9845c}

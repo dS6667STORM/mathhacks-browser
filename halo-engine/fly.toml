@@ -1,0 +1,33 @@
+# Fly.io: `fly launch --no-deploy --copy-config`, then
+#   fly secrets set ACCESS_PASSWORD='a long password'
+#   fly deploy
+app = "halo-engine"          # change to a name nobody else has
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8080"
+  TRUST_PROXY = "1"
+  RATE_LIMIT = "20"
+  RATE_BURST = "80"
+  CACHE_MB = "64"
+  PREFETCH_MB = "32"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/healthz"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "30s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1gb"

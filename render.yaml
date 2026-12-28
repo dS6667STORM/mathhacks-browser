@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: math-hacks-browser
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=384
+      - key: WISP_MAX_CONNECTIONS
+        value: "120"
+      - key: WISP_MAX_PER_IP
+        value: "8"
+      - key: ANTHROPIC_API_KEY
+        sync: false   # paste your key in the Render dashboard

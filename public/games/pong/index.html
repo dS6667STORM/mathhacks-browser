@@ -1,0 +1,14 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#0b1114;color:#eee;font-family:system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}canvas{background:#05090c;border-radius:12px;max-width:96vw;max-height:80vh;box-shadow:0 0 0 1px #223}.hud{font-size:15px;opacity:.85}button{background:#f4f2ea;color:#111;border:0;border-radius:9px;padding:8px 16px;font-weight:700;cursor:pointer}</style></head><body><div class="hud"><b id="a">0</b> — <b id="b">0</b> &nbsp;(first to 7)</div><canvas id="c" width="640" height="400"></canvas><script>
+const c=document.getElementById('c'),x=c.getContext('2d');let py=170,cy=170,b,sa=0,sb=0,k={},end=false;
+function serve(d){b={x:320,y:200,vx:5*d,vy:(Math.random()-.5)*6}}serve(1);
+function mv(e){const r=c.getBoundingClientRect();py=Math.max(0,Math.min(320,(e.clientY-r.top)*400/r.height-40))}c.addEventListener('mousemove',mv);c.addEventListener('touchmove',e=>{mv(e.touches[0]);e.preventDefault()},{passive:false});
+addEventListener('keydown',e=>{k[e.key]=1;if(end&&e.key==' '){sa=sb=0;end=false;upd();serve(1)}});addEventListener('keyup',e=>k[e.key]=0);
+function upd(){document.getElementById('a').textContent=sa;document.getElementById('b').textContent=sb}
+function tick(){if(!end){if(k.w||k.ArrowUp)py=Math.max(0,py-7);if(k.s||k.ArrowDown)py=Math.min(320,py+7);
+cy+=Math.max(-4.2,Math.min(4.2,b.y-40-cy));cy=Math.max(0,Math.min(320,cy));b.x+=b.vx;b.y+=b.vy;if(b.y<6||b.y>394)b.vy*=-1;
+if(b.x<30&&b.x>14&&b.y>py&&b.y<py+80&&b.vx<0){b.vx=Math.min(12,-b.vx*1.06);b.vy+=(b.y-py-40)/8}
+if(b.x>610&&b.x<626&&b.y>cy&&b.y<cy+80&&b.vx>0){b.vx=-Math.min(12,b.vx*1.06);b.vy+=(b.y-cy-40)/8}
+if(b.x<0){sb++;upd();serve(1)}if(b.x>640){sa++;upd();serve(-1)}if(sa>=7||sb>=7)end=true}
+x.fillStyle='#05090c';x.fillRect(0,0,640,400);x.fillStyle='#234';for(let i=0;i<400;i+=20)x.fillRect(318,i,4,10);x.fillStyle='#f4f2ea';x.fillRect(14,py,10,80);x.fillRect(616,cy,10,80);x.beginPath();x.arc(b.x,b.y,7,0,7);x.fill();
+if(end){x.font='bold 30px system-ui';x.textAlign='center';x.fillText(sa>sb?'You win!':'CPU wins',320,190);x.font='16px system-ui';x.fillText('Press Space to play again',320,225)}requestAnimationFrame(tick)}tick();
+</script></body></html>

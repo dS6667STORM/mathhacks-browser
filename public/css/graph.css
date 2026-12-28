@@ -1,0 +1,34 @@
+/* Graph paper: ink blue, marigold accent. Flat surfaces (no blur) so it stays fast on weak laptops. */
+:root{--ink:#0e1126;--panel:#171b38;--line:#2c325c;--text:#eef0ff;--dim:#a3a9d1;--gold:#ffc247}
+body{color:var(--text);font-family:ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif}
+*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#v-home{background-image:linear-gradient(#8d96e014 1px,transparent 1px),linear-gradient(90deg,#8d96e014 1px,transparent 1px);background-size:32px 32px}
+#side,#tabbar,#toolbar{background:var(--ink);border-color:var(--line)}
+.menu a{border-radius:10px}.menu a:hover,.menu a.on,.menu a.active{background:var(--panel);color:var(--gold)}
+.logo span{font-weight:900;letter-spacing:-.03em;font-size:clamp(44px,8vw,92px);color:var(--text);background:none;-webkit-text-fill-color:currentColor}
+#hat,.tagline{display:none}
+.bar{background:var(--panel);border:2px solid var(--line);border-radius:18px;box-shadow:6px 6px 0 #05071466}
+.bar:focus-within{border-color:var(--gold)}
+.go,.btn{background:var(--gold);color:#1b1400;border:0;border-radius:10px;font-weight:800}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.pills button,.chips button,.cats>*,.promo{background:var(--panel);border:1px solid var(--line);color:var(--text)}
+.pills button:hover,.chips button:hover,.cats>*:hover,.promo:hover{border-color:var(--gold)}
+.card,.gcard{background:var(--panel);border:1px solid var(--line);border-radius:16px}
+.gcard{overflow:hidden;content-visibility:auto;contain-intrinsic-size:auto 210px;transition:transform .12s,border-color .12s}
+.gcard:hover,.gcard:focus-visible{transform:translateY(-3px);border-color:var(--gold)}
+.gmeta small,.muted,.vhead p,.hint{color:var(--dim)}
+input,select{background:var(--ink);color:var(--text);border-color:var(--line)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* Second pass */
+#v-home{background-image:radial-gradient(ellipse 70% 45% at 50% 30%,#4b55b840,transparent),linear-gradient(#8d96e018 1px,transparent 1px),linear-gradient(90deg,#8d96e018 1px,transparent 1px);background-size:100% 100%,32px 32px,32px 32px}
+.logo span{display:inline-block;padding:0 .1em;text-shadow:4px 4px 0 #3a3f86}
+.bar{max-width:640px;margin-inline:auto;padding-block:6px}
+.pills{gap:10px;flex-wrap:wrap}.pills button{border-radius:12px;padding:12px 18px;box-shadow:0 4px 0 #090b1a}
+.pills button:active{transform:translateY(3px);box-shadow:0 1px 0 #090b1a}
+.vhead h2{font-size:34px;font-weight:900;letter-spacing:-.02em}
+.grid:not(.links){grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px}
+.gart{aspect-ratio:4/3;overflow:hidden}.gart img{width:100%;height:100%;object-fit:cover}
+.gmeta{padding:10px 12px}
+#gMode,#side a[data-view="diag"],#side a[data-view="links"],#v-home [data-view="links"]{display:none!important}

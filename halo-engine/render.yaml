@@ -1,0 +1,20 @@
+# Render Blueprint: New > Blueprint, pick this repo. Then set ACCESS_PASSWORD when asked.
+services:
+  - type: web
+    name: halo-engine
+    runtime: docker
+    plan: starter            # the engine needs about 350 MB just to start; free (512 MB) is too tight
+    healthCheckPath: /healthz
+    envVars:
+      - key: ACCESS_PASSWORD
+        sync: false          # you type it in the dashboard; it is never stored in this file
+      - key: TRUST_PROXY
+        value: "1"
+      - key: RATE_LIMIT
+        value: "20"
+      - key: RATE_BURST
+        value: "80"
+      - key: CACHE_MB
+        value: "64"
+      - key: PREFETCH_MB
+        value: "32"

@@ -1,0 +1,11 @@
+/* The browser Dark Mode. Inverts the page's colours, then inverts photos and videos
+   back so they look normal. The page's own background (if any) wins over the white
+   below, which lets the page script tell whether a site is already dark. */
+html {
+  filter: invert(1) hue-rotate(180deg) contrast(.92) brightness(.98);
+  background-color: #fff;
+}
+img, picture, video, canvas, iframe, embed, object, svg image,
+[style*="background-image"], [style*="background: url"], [style*="background:url"] {
+  filter: invert(1) hue-rotate(180deg);
+}

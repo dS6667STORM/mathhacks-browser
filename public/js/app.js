@@ -1,3 +1,4 @@
+const isSpotify = (t) => /spotify\.com/i.test((t && (t.url || t.src)) || ""); // was used below but never defined
 /* Math Hacks UI */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -65,7 +66,7 @@ function applyLook() {
   if (img && wall === "custom") { bi.style.background = `center/cover url(${img})`; bi.classList.add("on"); }
   else if (WALLS[wall] && WALLS[wall].css) { bi.style.background = WALLS[wall].css; bi.classList.add("on"); }
   else bi.classList.remove("on");
-  if (!low && !(WALLS[wall] && WALLS[wall].css) && !(wall === "custom")) { sizeBg(); raf = requestAnimationFrame(drawBg); }
+  if (false && !(WALLS[wall] && WALLS[wall].css) && !(wall === "custom")) { sizeBg(); raf = requestAnimationFrame(drawBg); }
   else if (!low) { cv.style.display = "none"; }
   if (!low && (wall === "aurora" || WALLS[wall]?.live)) cv.style.display = "";
   $("#cLow").textContent = "Low Detail Mode: " + (low ? "On" : "Off");
@@ -82,7 +83,7 @@ function show(v, cat) {
   $("#musicBtn").classList.remove("on"); $("#pillMusic")?.classList.remove("on");
   $$("#tabs .tab").forEach((t) => t.classList.toggle("on", t.id === "homeTab"));
   $$("#frames iframe").forEach((f) => f.classList.remove("on"));
-  if (v === "games") applyMode(); if (v === "links") renderLinks(cat || "All"); if (v === "settings") loadSettings(); if (v === "chat") window.Chat?.open(); if (v === "ai") window.AI?.open(); if (v === "diag") runDiagnostics();
+  if (v === "games") applyMode(); if (v === "links") renderLinks(cat || "All"); if (v === "settings") loadSettings(); if (v === "chat") window.Chat?.open(); if (v === "ai") window.AI?.open(); if (v === "diag") { show("settings"); $("#diagOut").scrollIntoView(); runDiagnostics(); }
   // Cinema opens at a versioned URL so a redirect cached by an older build can never be replayed.
   if (v === "cinema") { const cf = $("#cinemaFrame"); if (cf) { installFrameAdBlock(cf); if (!cf.src) cf.src = "/cinema/?v=2.0.0"; } }
   if (v !== "chat") window.Chat?.close();
@@ -271,7 +272,7 @@ const LINKS = [
   ["Google", "https://www.google.com", "Tools", "#4285f4", "G"], ["Wikipedia", "https://www.wikipedia.org", "Tools", "#555", "W"], ["GitHub", "https://github.com", "Tools", "#333", "⌥"], ["Desmos", "https://www.desmos.com/calculator", "Tools", "#2e9b4f", "∑"],
 ];
 const catColor = (n) => LINKS.find((l) => l[0] === n)?.[3];
-const TILES = [["YouTube", "u:https://www.youtube.com", "<svg viewBox=\"0 0 48 48\"><rect x=\"2\" y=\"9\" width=\"44\" height=\"30\" rx=\"9\" fill=\"#ff0033\"/><path d=\"M20 17v14l12-7z\" fill=\"#fff\"/></svg>"], ["TikTok", "u:https://www.tiktok.com", "<svg viewBox=\"0 0 48 48\"><rect width=\"48\" height=\"48\" rx=\"10\" fill=\"#000\"/><g fill=\"none\" stroke-width=\"4.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path id=\"n\" d=\"M27 10v19.5a6 6 0 1 1-6-6\" stroke=\"#25f4ee\" transform=\"translate(-1.6,-1.2)\"/><path d=\"M27 10c.8 5 4 8 9 8.4\" stroke=\"#25f4ee\" transform=\"translate(-1.6,-1.2)\"/><path d=\"M27 10v19.5a6 6 0 1 1-6-6\" stroke=\"#fe2c55\" transform=\"translate(1.6,1.2)\"/><path d=\"M27 10c.8 5 4 8 9 8.4\" stroke=\"#fe2c55\" transform=\"translate(1.6,1.2)\"/><path d=\"M27 10v19.5a6 6 0 1 1-6-6\" stroke=\"#fff\"/><path d=\"M27 10c.8 5 4 8 9 8.4\" stroke=\"#fff\"/></g></svg>"], ["GeForce Now", "u:https://play.geforcenow.com", "<svg viewBox=\"0 0 48 48\"><rect width=\"48\" height=\"48\" rx=\"10\" fill=\"#76b900\"/><path d=\"M6 24c5-8 11-12 18-12s13 4 18 12c-5 8-11 12-18 12S11 32 6 24z\" fill=\"none\" stroke=\"#111\" stroke-width=\"3.4\"/><circle cx=\"24\" cy=\"24\" r=\"6.5\" fill=\"#111\"/><circle cx=\"24\" cy=\"24\" r=\"2.6\" fill=\"#76b900\"/></svg>"], ["Roblox", "u:https://www.roblox.com", "<svg viewBox=\"0 0 48 48\"><rect width=\"48\" height=\"48\" rx=\"11\" fill=\"#2f66f5\"/><g transform=\"rotate(14 24 24)\"><rect x=\"12\" y=\"12\" width=\"24\" height=\"24\" rx=\"3\" fill=\"#fff\"/><rect x=\"20\" y=\"20\" width=\"8\" height=\"8\" fill=\"#2f66f5\"/></g></svg>"], ["Geometry Dash", "g:geometry dash", "<svg viewBox=\"0 0 48 48\"><rect x=\"3\" y=\"3\" width=\"42\" height=\"42\" rx=\"6\" fill=\"#f2b705\" stroke=\"#6b4a00\" stroke-width=\"2.5\"/><rect x=\"9\" y=\"9\" width=\"30\" height=\"30\" rx=\"3\" fill=\"#2cc4ee\" stroke=\"#0f5870\" stroke-width=\"2\"/><rect x=\"14\" y=\"16\" width=\"7\" height=\"8\" fill=\"#111\"/><rect x=\"27\" y=\"16\" width=\"7\" height=\"8\" fill=\"#111\"/><rect x=\"16\" y=\"30\" width=\"16\" height=\"4\" fill=\"#111\"/></svg>"], ["Kick", "u:https://kick.com", "<svg viewBox=\"0 0 48 48\"><path d=\"M9 7h11v10l9-10h11L28 23l13 18H29l-9-13v13H9z\" fill=\"#53fc18\"/></svg>"], ["Twitch", "u:https://www.twitch.tv", "<svg viewBox=\"0 0 48 48\"><path d=\"M8 5h34v23l-10 10h-8l-6 6v-6H8z\" fill=\"#9146ff\"/><path d=\"M12 9h26v17l-6 6h-9l-5 5v-5h-6z\" fill=\"#9146ff\" stroke=\"#9146ff\"/><rect x=\"24\" y=\"15\" width=\"3.6\" height=\"10\" fill=\"#fff\"/><rect x=\"32\" y=\"15\" width=\"3.6\" height=\"10\" fill=\"#fff\"/></svg>"], ["Snapchat", "u:https://www.snapchat.com", "<svg viewBox=\"0 0 48 48\"><rect width=\"48\" height=\"48\" rx=\"11\" fill=\"#fffc00\"/><path d=\"M24 9c-5 0-8.5 3.800-8.500 9v3.500c-1 .6-3 .7-4 1.100.5 1.600 3 2.200 4 2.600-.6 2.200-2 3.600-4 4.600 1 1.300 3 1.300 4.600 1.600.5 1.100 1 2.100 2.600 2.100 2 0 3.200-1.700 5.300-1.700s3.300 1.700 5.300 1.700c1.600 0 2.100-1 2.600-2.100 1.600-.3 3.600-.3 4.600-1.600-2-1-3.400-2.400-4-4.600 1-.4 3.500-1 4-2.600-1-.4-3-.5-4-1.100V18c0-5.200-3.500-9-8.500-9z\" fill=\"#fff\" stroke=\"#111\" stroke-width=\"2\" stroke-linejoin=\"round\"/></svg>"], ["Instagram", "u:https://www.instagram.com", "<svg viewBox=\"0 0 48 48\"><defs><radialGradient id=\"ig\" cx=\"30%\" cy=\"107%\" r=\"140%\"><stop offset=\"0\" stop-color=\"#fdf497\"/><stop offset=\".08\" stop-color=\"#fdf497\"/><stop offset=\".45\" stop-color=\"#fd5949\"/><stop offset=\".6\" stop-color=\"#d6249f\"/><stop offset=\"1\" stop-color=\"#285aeb\"/></radialGradient></defs><rect width=\"48\" height=\"48\" rx=\"12\" fill=\"url(#ig)\"/><rect x=\"11\" y=\"11\" width=\"26\" height=\"26\" rx=\"8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\"/><circle cx=\"24\" cy=\"24\" r=\"6.2\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\"/><circle cx=\"32\" cy=\"16\" r=\"1.9\" fill=\"#fff\"/></svg>"], ["Discord", "u:https://discord.com/app", "<svg viewBox=\"0 0 48 48\"><circle cx=\"24\" cy=\"24\" r=\"22\" fill=\"#5865f2\"/><path d=\"M16.500 15.500c2-1 4.200-1.600 6.200-1.800l.6 1.200a17 17 0 0 1 3.400 0l.6-1.200c2 .2 4.200.8 6.200 1.800 3.200 4.600 4 9.600 3.600 15.500-2.200 1.700-4.600 2.700-6.900 3.300l-1.400-2.300c.8-.3 1.500-.6 2.200-1.100-.2.100-.5.300-.7.400-3.900 1.600-8.200 1.600-12.100 0-.2-.1-.5-.3-.7-.4.700.5 1.400.8 2.200 1.100l-1.400 2.300c-2.300-.6-4.700-1.600-6.900-3.300-.4-5.900.4-10.900 3.600-15.500z\" fill=\"#fff\"/><ellipse cx=\"19.400\" cy=\"25.500\" rx=\"2.600\" ry=\"3\" fill=\"#5865f2\"/><ellipse cx=\"28.600\" cy=\"25.500\" rx=\"2.600\" ry=\"3\" fill=\"#5865f2\"/></svg>"], ["Games", "g:", "<svg viewBox=\"0 0 48 48\"><defs><linearGradient id=\"st\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#2a475e\"/><stop offset=\"1\" stop-color=\"#0f1620\"/></linearGradient></defs><circle cx=\"24\" cy=\"24\" r=\"22\" fill=\"url(#st)\"/><circle cx=\"30.500\" cy=\"19\" r=\"7\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3.400\"/><circle cx=\"30.500\" cy=\"19\" r=\"2.600\" fill=\"#fff\"/><path d=\"M9.500 27.500l8.500 3.400\" stroke=\"#fff\" stroke-width=\"3.600\" stroke-linecap=\"round\"/><circle cx=\"19.500\" cy=\"32.500\" r=\"5.200\" fill=\"#fff\"/><circle cx=\"19.500\" cy=\"32.500\" r=\"2.200\" fill=\"#16202d\"/><path d=\"M23.500 27.800l3.200-4.300\" stroke=\"#fff\" stroke-width=\"3.400\"/></svg>"], ["Movies", "v:cinema", "<svg viewBox=\"0 0 48 48\"><rect x=\"6\" y=\"19\" width=\"36\" height=\"22\" rx=\"3\" fill=\"#15171d\" stroke=\"#e8e9ef\" stroke-width=\"2.600\"/><path d=\"M5.500 8.500l35.500 6-1.200 6.500-35.500-6z\" fill=\"#15171d\" stroke=\"#e8e9ef\" stroke-width=\"2.600\" stroke-linejoin=\"round\"/><path d=\"M12 9.800l5 6.800M21 11.300l5 6.800M30 12.800l5 6.800\" stroke=\"#e8e9ef\" stroke-width=\"3\"/></svg>"]];
+const TILES = [["YouTube", "u:https://www.youtube.com", "<svg viewBox=\"0 0 48 48\"><rect x=\"2\" y=\"9\" width=\"44\" height=\"30\" rx=\"9\" fill=\"#ff0033\"/><path d=\"M20 17v14l12-7z\" fill=\"#fff\"/></svg>"], ["TikTok", "u:https://www.tiktok.com", "<svg viewBox=\"0 0 48 48\"><rect width=\"48\" height=\"48\" rx=\"10\" fill=\"#000\"/><g fill=\"none\" stroke-width=\"4.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path id=\"n\" d=\"M27 10v19.5a6 6 0 1 1-6-6\" stroke=\"#25f4ee\" transform=\"translate(-1.6,-1.2)\"/><path d=\"M27 10c.8 5 4 8 9 8.4\" stroke=\"#25f4ee\" transform=\"translate(-1.6,-1.2)\"/><path d=\"M27 10v19.5a6 6 0 1 1-6-6\" stroke=\"#fe2c55\" transform=\"translate(1.6,1.2)\"/><path d=\"M27 10c.8 5 4 8 9 8.4\" stroke=\"#fe2c55\" transform=\"translate(1.6,1.2)\"/><path d=\"M27 10v19.5a6 6 0 1 1-6-6\" stroke=\"#fff\"/><path d=\"M27 10c.8 5 4 8 9 8.4\" stroke=\"#fff\"/></g></svg>"], ["GeForce Now", "u:https://play.geforcenow.com", "<svg viewBox=\"0 0 48 48\"><rect width=\"48\" height=\"48\" rx=\"10\" fill=\"#76b900\"/><path d=\"M6 24c5-8 11-12 18-12s13 4 18 12c-5 8-11 12-18 12S11 32 6 24z\" fill=\"none\" stroke=\"#111\" stroke-width=\"3.4\"/><circle cx=\"24\" cy=\"24\" r=\"6.5\" fill=\"#111\"/><circle cx=\"24\" cy=\"24\" r=\"2.6\" fill=\"#76b900\"/></svg>"], ["Roblox", "u:https://www.roblox.com", "<svg viewBox=\"0 0 48 48\"><rect width=\"48\" height=\"48\" rx=\"11\" fill=\"#2f66f5\"/><g transform=\"rotate(14 24 24)\"><rect x=\"12\" y=\"12\" width=\"24\" height=\"24\" rx=\"3\" fill=\"#fff\"/><rect x=\"20\" y=\"20\" width=\"8\" height=\"8\" fill=\"#2f66f5\"/></g></svg>"], ["Geometry Dash", "g:geometry dash", "<svg viewBox=\"0 0 48 48\"><rect x=\"3\" y=\"3\" width=\"42\" height=\"42\" rx=\"6\" fill=\"#f2b705\" stroke=\"#6b4a00\" stroke-width=\"2.5\"/><rect x=\"9\" y=\"9\" width=\"30\" height=\"30\" rx=\"3\" fill=\"#2cc4ee\" stroke=\"#0f5870\" stroke-width=\"2\"/><rect x=\"14\" y=\"16\" width=\"7\" height=\"8\" fill=\"#111\"/><rect x=\"27\" y=\"16\" width=\"7\" height=\"8\" fill=\"#111\"/><rect x=\"16\" y=\"30\" width=\"16\" height=\"4\" fill=\"#111\"/></svg>"], ["Kick", "u:https://kick.com", "<svg viewBox=\"0 0 48 48\"><path d=\"M9 7h11v10l9-10h11L28 23l13 18H29l-9-13v13H9z\" fill=\"#53fc18\"/></svg>"], ["Twitch", "u:https://www.twitch.tv", "<svg viewBox=\"0 0 48 48\"><path d=\"M8 5h34v23l-10 10h-8l-6 6v-6H8z\" fill=\"#9146ff\"/><path d=\"M12 9h26v17l-6 6h-9l-5 5v-5h-6z\" fill=\"#9146ff\" stroke=\"#9146ff\"/><rect x=\"24\" y=\"15\" width=\"3.6\" height=\"10\" fill=\"#fff\"/><rect x=\"32\" y=\"15\" width=\"3.6\" height=\"10\" fill=\"#fff\"/></svg>"], ["Snapchat", "u:https://www.snapchat.com", "<svg viewBox=\"0 0 48 48\"><rect width=\"48\" height=\"48\" rx=\"11\" fill=\"#fffc00\"/><path d=\"M24 9c-5 0-8.5 3.800-8.500 9v3.500c-1 .6-3 .7-4 1.100.5 1.600 3 2.200 4 2.600-.6 2.200-2 3.600-4 4.600 1 1.300 3 1.300 4.600 1.600.5 1.100 1 2.100 2.600 2.100 2 0 3.200-1.700 5.300-1.700s3.300 1.700 5.300 1.700c1.600 0 2.100-1 2.600-2.100 1.600-.3 3.600-.3 4.600-1.600-2-1-3.400-2.400-4-4.600 1-.4 3.500-1 4-2.600-1-.4-3-.5-4-1.100V18c0-5.200-3.500-9-8.500-9z\" fill=\"#fff\" stroke=\"#111\" stroke-width=\"2\" stroke-linejoin=\"round\"/></svg>"], ["Instagram", "u:https://www.instagram.com", "<svg viewBox=\"0 0 48 48\"><defs><radialGradient id=\"ig\" cx=\"30%\" cy=\"107%\" r=\"140%\"><stop offset=\"0\" stop-color=\"#fdf497\"/><stop offset=\".08\" stop-color=\"#fdf497\"/><stop offset=\".45\" stop-color=\"#fd5949\"/><stop offset=\".6\" stop-color=\"#d6249f\"/><stop offset=\"1\" stop-color=\"#285aeb\"/></radialGradient></defs><rect width=\"48\" height=\"48\" rx=\"12\" fill=\"url(#ig)\"/><rect x=\"11\" y=\"11\" width=\"26\" height=\"26\" rx=\"8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\"/><circle cx=\"24\" cy=\"24\" r=\"6.2\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\"/><circle cx=\"32\" cy=\"16\" r=\"1.9\" fill=\"#fff\"/></svg>"], ["Discord", "u:https://discord.com/app", "<svg viewBox=\"0 0 48 48\"><circle cx=\"24\" cy=\"24\" r=\"22\" fill=\"#5865f2\"/><path d=\"M16.500 15.500c2-1 4.200-1.600 6.200-1.800l.6 1.200a17 17 0 0 1 3.400 0l.6-1.200c2 .2 4.200.8 6.200 1.800 3.200 4.600 4 9.600 3.600 15.500-2.200 1.700-4.600 2.700-6.900 3.300l-1.400-2.300c.8-.3 1.500-.6 2.200-1.100-.2.100-.5.300-.7.400-3.900 1.600-8.200 1.600-12.100 0-.2-.1-.5-.3-.7-.4.700.5 1.400.8 2.200 1.100l-1.400 2.300c-2.300-.6-4.700-1.600-6.900-3.300-.4-5.900.4-10.900 3.600-15.500z\" fill=\"#fff\"/><ellipse cx=\"19.400\" cy=\"25.500\" rx=\"2.600\" ry=\"3\" fill=\"#5865f2\"/><ellipse cx=\"28.600\" cy=\"25.500\" rx=\"2.600\" ry=\"3\" fill=\"#5865f2\"/></svg>"], ["Games", "g:", "<svg viewBox=\"0 0 48 48\"><defs><linearGradient id=\"st\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#2a475e\"/><stop offset=\"1\" stop-color=\"#0f1620\"/></linearGradient></defs><circle cx=\"24\" cy=\"24\" r=\"22\" fill=\"url(#st)\"/><circle cx=\"30.500\" cy=\"19\" r=\"7\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3.400\"/><circle cx=\"30.500\" cy=\"19\" r=\"2.600\" fill=\"#fff\"/><path d=\"M9.500 27.500l8.500 3.400\" stroke=\"#fff\" stroke-width=\"3.600\" stroke-linecap=\"round\"/><circle cx=\"19.500\" cy=\"32.500\" r=\"5.200\" fill=\"#fff\"/><circle cx=\"19.500\" cy=\"32.500\" r=\"2.200\" fill=\"#16202d\"/><path d=\"M23.500 27.800l3.200-4.300\" stroke=\"#fff\" stroke-width=\"3.400\"/></svg>"], ];
 $("#quick").innerHTML = TILES.map(([n, a, svg]) => `<a data-act="${esc(a)}" title="${esc(n)}"><span class="lg">${svg}</span>${esc(n)}</a>`).join("");
 $("#quick").onclick = (e) => {
   const t = e.target.closest("a[data-act]"); if (!t) return;
@@ -310,7 +311,7 @@ async function loadGames() {
 }
 /* ---------- Normal / Cloud toggle (saved on this device) ---------- */
 // Cloud mode = the Achroma/Astra cloud library (catalog + proxied embed frame) from js/cloud.js
-const cloudOn = () => false;
+const cloudOn = () => store.get("cloudMode", false);
 function renderCloud() { Cloud.render($("#gSearch").value); }
 function applyMode() {
   const on = cloudOn();
@@ -323,9 +324,18 @@ $("#gMode").onclick = (e) => { const b = e.target.closest("button[data-m]"); if 
 const COLL = new Intl.Collator();
 let catsFor = null, catList = [];
 const favs = () => new Set(store.get("favs", [])), recents = () => store.get("recent", {});
+const cover = (name) => {
+  const h = hue(name), x = esc([...name.trim()][0] || "?");
+  return "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="hsl(${h},85%,58%)"/><stop offset="1" stop-color="hsl(${(h + 70) % 360},80%,18%)"/></linearGradient></defs><rect width="400" height="400" fill="url(#g)"/><circle cx="320" cy="70" r="140" fill="#fff" opacity=".13"/><circle cx="50" cy="360" r="170" fill="#000" opacity=".2"/><text x="200" y="250" text-anchor="middle" font-family="system-ui,sans-serif" font-size="160" font-weight="800" fill="#fff">${x}</text></svg>`);
+};
 async function renderGames() {
   if (cloudOn()) return renderCloud();
   if (!GAMES.length) await loadGames();
+  if (!GAMES.length) {
+    $("#gCount").textContent = "";
+    $("#gGrid").innerHTML = '<div class="gfail"><b>The game list didn’t load.</b><button class="btn" type="button" id="gRetry">Try again</button></div>';
+    $("#gRetry").onclick = () => renderGames(); return;
+  }
   if (catsFor !== GAMES) { catsFor = GAMES; catList = ["All", "Favorites", ...new Set(GAMES.map((g) => g.category || "Other"))]; }
   const cats = catList;
   if (!cats.includes(gcat)) gcat = "All";
@@ -335,7 +345,7 @@ async function renderGames() {
   if (sort !== "az" && sort !== "") list.sort(sort === "za" ? (a, b) => COLL.compare(b.name, a.name) : sort === "recent" ? (a, b) => (r[b.id] || 0) - (r[a.id] || 0) : (a, b) => COLL.compare(a.name, b.name));
   const visible = list.slice(0, gamePage * GAME_PAGE_SIZE);
   $("#gCount").textContent = `${list.length.toLocaleString()} games · ${GAMES.length.toLocaleString()} total · ${f.size} favorites`;
-  $("#gGrid").innerHTML = visible.length ? visible.map((g) => `<div class="gcard" data-id="${esc(g.id)}"><div class="gart"><i>${esc([...g.name.trim()][0] || "?")}</i>${g.image ? `<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(g.image)}" alt="" onerror="imgFail(this)">` : ""}</div><div class="star ${f.has(g.id) ? "on" : ""}" data-fav="${esc(g.id)}" role="button" aria-label="Toggle favorite">★</div><div class="gmeta"><b>${esc(g.name)}</b><small>${esc(g.category || "Other")} · ${esc(g.source || "Mathhacks")}</small></div></div>`).join("") : `<div class="empty">No games found.</div>`;
+  $("#gGrid").innerHTML = visible.length ? visible.map((g) => `<div class="gcard" data-id="${esc(g.id)}" data-from="${String(g.url).startsWith("/") ? "Hosted here" : "Outside site"}"><div class="gart"><i>${esc([...g.name.trim()][0] || "?")}</i>${g.image ? `<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(g.image)}" alt="" onerror="imgFail(this)">` : `<img alt="" src="${cover(g.name)}">`}</div><div class="star ${f.has(g.id) ? "on" : ""}" data-fav="${esc(g.id)}" role="button" aria-label="Toggle favorite">★</div><div class="gmeta"><b>${esc(g.name)}</b><small>${esc(g.category || "Other")} · ${esc(g.source || "Mathhacks")}</small></div></div>`).join("") : `<div class="empty">No games found.</div>`;
   const more = $("#gMore"); if (more) { more.hidden = visible.length >= list.length; more.textContent = `Load more (${Math.max(0, list.length - visible.length).toLocaleString()} remaining)`; }
 }
 $("#gCats").onclick = (e) => { const b = e.target.closest("button[data-c]"); if (b) { gcat = b.dataset.c; gamePage = 1; renderGames(); } };
@@ -386,6 +396,15 @@ async function play(id) {
   $("#player").hidden = false;
   $("#pFav").textContent = favs().has(id) ? "★" : "☆";
   const frameEl = freshPlayerFrame(); frameEl.title = g.name; playingFrame = null;
+  const watch = () => { // call just before giving the frame its address
+    const slow = setTimeout(() => {
+      if (token !== playToken) return;
+      showLoad(g.name, "This is taking longer than usual. Try again, or click here to see the game anyway.");
+      const b = $("#pRetry"); if (b) { b.hidden = false; b.onclick = (e) => { e.stopPropagation(); play(id); }; }
+      $("#pLoad").onclick = hideLoad;
+    }, 15000);
+    frameEl.addEventListener("load", () => { clearTimeout(slow); if (token === playToken) hideLoad(); }, { once: true });
+  };
   const stages = g.url.startsWith("/")
     ? ["Open local game"]
     : ["Connect Halo Engine", "Open proxied game"];
@@ -394,7 +413,7 @@ async function play(id) {
   // Plain-text hosts: load the server's text/html copy, otherwise the source code shows.
   if (needsFetch(g)) {
     setLoadStage(stages, 0, "ok");
-    frameEl.addEventListener("load", hideLoad, { once: true });
+    watch();
     frameEl.src = "/api/gameframe?url=" + encodeURIComponent(g.url);
     $("#pName").textContent = g.name;
     return;
@@ -402,9 +421,9 @@ async function play(id) {
   // Local / bundled games: instant, no tunnel needed.
   if (g.url.startsWith("/")) {
     setLoadStage(stages, 0, "ok");
+    watch();
     frameEl.src = g.url;
     $("#pName").textContent = g.name;
-    hideLoad();
     return;
   }
   try {
@@ -422,10 +441,9 @@ async function play(id) {
     if (g.fetchGame) Engine.serveDocument(g.url, "/api/gameframe?url=" + encodeURIComponent(g.url));
     setLoadStage(stages, 2, "ok");
     setLoadStage(stages, 3, "on");
+    watch();
     playingFrame.go(g.url);
     $("#pName").textContent = g.name + " · PROXY";
-    // Give the frame a moment then hide overlay (honest: we don't fake % progress)
-    setTimeout(() => { if (token === playToken) { setLoadStage(stages, 3, "ok"); hideLoad(); } }, 600);
   } catch (e) {
     if (token !== playToken) return;
     setLoadStage(stages, stages.length - 1, "err");
@@ -484,8 +502,10 @@ const pick = () => $("#file").click(); $("#cUpload").onclick = pick; $("#sUpload
 $("#cLow").onclick = () => { store.set("low", !store.get("low", false)); applyLook(); };
 $("#file").onchange = (e) => {
   const f = e.target.files[0]; if (!f) return; const img = new Image(), url = URL.createObjectURL(f);
-  img.onload = () => { const s = Math.min(1, 1920 / img.width), c = document.createElement("canvas"); c.width = img.width * s; c.height = img.height * s; c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-    store.set("img", c.toDataURL("image/jpeg", .82)); store.set("wall", "custom"); applyLook(); toast("Wallpaper set"); URL.revokeObjectURL(url); }; img.src = url;
+  img.onload = () => { let s = Math.min(1, 3840 / img.width); const c = document.createElement("canvas"); c.width = img.width * s; c.height = img.height * s; c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    let data = c.toDataURL("image/jpeg", .9);
+    if (data.length > 4e6) { s = Math.min(1, 2560 / img.width); c.width = img.width * s; c.height = img.height * s; c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); data = c.toDataURL("image/jpeg", .85); }
+    store.set("img", data); store.set("wall", "custom"); applyLook(); toast("Wallpaper set"); URL.revokeObjectURL(url); }; img.src = url;
 };
 $("#cBlank").onclick = () => { const w = window.open("about:blank", "_blank"); if (!w) return toast("Allow pop-ups to use about:blank"); w.document.write(`<!DOCTYPE html><title>${esc(document.title)}</title><style>html,body{margin:0;height:100%;overflow:hidden}iframe{border:0;width:100%;height:100%}</style><iframe src="${location.href}"></iframe>`); w.document.close(); };
 addEventListener("keydown", (e) => { const t = e.target; if (/INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.isContentEditable) return; if (e.key === store.get("pkey", "`")) location.replace(store.get("purl", "https://classroom.google.com")); });
@@ -546,6 +566,7 @@ async function collectDiagnostics() {
 }
 
 function renderDiagnostics(report) {
+  const out = $("#diagOut"); if (out) out.textContent = JSON.stringify(report, null, 2);
   const cards = $("#diagCards");
   if (!cards) return;
   const engOk = report.engine_status === "ready";
@@ -582,6 +603,7 @@ function renderDiagnostics(report) {
 }
 
 async function runDiagnostics() {
+  const out = $("#diagOut"); if (out) out.textContent = "Running…";
   const cards = $("#diagCards");
   if (cards) cards.innerHTML = `<div class="card"><h3>Collecting…</h3><p class="muted">Querying engine, service worker and server</p></div>`;
   try {

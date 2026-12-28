@@ -7,6 +7,7 @@ services:
     # NOT env_file: that would hand TUNNEL_TOKEN (the key to your Cloudflare tunnel) to the app, which is a public proxy.
     # Only the settings the app reads are passed through (unset ones stay unset, so the app's defaults apply).
     environment:
+      CACHE_MB: "${CACHE_MB:-384}"
       BEHIND_CLOUDFLARE: "1"
       PORT: "3000"
       HOST: "0.0.0.0"

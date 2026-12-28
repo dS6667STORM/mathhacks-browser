@@ -27,9 +27,11 @@
     { id: "p:/img/obsidian-3.svg", name: "Obsidian tide", src: "/img/obsidian-3.svg" },
     { id: "p:/img/obsidian-4.svg", name: "Obsidian drift", src: "/img/obsidian-4.svg" }
   ];
+  for (const n of window.LiveWall?.names || []) PRESETS.push({ id: "p:live:" + n, name: "Live " + n, src: "live:" + n });
   const layer = document.createElement("div"); layer.id = "userWall"; document.body.prepend(layer);
   let curUrl = "";
   async function applyWall() {
+    return; // old wallpapers removed
     if (curUrl) { URL.revokeObjectURL(curUrl); curUrl = ""; }
     let src = "";
     if (st.wall) {
@@ -39,7 +41,10 @@
     }
     if (!src) { st.wall = ""; save(st); }
     document.body.classList.toggle("user-wall", !!src);
-    layer.style.backgroundImage = src ? `url("${src}")` : "";
+    window.LiveWall?.stop();
+    const live = src.startsWith("live:");
+    layer.style.backgroundImage = src && !live ? `url("${src}")` : "";
+    if (live) window.LiveWall?.start(layer, src.slice(5));
     layer.style.setProperty("--uw-dim", (st.dim / 100).toFixed(2));
     layer.style.setProperty("--uw-blur", st.blur + "px");
   }
@@ -47,7 +52,7 @@
     const url = URL.createObjectURL(file);
     try {
       const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("bad image")); i.src = url; });
-      const k = Math.min(1, 2200 / Math.max(img.naturalWidth, img.naturalHeight)); const c = document.createElement("canvas");
+      const k = Math.min(1, 3840 / Math.max(img.naturalWidth, img.naturalHeight)); const c = document.createElement("canvas");
       c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
       return await new Promise((res) => c.toBlob((b) => res(b), "image/jpeg", .88));
     } finally { URL.revokeObjectURL(url); }
@@ -116,7 +121,7 @@
     const mine = await dbAll();
     const cell = (id, name, style, del) => `<div class="pz-item${st.wall === id ? " on" : ""}" data-id="${id}" title="${name}" tabindex="0" style="${style}"><span>${name}</span>${del ? `<b class="pz-x" data-del="${id}" title="Remove">×</b>` : ""}</div>`;
     box.innerHTML = cell("", "Theme default", "background:linear-gradient(135deg,#2b2c31,#000)", false)
-      + PRESETS.map((p) => cell(p.id, p.name, `background-image:url('${p.src}')`, false)).join("")
+      + PRESETS.map((p) => cell(p.id, p.name, p.src.startsWith("live:") ? "background:radial-gradient(circle at 30% 30%,#8a8a92,#141418 45%,#000)" : `background-image:url('${p.src}')`, false)).join("")
       + mine.map((m) => { const u = URL.createObjectURL(m.blob); setTimeout(() => URL.revokeObjectURL(u), 8000); return cell(m.id, m.name || "Mine", `background-image:url('${u}')`, true); }).join("");
   }
   function renderCurs() {

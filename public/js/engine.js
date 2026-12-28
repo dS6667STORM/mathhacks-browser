@@ -57,6 +57,7 @@ const Engine = (() => {
       const enc = url.split("/eng/" + kind + "/service/")[1];
       if (enc && modern()) url = ctl.config.codec.decode(enc.slice(enc.indexOf("/", enc.indexOf("/") + 1) + 1));
       else if (enc) url = kind === "uv" ? __uv$config.decodeUrl(enc) : sj.decodeUrl(url);
+      url = url.replace(/^[^?#]*?\/p\/(https?)\//, "$1://");
       return { url, title: w.document.title || "" };
     } catch { return { url: null, title: "" }; }
   }

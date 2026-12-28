@@ -117,11 +117,12 @@ mountAi(app, express);
 // Live "users online" counter (anonymous, in-memory)
 const seen = new Map();
 app.get("/api/online", (req, res) => {
-  // Count one active visitor per server-observed client IP; never trust a caller-chosen ID.
-  const id = String(req.ip || req.socket.remoteAddress || "unknown").slice(0, 64);
+  // One per browser, so a school sharing one IP isn't counted as 1. Capped per IP against inflation.
+  const ip = String(req.ip || req.socket.remoteAddress || "unknown").slice(0, 64);
+  const id = ip + "|" + String(req.query.id || "").slice(0, 24);
   const now = Date.now();
-  seen.set(id, now);
   for (const [k, t] of seen) if (now - t > 45000) seen.delete(k);
+  if (seen.has(id) || [...seen.keys()].filter((k) => k.startsWith(ip + "|")).length < 100) seen.set(id, now);
   res.set("Cache-Control", "no-store").json({ count: seen.size });
 });
 

@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="/css/app.min.css?v=8">
 <link rel="stylesheet" href="/css/premium.css?v=1">
 <link rel="stylesheet" href="/css/graph.css?v=3">
-<link rel="stylesheet" href="/css/ui.css?v=1"><link rel="stylesheet" href="/css/discord.css"><link rel="stylesheet" href="/css/studio.css"><link rel="stylesheet" href="/css/polish.css?v=1"></head>
+<link rel="stylesheet" href="/css/ui.css?v=1"><link rel="stylesheet" href="/css/discord.css"><link rel="stylesheet" href="/css/studio.css"><link rel="stylesheet" href="/css/polish.css?v=1"><link rel="stylesheet" href="/css/ai-look.css?v=1"><link rel="stylesheet" href="/css/games-look.css?v=1"><link rel="stylesheet" href="/css/proxy-look.css?v=1"><link rel="stylesheet" href="/css/chat-look.css?v=1"></head>
 <body>
 <canvas id="bg"></canvas>
 <div id="bgimg"></div>
@@ -30,7 +30,6 @@
   </div>
   <nav class="menu">
     <a data-view="home"><i data-ic="home"></i><span>Home</span></a>
-    <a data-view="cinema"><i data-ic="film"></i><span>MATHHACKS CINEMA</span></a>
     <a data-view="games"><i data-ic="game"></i><span>Games</span></a>
     <a data-view="ai"><i data-ic="spark"></i><span>AI</span></a>
     <a data-view="chat"><i data-ic="chat"></i><span>Chat</span></a>
@@ -39,7 +38,6 @@
     <hr>
     <a data-view="diag"><i data-ic="gear"></i><span>Diagnostics</span></a>
     <a data-view="settings"><i data-ic="gear"></i><span>Settings</span></a>
-    <a data-view="privacy"><i data-ic="shield"></i><span>Privacy &amp; Terms</span></a>
     <a id="collapse"><i data-ic="left"></i><span>Collapse</span></a>
   </nav>
 </aside>
@@ -67,7 +65,7 @@
       <div class="tagline">search · play · watch</div>
       <div class="onlinepill">Users online: <b id="uc2">1</b></div>
       <div class="bar"><i data-ic="search"></i><input id="q" spellcheck="false" autocomplete="off" placeholder="Search or enter address"><button id="go" class="launch go" aria-label="Launch">Launch</button></div>
-      <div class="pills"><button data-view="games"><i data-ic="game"></i>Games</button><button id="pillMusic"><i data-ic="music"></i>Music</button><button data-view="cinema"><i data-ic="film"></i>Movies</button><button data-view="ai"><i data-ic="spark"></i>AI</button><button data-view="chat"><i data-ic="chat"></i>Chat</button><button data-view="links"><i data-ic="link"></i>Links</button></div>
+      <div class="pills"><button data-view="games"><i data-ic="game"></i>Games</button><button id="pillMusic"><i data-ic="music"></i>Music</button><button data-view="ai"><i data-ic="spark"></i>AI</button><button data-view="chat"><i data-ic="chat"></i>Chat</button><button data-view="links"><i data-ic="link"></i>Links</button></div>
       <button class="promo" data-view="ai"><span class="tag">AI</span><span class="txt">Stuck on a problem? Get step-by-step help from Math Hacks AI</span><i data-ic="right"></i></button>
       <div class="chips">
         
@@ -88,7 +86,7 @@
     <div class="cats" id="gCats"></div>
     <div class="grid" id="gGrid"></div>
     <div id="gCloud" hidden></div>
-    <div class="game-library-foot"><p class="hint">Imported Yahiazakiz OS + HALO OS catalogs . External game pages, navigation and game assets use the Mathhacks Halo backend.</p><button class="btn" id="gMore" type="button" hidden>Load more games</button></div>
+    <div class="game-library-foot"><p class="hint">“Hosted here” games run from this site. “Outside site” games come from other people’s servers, so they can break or show their own ads.</p><button class="btn" id="gMore" type="button" hidden>Load more games</button></div>
   </section>
 
   <section class="view" id="v-links" hidden>
@@ -156,16 +154,6 @@
     </div>
   </section>
 
-  <section class="view" id="v-privacy" hidden>
-    <div class="vhead"><div><h2>Privacy</h2></div></div>
-    <div class="cards one"><div class="card prose">
-      <p>Favorites, recent games, settings, wallpaper, AI chats and memories are saved in this browser's local storage. AI messages (including @ai questions in chat) are sent through this server to a third-party AI provider to get a reply.</p>
-      <p>Live chat is public. Recent messages are held in the server's memory and cleared when it restarts. GIF searches go through this server to Klipy or GIPHY, and GIF images load directly from them.</p>
-      <p>Browsing uses the Mathhacks Halo backend on this server. That server — and the sites you visit — can still see the traffic that leaves it, so don't sign in to anything you wouldn't trust the host with.</p>
-      <p>The "users online" number is an anonymous in-memory counter of recent visits and is not stored.</p>
-    </div></div>
-  </section>
-
   <section class="view app-view" id="v-ai" hidden>
     <div class="dx ax">
       <aside class="dx-side">
@@ -185,15 +173,8 @@
       </div>
     </div>
   </section>
-  <section class="view cinema-view" id="v-cinema" hidden>
-    <iframe id="cinemaFrame" title="MATHHACKS CINEMA" loading="lazy" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-  </section>
   <section class="view" id="v-search" hidden></section>
-  <section class="view" id="v-music" hidden>
-    <header class="mu-top"><h1>Music</h1><input id="muQ" type="search" placeholder="Search songs or artists" aria-label="Search music"></header>
-    <nav id="muTabs"><button class="on" data-g="">Trending</button><button data-g="Electronic">Electronic</button><button data-g="Hip-Hop/Rap">Hip-Hop</button><button data-g="Pop">Pop</button><button data-g="Lo-Fi">Lo-Fi</button><button data-g="liked">Liked</button></nav>
-    <div id="muGrid"></div><p class="mu-credit">Music from Audius</p>
-  </section>
+  <section class="view" id="v-music" hidden><iframe class="mh-player" data-src="/music.html" title="MathHacks Music" allow="autoplay"></iframe></section>
   <div id="muBar" hidden>
     <div class="mu-now"><img id="muArt" alt=""><div><b id="muTitle"></b><span id="muBy"></span></div><button id="muLike" aria-label="Like">♡</button></div>
     <div class="mu-mid"><div><button id="muShuf" aria-label="Shuffle">⇄</button><button id="muPrev" aria-label="Previous">⏮</button><button id="muPlay" aria-label="Play or pause">▶</button><button id="muNext" aria-label="Next">⏭</button><button id="muRep" aria-label="Repeat">↻</button></div>
@@ -224,8 +205,9 @@
 <script src="/js/app.js?v=12"></script>
 <script src="/js/ai.js?v=12"></script>
 <script src="/js/chat.js?v=12"></script>
-<script src="/js/social.js"></script><script src="/js/music.js"></script>
+<script src="/js/social.js"></script>
+<script src="/js/live-walls.js"></script>
 <script src="/js/personalize.js?v=1"></script>
 <script src="/js/extras-ui.js?v=1"></script>
-<link rel="stylesheet" href="/css/glow.css?v=1"></body>
+<link rel="stylesheet" href="/css/glow.css?v=1"><link rel="stylesheet" href="/css/mh-obsidian.css"><link rel="stylesheet" href="/css/mh-ai.css"><link rel="stylesheet" href="/css/lm.css"><script src="/js/lm.js"></script><script src="/js/mh-obsidian.js"></script></body>
 </html>

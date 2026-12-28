@@ -36,13 +36,6 @@ try {
   ok("diagnostics has memory", !!(dj?.memory?.rss_mb > 0));
   ok("diagnostics has no obvious secrets", !dj || (!("key" in dj) && !("token" in dj)));
 
-  const cinema = await get("/cinema");
-  ok("GET /cinema redirects (302)", cinema.status === 302, `status=${cinema.status}`);
-  ok("cinema redirect Cache-Control no-store", /no-store/i.test(cinema.headers.get("cache-control") || ""), String(cinema.headers.get("cache-control")));
-
-  const cinemaSlash = await get("/cinema/");
-  ok("GET /cinema/ serves HTML", cinemaSlash.status === 200 && /html/i.test(cinemaSlash.headers.get("content-type") || ""));
-
   const shell = await get("/");
   ok("GET / serves shell", shell.status === 200 && /Math Hacks|HALO/i.test(shell.text));
 

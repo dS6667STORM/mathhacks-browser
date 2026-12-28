@@ -24,13 +24,38 @@
   const pinged = (m) => m.uid !== me && (new RegExp(`@${name.replace(/ /g, "")}\\b`, "i").test(m.text) || m.replyTo?.name === name);
 
   const hue = (s) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
-  const avatar = (n, bot) => bot ? `<div class="dx-av bot">✦</div>` : `<div class="dx-av" style="background:hsl(${hue(n)} 52% 44%)">${esc(n[0].toUpperCase())}</div>`;
+  // Original avatar decorations, drawn as SVG
+  const ring = (n, r, draw) => Array.from({ length: n }, (_, i) => `<g transform="rotate(${(360 / n) * i} 50 50) translate(50 ${50 - r})">${draw(i)}</g>`).join("");
+  const circle = (c, w, dash = "") => `<circle cx="50" cy="50" r="40" fill="none" stroke="${c}" stroke-width="${w}" stroke-dasharray="${dash}"/>`;
+  const DECOR = {
+    orbit: circle("#38bdf8", 2.5, "90 36") + ring(3, 40, (i) => `<circle r="${6 - i}" fill="#e0f2fe"/>`),
+    bubbles: ring(11, 41, (i) => `<circle r="${3 + (i * 5) % 6}" fill="#67e8f955" stroke="#a5f3fc" stroke-width="1.5"/>`),
+    crown: circle("#fbbf24", 3) + `<path d="M28 18 25 1l13 9L50 0l12 10 13-9-3 17q-22-9-44 0z" fill="#fbbf24" stroke="#fef3c7" stroke-width="1.5"/>`,
+    leaves: ring(14, 42, (i) => `<path d="M-9 0Q0-9 9 0Q0 7-9 0z" fill="${i % 2 ? "#4ade80" : "#15803d"}"/>`),
+    storm: circle("#818cf8", 2) + ring(6, 42, () => `<path d="M2-9-6 2h5l-3 9 10-13H1z" fill="#fde047"/>`),
+    night: circle("#312e81", 5) + ring(9, 42, (i) => i ? `<path d="M0-6 1.6-1.6 6 0 1.6 1.6 0 6-1.6 1.6-6 0-1.6-1.6z" fill="#fff" transform="scale(${0.5 + (i % 3) / 3})"/>` : `<path d="M3-10a10 10 0 1 0 7 15A9 9 0 0 1 3-10z" fill="#fde68a"/>`),
+    pixel: ring(24, 42, (i) => `<rect x="-4" y="-4" width="8" height="8" fill="hsl(${i * 15},90%,62%)"/>`),
+    prism: ["#f43f5e", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7"].map((c, i) => `<circle cx="50" cy="50" r="40" fill="none" stroke="${c}" stroke-width="7" pathLength="100" stroke-dasharray="20 80" stroke-dashoffset="${-i * 20}"/>`).join(""),
+  };
+  let decor = store.get("chatDecor", ""), font = store.get("chatFont", "Default"), color = store.get("chatColor", "");
+  const FONTS = { Default: "inherit", Serif: "Georgia,serif", Mono: "ui-monospace,monospace", Rounded: "ui-rounded,'Trebuchet MS',sans-serif", Script: "'Segoe Script','Brush Script MT',cursive", Heavy: "Impact,'Arial Black',sans-serif" };
+  const nameStyle = (f, c) => `font-family:${FONTS[f] || "inherit"};color:${/^#[0-9a-f]{6}$/i.test(c) ? c : "#d6d6d7"}`;
+  const silver = "#d6d6d7";
+  Object.assign(DECOR, {
+    halo: `<ellipse cx="50" cy="8" rx="28" ry="8" fill="none" stroke="#fff" stroke-width="4"/>` + circle(silver, 2),
+    wings: circle(silver, 2.5) + [1, -1].map((x) => `<path transform="translate(50 50) scale(${x} 1)" d="M38-6 58-26 53-9l8-3-10 14 7 0-17 14z" fill="${silver}"/>`).join(""),
+    laurel: ring(16, 42, (i) => i === 0 ? "" : `<path d="M-8 0Q0-7 8 0Q0 5-8 0z" fill="${i % 2 ? silver : "#8a8a90"}"/>`),
+    chrome: circle("#6b6b72", 7) + circle("#fff", 3, "50 30 12 30"),
+  });
+  const framed = (html, d) => DECOR[d] ? `<span class="dx-deco d-${d}">${html}<svg viewBox="0 0 100 100" aria-hidden="true">${DECOR[d]}</svg></span>` : html;
+  const face = (n, bot) => bot ? `<div class="dx-av bot">✦</div>` : `<div class="dx-av" style="background:hsl(240 4% ${22 + (hue(n) % 16)}%)">${esc(n[0].toUpperCase())}</div>`;
+  const avatar = (n, bot, d) => framed(face(n, bot), d);
   const clock = (ts) => new Date(ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   const day = (ts) => new Date(ts).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
 
   async function post(path, body) {
     try {
-      const r = await fetch("/api/room/" + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ch: chan, uid: secret, name, ...body }) });
+      const r = await fetch("/api/room/" + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ch: chan, uid: secret, name, decor, font, color, ...body }) });
       if (r.ok) return true;
       toast((await r.json().catch(() => ({}))).error || "That didn't work");
     } catch { toast("Couldn't reach chat. Check your connection."); }
@@ -48,10 +73,10 @@
     return (newDay ? `<div class="dx-day"><span>${day(m.ts)}</span></div>` : "") +
       `<div class="dx-msg ${grouped ? "grp" : ""} ${ping ? "ping" : ""}" data-id="${m.id}">
         ${m.replyTo ? `<button class="dx-reply" data-jump="${m.replyTo.id}"><b>@${esc(m.replyTo.name)}</b> ${esc(m.replyTo.text)}</button>` : ""}
-        ${grouped ? `<span class="dx-time">${clock(m.ts)}</span>` : avatar(m.name, m.bot)}
-        <div class="dx-body">${grouped ? "" : `<div class="dx-head"><b style="color:${m.bot ? "var(--ui-accent-text)" : `hsl(${hue(m.name)} 75% 74%)`}">${esc(m.name)}</b>${m.bot ? '<em>BOT</em>' : ""}<span>${clock(m.ts)}</span>${m.pinned ? "<span>📌 pinned</span>" : ""}</div>`}
+        ${grouped ? `<span class="dx-time">${clock(m.ts)}</span>` : avatar(m.name, m.bot, m.decor)}
+        <div class="dx-body">${grouped ? "" : `<div class="dx-head"><b style="${m.bot ? "color:var(--ui-accent-text)" : m.color || m.font ? nameStyle(m.font, m.color) : "color:#d6d6d7"}">${esc(m.name)}</b>${m.bot ? '<em>BOT</em>' : ""}<span>${clock(m.ts)}</span>${m.pinned ? "<span>📌 pinned</span>" : ""}</div>`}
           ${body}${reacts ? `<div class="dx-reacts">${reacts}</div>` : ""}</div>
-        <div class="dx-actions"><button data-act="react" title="Add reaction" aria-label="Add reaction">☺</button><button data-act="reply" title="Reply" aria-label="Reply">↩</button>${mod ? `<button data-act="pin" title="${m.pinned ? "Unpin" : "Pin"}" aria-label="Pin">📌</button>` : ""}${mine ? `<button data-act="edit" title="Edit" aria-label="Edit">✎</button>` : ""}${mine || mod ? `<button data-act="delete" title="Delete" aria-label="Delete">🗑</button>` : ""}</div>
+        <div class="dx-actions"><button data-act="like" title="Like" aria-label="Like">❤️</button><button data-act="react" title="Add reaction" aria-label="Add reaction">☺</button><button data-act="reply" title="Reply" aria-label="Reply">↩</button>${mod ? `<button data-act="pin" title="${m.pinned ? "Unpin" : "Pin"}" aria-label="Pin">📌</button>` : ""}${mine ? `<button data-act="edit" title="Edit" aria-label="Edit">✎</button>` : ""}${mine || mod ? `<button data-act="delete" title="Delete" aria-label="Delete">🗑</button>` : ""}</div>
       </div>`;
   }
   function render(toBottom) {
@@ -79,11 +104,11 @@
     $("#chList").innerHTML = channels.map((c) => `<a class="dx-ch ${c.id === chan ? "on" : ""} ${unread.has(c.id) ? "unread" : ""}" data-ch="${c.id}" tabindex="0"><i>#</i><span>${c.id}</span></a>`).join("");
     $("#chTitle").textContent = chan; $("#chTopic").textContent = channels.find((c) => c.id === chan)?.topic || "";
     input.placeholder = `Message #${chan}`;
-    $("#chMe").innerHTML = avatar(name) + `<span><b>${esc(name)}</b><small>Profile and account</small></span>`;
+    $("#chMe").innerHTML = avatar(name, false, decor) + `<span><b>${esc(name)}</b><small>Profile and account</small></span>`;
   }
   function renderMembers() {
     $("#chN").textContent = members.filter((m) => !m.bot).length;
-    $("#chMem").innerHTML = members.map((m) => `<button class="dx-member" data-mention="${m.bot ? "ai" : esc(m.name.replace(/ /g, ""))}">${avatar(m.name, m.bot)}<span>${esc(m.name)}</span>${m.bot ? "<em>BOT</em>" : ""}</button>`).join("");
+    $("#chMem").innerHTML = members.map((m) => `<button class="dx-member" data-mention="${m.bot ? "ai" : esc(m.name.replace(/ /g, ""))}">${avatar(m.name, m.bot, m.decor)}<span style="${m.bot ? "" : nameStyle(m.font, m.color)}">${esc(m.name)}</span>${m.bot ? "<em>BOT</em>" : ""}</button>`).join("");
   }
   function renderTyping() {
     const who = [...typing.values()].map((t) => t.name);
@@ -98,7 +123,7 @@
   function connect() {
     es?.close(); msgs = []; editing = replying = null; typing.clear(); unread.delete(chan);
     box.innerHTML = `<div class="dx-start"><p>Connecting…</p></div>`; query = ""; $("#chSearch").value = ""; missed = firstNew = 0; hideSuggest(); renderSide(); renderReply(); renderTyping(); closePop();
-    es = new EventSource(`/api/room/stream?ch=${encodeURIComponent(chan)}&uid=${secret}&name=${encodeURIComponent(name)}`);
+    es = new EventSource(`/api/room/stream?ch=${encodeURIComponent(chan)}&uid=${secret}&name=${encodeURIComponent(name)}&decor=${decor}&font=${font}&color=${encodeURIComponent(color)}`);
     const on = (ev, fn) => es.addEventListener(ev, (e) => fn(JSON.parse(e.data)));
     on("hello", (d) => { me = d.id; channels = d.channels; reactions = d.reactions; renderSide(); });
     on("history", (d) => {
@@ -283,6 +308,7 @@
     else if (act === "edit") startEdit(id);
     else if (act === "delete") { if (confirm("Delete this message?")) post("delete", { id, mod }); }
     else if (act === "pin") post("pin", { id, mod });
+    else if (act === "like") post("react", { id, emoji: "❤️" });
     else if (act === "react") { closePop(); emojiPop(reactions, (emoji) => { post("react", { id, emoji }); closePop(); }, "react-" + id); }
     else if (matchMedia("(pointer:coarse)").matches) { box.querySelectorAll(".dx-msg.tap").forEach((x) => x !== row && x.classList.remove("tap")); row.classList.toggle("tap"); }
   });
@@ -292,10 +318,27 @@
   $("#chList").onclick = pickChannel;
   $("#chList").onkeydown = (e) => { if (e.key === "Enter") pickChannel(e); };
   $("#chMem").onclick = (e) => { const m = e.target.closest("[data-mention]"); if (m) { input.value += `${input.value && !input.value.endsWith(" ") ? " " : ""}@${m.dataset.mention} `; root.classList.remove("people"); input.focus(); } };
-  $("#chMe").onclick = () => {
-    const n = (prompt("Display name (2–20 letters or numbers)", name) || "").replace(/[^\w ]/g, "").trim().slice(0, 20);
-    if (n.length >= 2) { name = n; store.set("name", n); connect(); }
+  // profile options live in Settings
+  const card = document.createElement("div"); card.className = "card mh-prof"; card.id = "chatProfile";
+  document.querySelector("#v-settings .cards").prepend(card);
+  function drawProfile() {
+    card.innerHTML = `<h3>Chat profile</h3><div class="mh-prev">${framed(face(name), decor)}<b style="${nameStyle(font, color)}">${esc(name)}</b></div>
+      <label>Display name<input id="pName" maxlength="20" value="${esc(name)}"></label>
+      <label>Name font<select id="pFont">${Object.keys(FONTS).map((f) => `<option ${f === font ? "selected" : ""}>${f}</option>`).join("")}</select></label>
+      <label>Name color<input type="color" id="pColor" value="${color || "#d6d6d7"}"></label>
+      <div class="dx-decobox">${["", ...Object.keys(DECOR)].map((d) => `<button type="button" data-d="${d}" aria-pressed="${d === decor}">${framed(face(name), d)}<small>${d || "none"}</small></button>`).join("")}</div>`;
+  }
+  const saved = () => { drawProfile(); renderSide(); if (es) connect(); };
+  card.onclick = (e) => { const b = e.target.closest("[data-d]"); if (b) { decor = b.dataset.d; store.set("chatDecor", decor); saved(); } };
+  card.onchange = (e) => {
+    const { id, value } = e.target;
+    if (id === "pName") { const n = value.replace(/[^\w ]/g, "").trim().slice(0, 20); if (n.length >= 2) { name = n; store.set("name", n); } }
+    if (id === "pFont") { font = value; store.set("chatFont", value); }
+    if (id === "pColor") { color = value; store.set("chatColor", value); }
+    saved();
   };
+  drawProfile();
+  $("#chMe").onclick = () => { document.querySelector('[data-view="settings"]').click(); card.scrollIntoView(); };
   $("#chMenu").onclick = () => root.classList.toggle("drawer");
   $("#chPeople").onclick = () => root.classList.toggle(matchMedia("(max-width:1100px)").matches ? "people" : "nopeople");
   document.addEventListener("click", (e) => { if (!pop.hidden && e.target.isConnected && !e.target.closest("#chPop,#chEmoji,#chGif,#chPins,#chSuggest,[data-act=react]")) closePop(); });

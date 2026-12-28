@@ -537,6 +537,10 @@ function buildRequestHeaders(req, target) {
   for (const [k, v] of Object.entries(req.headers)) {
     if (!DROP_REQ.has(k) && k[0] !== ':' && !isPrivateHeader(k)) h[k] = v;
   }
+  const real = realUrlFromReferer(req);
+  // The app's own frame is, to the site, a normal top-level visit.
+  if (!real && h['sec-fetch-mode'] === 'navigate') Object.assign(h, { 'sec-fetch-dest': 'document', 'sec-fetch-site': 'none', 'sec-fetch-user': '?1' });
+  else if (real && h['sec-fetch-site'] && new URL(real).origin !== target.origin) h['sec-fetch-site'] = 'cross-site';
   h.host = target.host;
   h['accept-encoding'] = upstreamEncodings(req);
   const cookie = req.pdNoCookies ? '' : forwardCookies(req.headers.cookie, target.hostname, jarPrefix(req));

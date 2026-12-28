@@ -1,0 +1,13 @@
+#obWall{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+html:not(.on-ntp) #obWall,#lumenBg{display:none}
+#obBar{position:fixed;right:14px;bottom:14px;display:flex;gap:8px;z-index:60}
+#obBar button,#obMusic button{background:#141416;color:#eee;border:1px solid #333;border-radius:999px;padding:9px 16px;cursor:pointer}
+#obBar button:hover{border-color:#aaa;transform:translateY(-2px)}
+#obMusic{position:fixed;right:14px;bottom:66px;width:min(420px,92vw);height:min(640px,75vh);background:#000;border:1px solid #333;border-radius:18px;overflow:hidden;z-index:60;display:flex;flex-direction:column}
+#obMusic[hidden]{display:none}
+#obMusic iframe{flex:1;border:0}
+#viewport #lumenBg{display:none}
+:root:root{--chrome:#000;--tab-active:#17171a;--toolbar:#0a0a0c;--page:#000;--card:#111114;--field:#141417;--field-hover:#1d1d21;--text:#f2f2f4;--text-muted:#9a9aa2;--border:#29292e;--hover:rgba(255,255,255,.08);--focus:#cfd2da;--accent:#cfd2da;color-scheme:dark}
+.ntp{background:transparent!important;z-index:1}
+.fav{transition:transform .15s,border-color .15s}
+.fav:hover{transform:translateY(-3px);border-color:#cfd2da}

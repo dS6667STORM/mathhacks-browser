@@ -97,7 +97,7 @@
     const c = chat(), near = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
     $("#aiTitle").textContent = c ? c.title : "New chat";
     if (!c || !c.msgs.length) {
-      box.innerHTML = `<div class="ax-hello"><div class="ax-orb">✦</div><h2>What are we working on?</h2><p>Math step by step, essays, code, study help.</p><div class="ax-sugg">${["Solve 3x² − 12x + 9 = 0 step by step", "Explain photosynthesis like I'm 12", "Quiz me on World War II", "Help me fix a Python error"].map((s) => `<button type="button">${esc(s)}</button>`).join("")}</div></div>`;
+      box.innerHTML = `<div class="ax-hello"><img class="ax-orb" src="/img/mathhacks-logo.svg" alt="Math Hacks logo"><h2>What are we working on?</h2><p>Math step by step, essays, code, study help.</p><div class="ax-sugg">${["Solve 3x² − 12x + 9 = 0 step by step", "Explain photosynthesis like I'm 12", "Quiz me on World War II", "Help me fix a Python error"].map((s) => `<button type="button">${esc(s)}</button>`).join("")}</div></div>`;
     } else box.innerHTML = c.msgs.map((m, i) => msgHtml(m, i, c)).join("");
     if (stick && near) box.scrollTop = box.scrollHeight;
     $("#aiSend").textContent = busy ? "Stop" : "Send";

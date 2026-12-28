@@ -1,9 +1,9 @@
-# Plain AWS EC2 with automatic HTTPS (no Cloudflare). Needs DOMAIN pointing at this server, ports 80 and 443 open.
+# Plain AWS EC2 with automatic HTTPS (no Cloudflare). Needs DOMAIN pointing at this server, ports 80 and 443 open (443 on UDP too, for HTTP/3).
 services:
   app:
     build: .
     restart: unless-stopped
-    environment: { PORT: "3000", HOST: "0.0.0.0", BEHIND_CLOUDFLARE: "0", ACCESS_PASSWORD: "${ACCESS_PASSWORD:-}" }
+    environment: { PORT: "3000", HOST: "0.0.0.0", BEHIND_CLOUDFLARE: "0", ACCESS_PASSWORD: "${ACCESS_PASSWORD:-}", CACHE_MB: "${CACHE_MB:-384}" }
     env_file: [{ path: ai.env, required: false }]
     volumes: [chatdata:/app/chat-data]
     ulimits: { nofile: { soft: 65535, hard: 65535 } }
@@ -11,6 +11,6 @@ services:
     image: caddy:2
     restart: unless-stopped
     command: caddy reverse-proxy --from ${DOMAIN:?set DOMAIN} --to app:3000
-    ports: ["80:80", "443:443"]
+    ports: ["80:80", "443:443", "443:443/udp"]
     volumes: [caddy:/data]
 volumes: { chatdata: {}, caddy: {} }

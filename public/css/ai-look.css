@@ -1,0 +1,23 @@
+body #v-ai .ax{background:#000!important}
+body #v-ai .ax::before{opacity:.35}
+body #v-ai .dx-side{background:#0a0a0b!important;border-right:1px solid #ffffff12!important}
+body #v-ai .ax-new{border-radius:99px!important;background:#fff!important;color:#000!important;border:0!important;font-weight:600}
+body #v-ai .dx-bar{background:transparent!important;border:0!important}
+body #v-ai .dx-bar::after{display:none}
+body #v-ai select{border-radius:99px!important;background:#121214!important;border:1px solid #ffffff1a!important}
+body #v-ai .dx-msgs>*{max-width:760px;margin-inline:auto;width:100%}
+body #v-ai .dx-form{max-width:760px;margin-inline:auto;border-radius:28px!important;background:#151517!important;border:1px solid #ffffff1f!important;box-shadow:0 14px 40px #000a!important}
+body #v-ai .dx-form:focus-within{border-color:#ffffff66!important}
+body #v-ai #aiClip,body #v-ai .ax-send{border-radius:99px!important}
+body #v-ai .ax-send{background:#fff!important;color:#000!important}
+body #v-ai .ax-sugg button{border-radius:16px!important;background:#101012!important;border:1px solid #ffffff17!important}
+body #v-ai .ax-sugg button:hover{border-color:#ffffff66!important;background:#18181b!important}
+body #v-ai .dx-typing{text-align:center;color:#777}
+body #v-ai .ax::before{display:none}
+body #v-ai .dx-side{border-color:#ffffff14!important}
+body #v-ai .ax-orb{background:#fff!important;color:#000!important;box-shadow:0 0 44px #ffffff40!important}
+body #v-ai .ax{position:relative}
+body #v-ai select{position:absolute;top:14px;right:18px;left:auto;width:auto;max-width:230px;z-index:3}
+body #v-ai select+select{right:260px}
+body #v-ai img.ax-orb{width:84px;height:84px;padding:0;background:none!important;border-radius:22px;box-shadow:0 0 70px #7c5cf699!important}
+body #v-ai .ax{background:radial-gradient(60% 45% at 62% 0%,#4c2a9a55,transparent),radial-gradient(45% 35% at 85% 100%,#0e749044,transparent),#000!important}

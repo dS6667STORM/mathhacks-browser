@@ -11,3 +11,5 @@ html:not(.on-ntp) #obWall,#lumenBg{display:none}
 .ntp{background:transparent!important;z-index:1}
 .fav{transition:transform .15s,border-color .15s}
 .fav:hover{transform:translateY(-3px);border-color:#cfd2da}
+
+.gk-devtools[hidden]{display:none!important}

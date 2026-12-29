@@ -1,0 +1,21 @@
+:root{--split:50%}
+.window.split-left,.window.split-right{top:0!important;height:100%!important}
+.window.split-left{left:0!important;width:var(--split)!important}
+.window.split-right{left:var(--split)!important;width:calc(100% - var(--split))!important}
+.window.split-left .win-header,.window.split-right .win-header{transform:none!important;opacity:1!important;pointer-events:auto!important}
+.split-btn{background:none;border:0;color:#fff;cursor:pointer;font-size:16px}
+#split-bar{display:none;position:fixed;top:0;bottom:0;left:calc(var(--split) - 4px);width:8px;background:#888a;cursor:col-resize;z-index:99999;touch-action:none}
+body.resizing iframe{pointer-events:none}
+.mh-msg{white-space:pre-wrap;padding:8px 12px;margin:6px;border-radius:12px;background:#ffffff18;color:#fff}.mh-msg.me{background:#3b5bdb;margin-left:40px}
+.window.split-left .win-body,.window.split-right .win-body{box-sizing:border-box;padding-top:45px}
+body:has(#app-drawer.open) #split-bar{display:none!important}
+
+#mh-tour{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;background:rgba(8,8,14,.45);backdrop-filter:blur(14px);font-family:system-ui,sans-serif;color:#f4f4f7}
+#mh-tour .card{width:min(540px,92vw);max-height:90vh;display:flex;flex-direction:column;gap:12px;padding:28px;border-radius:20px;background:#181822;border:1px solid #32323f;box-shadow:0 30px 80px #0008}
+#mh-tour h2,#mh-tour p{margin:0}#mh-tour p{color:#b4b4c2}
+#mh-tour .dots{display:flex;gap:6px}#mh-tour .dots i{width:22px;height:4px;border-radius:2px;background:#3a3a48}#mh-tour .dots i.on{background:var(--mh-accent)}
+#mh-tour .body{display:flex;flex-wrap:wrap;gap:10px;overflow:auto;max-height:42vh;padding:4px}
+#mh-tour button,#mh-tour input{font:600 14px system-ui;color:inherit;background:#242431;border:1px solid #3a3a48;border-radius:10px;padding:10px 14px;cursor:pointer}
+#mh-tour input{width:100%;cursor:text}#mh-tour .dot{width:44px;height:44px;border-radius:50%}
+#mh-tour .wall{flex:1 1 140px}#mh-tour .on:is(.dot,.wall){outline:3px solid var(--mh-accent);outline-offset:1px}
+#mh-tour footer{display:flex;justify-content:space-between;gap:8px}#mh-tour .go{background:var(--mh-accent);border-color:var(--mh-accent);color:#fff}

@@ -527,7 +527,7 @@
   // Video ads come from YouTube's own servers, so blocking addresses can't stop them.
   // Like uBlock Origin, remove the ad entries from the player data before the player reads it.
   var ADBLOCK = !!(document.currentScript && document.currentScript.getAttribute('data-ab') === '1');
-  if (ADBLOCK && /(^|\.)youtube\.com$/.test(HOST)) {
+  if (ADBLOCK && /(?:^|; )__pd_ytab=1(?:;|$)/.test(RAW_COOKIE) && /(^|\.)youtube\.com$/.test(HOST)) {
     guard(function () {
       var KEYS = ['adPlacements', 'adSlots', 'playerAds'];
       var prune = function (o) {

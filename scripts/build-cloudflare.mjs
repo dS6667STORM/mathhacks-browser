@@ -10,6 +10,8 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { loadHaloCatalog, rankedWeb, normName } from "../lib/halo-catalog.js";
 import { libraryHosts, loadLibrary } from "../lib/games.js";
+import { fill, policy } from "../lib/shield.js";
+import { createHash } from "node:crypto";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pub = path.join(root, "public");
@@ -34,7 +36,10 @@ fs.cpSync(pub, out, {
 // Typeset math for the AI page
 fs.cpSync(path.join(root, "node_modules/katex/dist"), path.join(out, "eng/katex"), { recursive: true, filter: (f) => !/contrib|\.mjs$|README/.test(f) });
 
-// Halo Engine runs as a separate Node service; Workers only host the Mathhacks frontend.
+// Halo needs a Node server. Here Scramjet and Ultraviolet open websites (js/engine.js notices), over the Worker's own relay.
+const mod = (p) => path.join(root, "node_modules", p), engine = (from, to) => { if (!fs.existsSync(from)) { console.error("missing " + from + ". Run npm install first."); process.exit(1); } fs.cpSync(from, path.join(out, to), { recursive: true, filter: (f) => !/\.map$/.test(f) }); };
+engine(mod("@titaniumnetwork-dev/ultraviolet/dist"), "eng/uv/dist"); engine(mod("@mercuryworkshop/scramjet/dist"), "eng/sj/dist"); engine(mod("@mercuryworkshop/bare-mux/dist"), "eng/baremux"); engine(mod("@mercuryworkshop/epoxy-transport/dist"), "eng/epoxy");
+for (const p of ["sj2", "sj3", "sjc2", "sjc3", "epoxy3"]) engine(mod(p + "/dist"), "eng/pkg/" + p);
 
 // 3. Catalogs (same logic as buildGames() in server.js)
 const gamesDir = path.join(pub, "games");
@@ -101,7 +106,14 @@ put("library.json", library);
 put("allowed-hosts.json", [...hosts]);
 put("astra.json", astra);
 
-// 4. Headers for static files (Worker-generated responses set their own)
+// 4. Scripts and styles get a fingerprint of their contents in their address, as the Node server does, and every page its policy.
+const ver = (f) => createHash("sha1").update(fs.readFileSync(f)).digest("hex").slice(0, 10), pages = [];
+(function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name), rel = "/" + posix(path.relative(out, p)); if (e.isDirectory()) { if (!/^\/(eng|_data|img|games)$/.test(rel)) walk(p); continue; } if (!e.name.endsWith(".html")) continue;
+  let html = fs.readFileSync(p, "utf8"); if (!/<base\b/i.test(html)) { html = html.replace(/\b(src|href)="([^"?#:]+\.(?:js|css))(?:\?v=[\w.]*)?"/g, (all, a, name) => { const f = name.startsWith("/") ? path.join(out, name) : path.join(d, name); return fs.existsSync(f) ? `${a}="${name}?v=${ver(f)}"` : all; }); fs.writeFileSync(p, html); }
+  pages.push([rel, fill(policy(rel, html), "", "", true)]); } })(out);
+const ruleFor = ([rel, csp]) => (rel.endsWith("/index.html") ? [rel.slice(0, -10)] : [rel, rel.slice(0, -5)]).map((r) => `${encodeURI(r)}\n  Content-Security-Policy: ${csp}\n`).join("");
+
+// 5. Headers for static files (Worker-generated responses set their own)
 fs.writeFileSync(path.join(out, "_headers"), `/*
   X-Content-Type-Options: nosniff
   X-Frame-Options: SAMEORIGIN
@@ -124,9 +136,9 @@ fs.writeFileSync(path.join(out, "_headers"), `/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /_data/*
   Cache-Control: no-cache
-`);
+${pages.map(ruleFor).join("")}`);
 
-// 5. Report + limits check
+// 6. Report + limits check
 let files = 0, big = [];
 (function walk(d) {
   for (const e of fs.readdirSync(d, { withFileTypes: true })) {

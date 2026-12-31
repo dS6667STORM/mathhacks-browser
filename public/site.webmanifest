@@ -1,0 +1,23 @@
+{
+  "name": "Math Hacks",
+  "short_name": "Math Hacks",
+  "description": "Games, web, AI and a whole computer, on one page.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "background_color": "#07080c",
+  "theme_color": "#07080c",
+  "categories": ["games", "education", "utilities"],
+  "icons": [
+    { "src": "/img/app-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/img/app-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/img/app-mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Games", "url": "/#go=games", "icons": [{ "src": "/img/app-192.png", "sizes": "192x192" }] },
+    { "name": "Desktop", "url": "/desktop/", "icons": [{ "src": "/img/app-192.png", "sizes": "192x192" }] },
+    { "name": "Math Hacks AI", "url": "/#go=ai", "icons": [{ "src": "/img/app-192.png", "sizes": "192x192" }] }
+  ]
+}

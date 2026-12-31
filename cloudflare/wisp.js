@@ -13,7 +13,7 @@ const enc = new TextEncoder(), dec = new TextDecoder();
 const AD_HOSTS = ["doubleclick.net", "googlesyndication.com", "googleadservices.com", "googletagservices.com", "adnxs.com", "adsrvr.org", "taboola.com", "outbrain.com", "criteo.com", "exoclick.com", "popads.net", "popcash.net", "adsterra.com", "propellerads.com", "zedo.com", "rubiconproject.com", "pubmatic.com", "casalemedia.com", "scorecardresearch.com", "hotjar.com", "quantserve.com", "trafficjunky.net", "monetag.com", "clickadu.com", "hilltopads.net"];
 const AD_RE = new RegExp("(^|\\.)(" + AD_HOSTS.map((h) => h.replace(/\./g, "\\.")).join("|") + ")$", "i");
 
-const DEFAULT_BLOCKED_PORTS = "25,465,587,135,137-139,445,1433,3306,3389,5432,6379,11211,27017";
+const DEFAULT_BLOCKED_PORTS = "1-79,110,111,119,135-139,143,161,389,445,465,514,587,636,873,993,995,1433,1521,2049,2375,2376,3306,3389,5432,5900,5985,6379,6667,9200,11211,27017";
 function parsePorts(spec) {
   const set = new Set();
   for (const part of String(spec).split(",")) {
@@ -35,6 +35,10 @@ function privateLiteral(h) {
 export function handleWisp(request, env) {
   if ((request.headers.get("Upgrade") || "").toLowerCase() !== "websocket")
     return new Response("This is the Wisp endpoint. It only accepts WebSocket connections.", { status: 426 });
+
+  // Only pages of this site: an open relay gets found and used for spam.
+  let from = ""; try { from = new URL(request.headers.get("Origin")).host; } catch {}
+  if (from !== new URL(request.url).host && !String(env.WISP_ORIGINS || "").split(",").map((o) => o.trim().replace(/^https?:\/\//, "")).includes(from)) return new Response("The relay only answers this site's own pages.", { status: 403 });
 
   // Hybrid mode: relay the WebSocket to a Wisp server you run elsewhere (VPS, EC2, Fly...). Full site support, no Cloudflare TCP limits.
   if (env.WISP_UPSTREAM) {

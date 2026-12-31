@@ -1714,6 +1714,9 @@ function handleResponse(req, res, up, target, cacheKey, noStore) {
   // Strict tracking protection: other sites' content on a page can't set cookies.
   const cookies = req.pdNoCookies ? [] : (up.headers['set-cookie'] || []).map((c) => rewriteSetCookie(c, target, secure, jarPrefix(req))).filter(Boolean);
   if (cookies.length) cookies.push(...cookieBudget(req, cookies));
+  // A file instead of a page: the page in the frame stays where it is, and nothing in it would ever say the wait is over.
+  // So the browser around it is told, with a note that lasts a few seconds (js/engine.js reads it).
+  if (EMBEDDED && /^(document|iframe|frame)$/.test(req.headers['sec-fetch-dest'] || '') && up.statusCode === 200 && safety.isDownload(up.headers)) cookies.push(`__pd_dl=${encodeURIComponent((safety.downloadName(up.headers, target) || 'file').slice(0, 120))}; Path=/; Max-Age=20; SameSite=Lax`);
 
   // Downloads you open in a tab: block ones from malware sites, and warn before program files.
   if (status === 200 && !req.pdDownloadOk && isNavDest(req.headers['sec-fetch-dest']) && safety.isDownload(up.headers)) {

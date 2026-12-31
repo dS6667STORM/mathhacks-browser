@@ -5,7 +5,7 @@ import { handleWisp } from "./wisp.js";
 import { FILE_TYPES, HERE, preparePage } from "../lib/game-page.js";
 export { Hub } from "./hub.js";
 
-const VERSION = "2.1.1-cf";
+import { version as VERSION } from "../package.json";
 const JSON_HDR = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
 const json = (o, status = 200, extra = {}) => new Response(JSON.stringify(o), { status, headers: { ...JSON_HDR, ...extra } });
 const text = (s, status = 200, extra = {}) => new Response(s, { status, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", ...extra } });
@@ -255,10 +255,13 @@ export default {
       else if (p === "/api/diagnostics") resp = json({ ok: true, version: VERSION, service: "math-hacks-browser", time: new Date().toISOString(), runtime: "cloudflare-workers",
         features: { ai_configured: Boolean(env.ANTHROPIC_API_KEY), tmdb_configured: Boolean(env.TMDB_TOKEN || env.TMDB_API_KEY), chat_enabled: !env.CHAT_DISABLED, wisp_mode: env.WISP_UPSTREAM ? "upstream" : "workers-tcp" },
         paths: { halo_engine: true, public: true }, note: "Client-side proxy, SW, WebRTC and game status are reported by the browser Diagnostics view. No secrets, cookies or private session data are included." });
+      else if (p === "/api/engine") resp = json({ halo: false, wisp: true, apart: false }); // js/engine.js: use Scramjet here
+      else if (p === "/api/wisp") resp = json({ on: true, reason: "" });
+      else if (p === "/api/near") resp = json({ error: "Not on this server." }, 404);
       else if (p === "/api/ai/status") resp = json({ ready: Boolean(env.ANTHROPIC_API_KEY) });
       else if (p === "/api/chat" && request.method === "POST") resp = await chat(request, env, ip);
       else if (p === "/api/online") resp = await hub();
-      else if (/^\/api\/(acct|voice)\/|^\/api\/gifs?$/.test(p)) resp = await hub();
+      else if (/^\/api\/(acct|voice|cherry)\/|^\/api\/gifs?$/.test(p)) resp = await hub();
       else if (p.startsWith("/api/room/")) resp = env.CHAT_DISABLED ? json({ error: "Chat is turned off." }, 503) : await hub();
       else if (p === "/api/games") {
         resp = await env.ASSETS.fetch(new Request(new URL("/_data/games.json", url.origin), { headers: request.headers }));

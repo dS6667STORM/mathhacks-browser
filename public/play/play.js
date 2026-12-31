@@ -156,16 +156,20 @@
     more = new IntersectionObserver((e) => { if (e[0].isIntersecting) add(); }, { root: page, rootMargin: "900px" }); add(); if (n < list.length) more.observe(end); return [box, end];
   }
   const nothing = (t, d, label, fn) => el("div", { className: "none" }, el("b", { textContent: t }), d, label ? el("div", {}, el("button", { type: "button", textContent: label, onclick: fn })) : null);
+  // One game big on top of its shelf: another one each time, from the best known ones that have a real picture.
+  function stage(list) {
+    const good = list.filter((g) => g.shot && (g.art || g.pic)).slice(0, 14); if (good.length < 2) return ""; let n = Math.floor(Math.random() * good.length); const box = el("div", { className: "stage" }), show = () => { const g = good[n % good.length]; box.replaceChildren(el("img", { className: "gback", src: shotOf(g), alt: "" }), el("div", { className: "gin" }, el("small", { textContent: genre === "All" ? "Worth a try" : "Popular in " + genre }), el("h2", { textContent: g.name, className: g.name.length > 16 ? "long" : "" }), el("div", { className: "acts" }, el("button", { type: "button", className: "play", data: { nav: "" }, onclick: (e) => play(g, e.currentTarget) }, glyph("play"), "Play"), starBtn(g), el("button", { type: "button", className: "round", data: { nav: "" }, title: "Another one", aria: { label: "Another one" }, onclick: () => { n++; show(); } }, glyph("next")))), el("div", { className: "gface" }, cover(g))); }; show(); return box;
+  }
   function library() {
     const all = games.filter((g) => !g.cloud), count = {}; for (const g of all) if (!g.quiet && g.genre) count[g.genre] = (count[g.genre] || 0) + 1;
     const names = Object.keys(count).sort((a, b) => count[b] - count[a]), test = PICK[genre] || ((g) => g.genre === genre && !g.quiet); if (!PICK[genre] && !count[genre]) genre = "All";
     let list = all.filter(test); const r = recent(), t = times();
     list = genre === "Recently played" ? played().filter((g) => !g.cloud) : sort === "az" ? list.sort((a, b) => a._n.localeCompare(b._n)) : sort === "time" ? list.sort((a, b) => (t[b.id] || 0) - (t[a.id] || 0) || b.pop - a.pop) : sort === "recent" ? list.sort((a, b) => (r[b.id] || 0) - (r[a.id] || 0) || b.pop - a.pop) : list.sort((a, b) => (b.quiet ? 0 : b.pop) - (a.quiet ? 0 : a.pop));
-    const btn = (n, c) => el("button", { type: "button", className: n === genre ? "on" : "", data: { nav: "" }, onclick: () => go_("library", n) }, n, c ? el("small", { textContent: c.toLocaleString() }) : null);
+    const btn = (n, c) => el("button", { type: "button", className: n === genre ? "on" : "", style: "--h:" + hue(n + "x"), data: { nav: "" }, onclick: () => go_("library", n) }, el("i", { textContent: ({ All: "▦", Favorites: "★", "Recently played": "↺", "Two players": "2", "Retro consoles": "◉" })[n] || n[0] }), el("span", { textContent: n }), c ? el("small", { textContent: c.toLocaleString() }) : null);
     const pick = el("select", { aria: { label: "Sort" }, onchange: () => { sort = pick.value; library(); } }, ...[["pop", "Popular first"], ["az", "A to Z"], ["recent", "Recently played"], ["time", "Most played"]].map(([v, n]) => el("option", { value: v, textContent: n, selected: v === sort })));
     const empty = genre === "Favorites" ? nothing("No favorites yet", "Press the star on any game to keep it here.") : nothing("Nothing here yet", "Games you play will show up here.", "Browse all games", () => go_("library", "All"));
     page.replaceChildren(el("div", { className: "lib" }, el("div", { className: "genres" }, btn("All", all.length), btn("Favorites"), btn("Recently played"), el("hr"), btn("Two players", all.filter((g) => g.two).length), btn("Retro consoles", all.filter((g) => g.console).length), el("hr"), ...names.map((n) => btn(n, count[n]))),
-      el("section", {}, el("div", { className: "libhead" }, el("div", {}, el("h1", { textContent: genre === "All" ? "All games" : genre }), el("p", { textContent: `${list.length.toLocaleString()} game${list.length === 1 ? "" : "s"}` })), pick), ...(list.length ? grid(list, genre === "All" || !count[genre]) : [empty]))));
+      el("section", {}, stage(list), el("div", { className: "libhead" }, el("div", {}, el("h1", { textContent: genre === "All" ? "All games" : genre }), el("p", { textContent: `${list.length.toLocaleString()} game${list.length === 1 ? "" : "s"}` })), pick), ...(list.length ? grid(list, genre === "All" || !count[genre]) : [empty]))));
     $(".genres .on")?.scrollIntoView({ block: "nearest", inline: "center" });
   }
   function results(q) {

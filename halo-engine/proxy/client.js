@@ -179,10 +179,11 @@
   try { if (window.parent !== window && typeof window.parent.__pdFrameEvent === 'function') UI = window.parent; } catch (e) {}
 
   // ----- the app around this page -----
-  // AWAY: this page is a frame of the app, which has another address. The page says where it is and
+  // AWAY: this page is a frame of the app, which usually has another address (when it has the same one, it is the frame
+  // around this page that isn't a page of ours). The page says where it is and
   // passes on the app's keyboard shortcuts; the app may ask it to go back, reload, change the volume...
   var AWAY = false, VOLUME = 1;
-  try { void window.parent.document; } catch (e) { AWAY = !!APP && window.parent !== window; }
+  try { void window.parent.document; AWAY = !!APP && window.parent !== window && !('__pdDocId' in window.parent); } catch (e) { AWAY = !!APP && window.parent !== window; }
   var appWindow = window.parent;
   var toApp = function (m) { try { appWindow.postMessage(m, APP); } catch (e) {} };
   // In a normal browser this page would be the top one, so scripts look at parent.location without
@@ -195,7 +196,7 @@
     document.addEventListener('submit', function (e) { home(e.target); home(e.submitter); }, true);
     document.addEventListener('DOMContentLoaded', function () { home(document.querySelector('base[target]')); });
   });
-  function whereAmI(type) { toApp({ __pd: type, url: realHref(), title: document.title, doc: window.__pdDocId }); }
+  function whereAmI(type) { var n = window.navigation || {}; toApp({ __pd: type, url: realHref(), title: document.title, doc: window.__pdDocId, back: n.canGoBack, forward: n.canGoForward }); }
   if (AWAY) guard(function () {
     var originOf = Object.getOwnPropertyDescriptor(MessageEvent.prototype, 'origin').get;
     var sourceOf = Object.getOwnPropertyDescriptor(MessageEvent.prototype, 'source').get;
@@ -239,13 +240,14 @@
       if (d.what === 'back') history.back();
       else if (d.what === 'forward') history.forward();
       else if (d.what === 'reload') location.reload();
+      else if (d.what === 'stop') { window.stop(); whereAmI('ready'); }
       else if (d.what === 'volume') {
         VOLUME = Math.max(0, Math.min(1, +d.v || 0));
         document.querySelectorAll('audio,video').forEach(function (m) { if (!asked.has(m)) asked.set(m, ownVolume.get.call(m)); loud(m); });
         gains.forEach(function (g) { try { g.gain.value = VOLUME; } catch (x) {} });
       } else if (d.what === 'look') { // is there anything on this page yet?
         var b = document.body;
-        toApp({ __pd: 'look', id: d.id, text: (b && b.innerText || '').trim().slice(0, 300), things: document.querySelectorAll(THINGS).length, sound: [].some.call(document.querySelectorAll('audio,video'), function (m) { return !m.paused && !m.muted; }) });
+        toApp({ __pd: 'look', id: d.id, text: (b && b.innerText || '').trim().slice(0, 300), things: document.querySelectorAll(THINGS).length, found: !!d.find && new RegExp(d.find, 'i').test(b && b.innerText || ''), sound: [].some.call(document.querySelectorAll('audio,video'), function (m) { return !m.paused && !m.muted; }) });
       } else if (d.what === 'start') { // emulator pages put one more Play button in the way
         var p = document.querySelector('#startButton');
         if (p && /^\s*play\s*$/i.test(p.textContent)) p.click();

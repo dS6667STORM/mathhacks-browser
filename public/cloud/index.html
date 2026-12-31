@@ -1,1 +1,21 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cloud gaming</title><link rel="stylesheet" href="app.css?v=2"><style>html{color-scheme:dark;scrollbar-width:thin;scrollbar-color:#444 transparent}:root{--plu-base:#0a0b11;--plu-height-1:#151822;--plu-height-2:#212533;--plu-muted:#99a1b3;--plu-highlight:#fafafa;--accent:#fafafa;--accent-rgb:250,250,250}html,body,#root{margin:0;height:100%;background:#0a0b11;color:#fafafa;font-family:Inter,"Segoe UI",system-ui}#root{position:relative}*{box-sizing:border-box}</style><div id="root"></div><script src="app.js?v=2"></script>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cloud gaming</title>
+<meta name="theme-color" content="#07080c">
+<link rel="icon" href="/img/mathhacks-logo.svg">
+<link rel="stylesheet" href="hub.css?v=1">
+</head>
+<body>
+<header>
+  <div><h1>Cloud gaming</h1><p id="lead">Big games, run by the people who make them. They open in a tab of their own.</p></div>
+  <div id="tabs" role="tablist" aria-label="Cloud gaming"><button type="button" role="tab" id="t-big" aria-controls="big" aria-selected="true">Big games</button><button type="button" role="tab" id="t-quick" aria-controls="quick" aria-selected="false">No account</button></div>
+</header>
+<main id="big" role="tabpanel" aria-labelledby="t-big"></main>
+<section id="quick" role="tabpanel" aria-labelledby="t-quick" hidden></section>
+<noscript>Cloud gaming needs JavaScript.</noscript>
+<script src="hub.js?v=1"></script>
+</body>
+</html>

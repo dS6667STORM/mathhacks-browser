@@ -3,6 +3,7 @@ import { attach, get } from "./fs-shim.js";
 import { mountChat } from "../lib/chat.js";
 import { mountSocial } from "../lib/social.js";
 import { mountGifs } from "../lib/gifs.js";
+import { mountCherry } from "../lib/cherry.js";
 
 const TYPES = { png: "image/png", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp" };
 
@@ -86,6 +87,7 @@ export class Hub {
       mountGifs(app);
       mountChat(app, express);
       mountSocial(app, express);
+      mountCherry(app, express);
       this.handle = handle;
     });
   }

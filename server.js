@@ -4,15 +4,16 @@ import express from "express";
 import compression from "compression";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import dns from "node:dns";
 import net from "node:net";
 
-import { mountExtras, precompressedStatic, cachedJson } from "./lib/extras.js";
+import { mountExtras, precompressedStatic, cachedJson, cinemaReady } from "./lib/extras.js";
 import { uvPath } from "@titaniumnetwork-dev/ultraviolet";
-import { server as wisp } from "@mercuryworkshop/wisp-js/server";
+import { mountWisp } from "./lib/wisp.js";
 import { mountHalo } from "./lib/halo-gateway.js";
 import { viewWall } from "./lib/view-wall.js";
 import { system, atHome } from "./lib/system.js";
@@ -20,6 +21,7 @@ import { mountAi, configured as aiProviders } from "./lib/ai.js";
 import { mountGifs } from "./lib/gifs.js";
 import { mountSocial } from "./lib/social.js";
 import { mountChat } from "./lib/chat.js";
+import { mountCherry } from "./lib/cherry.js";
 import { loadHaloCatalog, normName } from "./lib/halo-catalog.js";
 import { loadLibrary, libraryHosts } from "./lib/games.js";
 
@@ -33,6 +35,7 @@ const envList = (k, d) => (process.env[k] === undefined ? d : process.env[k].spl
 const require = createRequire(import.meta.url);
 const proxyaddr = require("proxy-addr");
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const VERSION = JSON.parse(fs.readFileSync(path.join(__dirname, "package.json"), "utf8")).version;
 
 const app = express();
 // ---------------- Client IP behind Cloudflare / AWS ----------------
@@ -61,24 +64,25 @@ app.disable("x-powered-by");
 app.use(["/api"], (req, res, next) => { res.setHeader("Cache-Control", "no-store"); next(); });
 app.get("/healthz", (req, res) => res.status(200).type("text").send("ok"));
 app.get("/api/health", (req, res) => res.set("Cache-Control", "no-store").json({
-  ok: true, service: "math-hacks-browser", version: "2.1.0",
-  cinema: fs.existsSync(path.join(__dirname, "public", "cinema", "index.html")),
+  ok: true, service: "math-hacks-browser", version: VERSION, runtime: "node", halo: true,
+  cinema: cinemaReady(),
   ai_configured: aiProviders().length > 0,
   uptime_seconds: Math.floor(process.uptime()), memory_mb: Math.round(process.memoryUsage().rss / 1048576),
   time: new Date().toISOString()
 }));
-app.get("/api/engine", (req, res) => res.set("Cache-Control", "no-store").json({ ...halo.stats(), ...(atHome(req) ? {} : { load: undefined, net: undefined }), apart: !!wall.viewFor(req), uptime: Math.floor(process.uptime()) }));
+app.get("/api/engine", (req, res) => res.set("Cache-Control", "no-store").json({ ...halo.stats(), ...(atHome(req) ? {} : { load: undefined, net: undefined }), apart: !!wall.viewFor(req), near: wall.near(req), wisp: relay.stats().on, uptime: Math.floor(process.uptime()) }));
 app.get("/api/system", async (req, res) => (atHome(req) ? res.json(await system(halo)) : res.status(404).json({ error: "Only shown on the computer this site runs on." })));
+// A visitor whose network blocks the pages' own address (js/engine.js found out) gets pages on this one, for a few hours.
+app.post("/api/near", (req, res) => (wall.setNear(req, res, req.query.on !== "0") ? res.json({ ok: true }) : res.status(403).json({ error: "Only this site's own pages can ask for that." })));
 app.get("/api/diagnostics", (req, res) => {
-  const mem = process.memoryUsage();
+  const mem = process.memoryUsage(), here = atHome(req);
   res.set("Cache-Control", "no-store").json({
     ok: true,
-    version: "2.1.0",
+    version: VERSION,
     service: "math-hacks-browser",
     time: new Date().toISOString(),
     uptime_seconds: Math.floor(process.uptime()),
-    node: process.version,
-    platform: process.platform,
+    ...(here ? { node: process.version, platform: process.platform } : {}), // a visitor has no use for these, an attacker does
     memory: {
       rss_mb: Math.round(mem.rss / 1048576),
       heap_used_mb: Math.round(mem.heapUsed / 1048576),
@@ -86,8 +90,10 @@ app.get("/api/diagnostics", (req, res) => {
       external_mb: Math.round(mem.external / 1048576),
     },
     features: {
-      cinema: fs.existsSync(path.join(__dirname, "public", "cinema", "index.html")),
+      cinema: cinemaReady(),
       ai_configured: aiProviders().length > 0,
+      relay: relay.stats().on,
+      websites_apart: !!wall.viewFor(req),
       behind_cloudflare: Boolean(process.env.BEHIND_CLOUDFLARE === "1"),
     },
     paths: {
@@ -101,9 +107,10 @@ app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "SAMEORIGIN");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-  // The camera is only for taking a profile picture on the desktop.
-  res.setHeader("Permissions-Policy", `camera=(${req.path.startsWith("/desktop/") ? "self" : ""}), microphone=(self), geolocation=()`);
+  // The camera is for profile pictures on the desktop and for video calls in Cherry, and always asks first.
+  res.setHeader("Permissions-Policy", `camera=(${/^\/($|desktop\/|cherry\/)/.test(req.path) ? "self" : ""}), microphone=(self), display-capture=(self), geolocation=()`);
   res.setHeader("X-DNS-Prefetch-Control", "off");
+  res.setHeader("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
   if (req.secure) res.setHeader("Strict-Transport-Security", "max-age=15552000; includeSubDomains");
   next();
 });
@@ -182,6 +189,7 @@ app.get("/api/games", (req, res, next) => { res.setHeader("X-Halo", "1"); next()
 mountGifs(app);
 const chat = mountChat(app, express);
 mountSocial(app, express);
+mountCherry(app, express);
 
 // Cinema TMDB relay, game page loader, cloud catalog (see lib/extras.js)
 const allowedGameHosts = new Set();
@@ -213,7 +221,7 @@ const publicCC = (f) => (f.ext === ".html" || /(^|\/)sw\.js$/.test(f.rel) ? "no-
 // /library holds ~22k tiny per-game stub pages. Keeping them out of this in-memory store cuts startup (no 22k-entry
 // directory walk) and RAM (the store keeps every file it serves); express.static below serves them straight from disk.
 const inLibrary = (r) => r === "/library" || r.startsWith("/library/");
-app.use(precompressedStatic(path.join(__dirname, "public"), { prewarm: false, cacheControl: publicCC, exclude: inLibrary }));
+app.use(precompressedStatic(path.join(__dirname, "public"), { prewarm: false, cacheControl: publicCC, exclude: inLibrary, viewFor: wall.viewFor }));
 app.use("/cinema", express.static(cinemaDir, {
   index: "index.html",
   extensions: ["html"],
@@ -223,10 +231,11 @@ app.use("/cinema", express.static(cinemaDir, {
   },
 }));
 
+const STUB_POLICY = `default-src 'none'; img-src 'self' https:; style-src 'self' 'unsafe-inline'; script-src 'unsafe-hashes' 'sha256-${createHash("sha256").update("this.remove()").digest("base64")}'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'`;
 app.use(express.static(path.join(__dirname, "public"), {
   extensions: ["html"],
   setHeaders: (res, file) => {
-    if (file.includes(path.sep + "library" + path.sep)) res.setHeader("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400");
+    if (file.includes(path.sep + "library" + path.sep)) { res.setHeader("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400"); res.setHeader("Content-Security-Policy", STUB_POLICY); }
     else if (file.endsWith("sw.js") || file.endsWith(".html")) res.setHeader("Cache-Control", "no-cache"); // always revalidate (cheap 304)
     else if (/\.(jpe?g|png|webp|svg|woff2?)$/i.test(file)) res.setHeader("Cache-Control", "public, max-age=604800");
     else cc(3600)(res);
@@ -247,11 +256,8 @@ app.use("/eng/sj/dist", express.static(path.join(__dirname, "node_modules/@mercu
 app.use("/eng/baremux", express.static(path.join(__dirname, "node_modules/@mercuryworkshop/bare-mux/dist")));
 app.use("/eng/epoxy", express.static(path.join(__dirname, "node_modules/@mercuryworkshop/epoxy-transport/dist")));
 for (const p of ["sj2","sj3","sjc2","sjc3","epoxy3"]) app.use("/eng/pkg/" + p, express.static(path.join(__dirname, "node_modules", p, "dist")));
-// Wisp has no login check, so it stays off when the app is password protected.
-server.on("upgrade", (req, sock, head) => {
-  if (req.url === "/wisp/" && !process.env.ACCESS_PASSWORD) wisp.routeRequest(req, sock, head);
-  else if (req.url === "/wisp/") sock.destroy();
-});
+// The relay for Scramjet and Ultraviolet, with limits (lib/wisp.js). It has no login check, so it is off on a site with a password.
+const relay = mountWisp(app, server, { clientIp });
 const halo = mountHalo(server, __dirname, { clientIp, wall });
 // An address this site doesn't have usually belongs to a page open in the proxy (a reload, or a link built by a script).
 app.use((req, res, next) => { if (!halo.fallback(req, res)) next(); });

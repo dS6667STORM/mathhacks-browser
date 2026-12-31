@@ -2,15 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Math Hacks</title>
 <meta name="description" content="Games, web, AI and a whole computer, on one page.">
 <meta name="theme-color" content="#07080c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Math Hacks">
 <link rel="icon" id="favicon" href="/img/mathhacks-logo.svg">
+<link rel="apple-touch-icon" href="/img/app-180.png">
+<link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/site.css?v=1">
 </head>
 <body data-page="home">
+<a class="skip" href="#main">Skip to the page</a>
 <div id="back" aria-hidden="true"></div>
 <div id="lead" aria-hidden="true"></div>
 
@@ -22,10 +28,11 @@
   <button type="button" id="toTabs" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.500h16V18a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 18zM4 8.500V6a1.500 1.500 0 0 1 1.500-1.500h5L12.500 8.500"/></svg><span>Open pages</span><em id="tabCount">0</em></button>
   <button type="button" data-view="ai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4l1.900 5.600L18.500 11.500l-5.600 1.900L11 19l-1.900-5.600L3.500 11.500l5.600-1.900zM19 3.500v4M17 5.500h4"/></svg><span>AI</span></button>
   <button type="button" data-view="chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.500c4.700 0 8.500 3.200 8.500 7.200s-3.800 7.200-8.500 7.200c-1 0-2-.1-2.900-.4L4.500 20l1.200-3.600a6.600 6.600 0 0 1-2.200-4.700c0-4 3.800-7.200 8.500-7.200z"/></svg><span>Chat</span></button>
+  <button type="button" data-view="cherry"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 14c.5-5 3-9 8-11M15.500 13c0-4 0-7 .5-10M16 3c2-1.500 4-1 5 0-1.500 1.500-3.500 1.500-5 0zM7.500 21a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM16 20a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z"/></svg><span>Cherry</span></button>
   <button type="button" data-view="music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l11-2v12M9 18a2.700 2.700 0 1 1-5.400 0A2.700 2.700 0 0 1 9 18zM20 16a2.700 2.700 0 1 1-5.400 0 2.700 2.700 0 0 1 5.400 0z"/></svg><span>Music</span></button>
   <button type="button" data-view="tv" class="wideonly"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v11H4zM8.500 4L12 8l3.500-4"/></svg><span>TV</span></button>
   <button type="button" id="toDesktop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 5h17v11.500h-17zM9 20h6M12 16.500V20"/></svg><span>Desktop</span></button>
-  <button type="button" id="toMore" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z"/></svg><span>More</span></button>
+  <button type="button" id="toMore" aria-expanded="false" aria-haspopup="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z"/></svg><span>More</span></button>
   <span class="gap"></span>
   <button type="button" data-view="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM9 14.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z"/></svg><span>Settings</span></button>
 </nav>
@@ -36,11 +43,14 @@
   <div id="tabs" role="tablist" aria-label="Open pages" hidden></div>
   <div id="bar">
     <div id="nav"><button type="button" id="tbBack" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" id="tbFwd" title="Forward" aria-label="Forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button type="button" id="tbReload" title="Reload" aria-label="Reload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/></svg></button></div>
-    <form id="omni" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4.500 4.500"/></svg><input id="q" type="text" placeholder="Search games and the web, or type an address" aria-label="Search or enter an address" autocomplete="off" autocapitalize="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="found"><kbd>Ctrl K</kbd><button id="go">Go</button><div id="found" role="listbox" hidden></div></form>
-    <div id="act"><button type="button" id="tbFull" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+    <form id="omni" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4.500 4.500"/></svg><input id="q" type="text" placeholder="Search games and the web, or type an address" aria-label="Search or enter an address" autocomplete="off" autocapitalize="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="found"><kbd>Ctrl K</kbd><button id="go">Go</button><div id="found" role="listbox" aria-label="Suggestions" hidden></div></form>
+    <div id="act"><button type="button" id="tbStar" title="Bookmark this page" aria-label="Bookmark this page" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900-4.300-4.100 5.900-.8z"/></svg></button><button type="button" id="tbFull" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button type="button" id="tbMore" title="More" aria-label="More" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.500h.01M12 12h.01M12 18.500h.01"/></svg></button></div>
     <div id="side"><span id="here" title="People here right now"><b id="uc">1</b></span><time id="clock"></time><button type="button" id="me" aria-label="Your profile"></button></div>
   </div>
+  <div id="note" role="status" hidden></div>
 </header>
+<button type="button" id="unwhole" aria-label="Show the bar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+<div id="menu" role="menu" hidden></div>
 
 <main id="main">
   <section class="view" id="v-home" tabindex="-1">
@@ -54,6 +64,15 @@
   <section class="view frame beside" id="v-cloud" hidden><iframe id="cloudFrame" title="Cloud gaming" allow="fullscreen; autoplay; gamepad; microphone; clipboard-read; clipboard-write"></iframe></section>
   <section class="view frame beside" id="v-manga" hidden><iframe id="mangaFrame" title="Manga" allow="fullscreen"></iframe></section>
 
+  <section class="view frame beside" id="v-cherry" hidden><iframe id="cherryFrame" title="Cherry" allow="camera; microphone; display-capture; autoplay; fullscreen; clipboard-write"></iframe></section>
+  <section class="view frame beside" id="v-cinema" hidden><iframe id="cinemaFrame" title="Movies" allow="fullscreen; autoplay; encrypted-media; picture-in-picture"></iframe></section>
+
+  <section class="view page inner" id="v-library" hidden>
+    <h2 class="title">Your pages</h2><p class="muted">Kept on this device only.</p>
+    <div class="libbar"><div id="libTabs" role="tablist" aria-label="Your pages"><button type="button" role="tab" data-tab="marks">Bookmarks</button><button type="button" role="tab" data-tab="past">History</button></div><input id="libFind" type="search" placeholder="Find a page" aria-label="Find a page" autocomplete="off"><button type="button" class="btn ghost" id="libClear" hidden>Clear history</button></div>
+    <div id="libList"></div>
+  </section>
+
   <section class="view page inner" id="v-apps" hidden>
     <h2 class="title">Apps</h2><p class="muted">They open right here, through Halo.</p>
     <div class="cats" id="lCats"></div><div class="sites" id="lGrid"></div>
@@ -62,13 +81,13 @@
   <section class="view" id="v-chat" hidden>
     <div class="dx">
       <aside class="dx-side">
-        <div class="dx-title">Math Hacks</div>
-        <div class="dx-label">Text channels</div>
+        <div class="dx-title">Chat</div>
+        <div class="dx-label">Rooms</div>
         <nav class="dx-list" id="chList"></nav>
         <button class="dx-me" id="chMe" type="button"></button>
       </aside>
       <div class="dx-main">
-        <header class="dx-bar"><button class="dx-icon dx-burger" id="chMenu" type="button" aria-label="Channels">☰</button><i>#</i><b id="chTitle">general</b><span class="dx-topic" id="chTopic"></span><input class="dx-search" id="chSearch" type="search" placeholder="Search messages" aria-label="Search messages"><button class="dx-icon" id="chPins" type="button" title="Pinned messages" aria-label="Pinned messages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 7 4 4H6l4-4zM12 14v7"/></svg></button><button class="dx-icon" id="chSound" type="button" aria-label="Mention sound"></button><button class="dx-icon" id="chPeople" type="button" title="Show or hide members" aria-label="Members"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.5a6 6 0 0 1 3.5 5.5"/></svg></button></header>
+        <header class="dx-bar"><button class="dx-icon dx-burger" id="chMenu" type="button" aria-label="Channels">☰</button><i>#</i><b id="chTitle">general</b><span class="dx-topic" id="chTopic"></span><input class="dx-search" id="chSearch" type="search" placeholder="Search messages" aria-label="Search messages"><button class="dx-call" id="chCall" type="button" title="Call your friends in Cherry"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l1.500 5-2.500 2a12 12 0 0 0 5 5l2-2.500 5 1.500v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg>Call a friend</button><button class="dx-icon" id="chPins" type="button" title="Pinned messages" aria-label="Pinned messages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 7 4 4H6l4-4zM12 14v7"/></svg></button><button class="dx-icon" id="chSound" type="button" aria-label="Mention sound"></button><button class="dx-icon" id="chPeople" type="button" title="Show or hide members" aria-label="Members"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.5a6 6 0 0 1 3.5 5.5"/></svg></button></header>
         <div class="dx-msgs" id="chMsgs" aria-live="polite"></div>
         <div class="dx-foot">
           <button class="dx-jump" id="chJump" type="button" hidden></button>
@@ -95,6 +114,9 @@
       <div class="card"><h3>Browsing</h3>
         <label>Search with<select id="sEngine"><option value="https://www.bing.com/search?q=%s">Bing</option><option value="https://www.google.com/search?q=%s">Google</option><option value="https://duckduckgo.com/?q=%s">DuckDuckGo</option><option value="https://search.brave.com/search?q=%s">Brave</option></select></label>
         <label class="switch"><input type="checkbox" id="sAdBlock"><span>Block ads and trackers<small>Ads a site builds into its own pages can still show</small></span></label>
+        <label class="switch"><input type="checkbox" id="sRestore"><span>Bring back open pages<small>The pages you had open are there next time</small></span></label>
+        <label class="switch"><input type="checkbox" id="sNoHistory"><span>Don't keep a history</span></label>
+        <button type="button" class="btn ghost" data-view="library">Bookmarks and history</button>
       </div>
       <div class="card"><h3>Tab disguise</h3>
         <label>Show this tab as<select id="sCloak"><option value="">Math Hacks</option><option value="classroom">Google Classroom</option><option value="drive">Google Drive</option><option value="docs">Google Docs</option><option value="canvas">Canvas</option><option value="schoology">Schoology</option></select></label>
@@ -102,17 +124,18 @@
         <label>It opens<input id="sPanicUrl" placeholder="https://classroom.google.com" spellcheck="false"></label>
         <button type="button" class="btn ghost" id="cBlank">Open in a blank tab</button>
       </div>
-      <div class="card" id="healthCard"><h3>Halo engine</h3>
-        <div class="stat"><span class="muted">Connection</span><b id="wms">Checking</b></div>
-        <label>Engine address<input id="sWisp" spellcheck="false" placeholder="This server"></label>
-        <button type="button" class="btn ghost" id="sApply">Save</button><button type="button" class="btn ghost" id="sTest">Test</button><p id="sTestOut" role="status"></p>
-        <pre id="diagOut" hidden></pre>
+      <div class="card" id="healthCard"><h3>Connection</h3><p class="muted">What opens websites for you</p>
+        <div class="stat"><span id="sName">Halo</span><b id="wms" role="status">Checking</b></div><p id="sWhy" class="why"></p>
+        <button type="button" class="btn ghost" id="sConnect">Disconnect</button><button type="button" class="btn ghost" id="sTest">Test it now</button>
+        <label>Engine<select id="sKind"></select></label>
+        <div id="sRelay" hidden><label>Relay address<input id="sWisp" spellcheck="false" autocomplete="off" placeholder="This server's own"></label><button type="button" class="btn ghost" id="sApply">Test and save</button><p id="sTestOut" class="why" role="status"></p></div>
+        <pre id="diagOut" hidden tabindex="0"></pre>
         <button type="button" class="btn ghost" id="sDiag">Run a full check</button><button type="button" class="btn ghost" id="sDiagCopy" hidden>Copy the report</button>
       </div>
-      <div class="card"><h3>Start over</h3><p class="muted">Forgets your apps, tabs, favorites and settings on this device.</p><button type="button" class="btn ghost" id="sClear">Reset everything</button></div>
+      <div class="card"><h3>Start over</h3><p class="muted">Forgets your apps, open pages, favorites, bookmarks, history and settings on this device.</p><button type="button" class="btn ghost" id="sClear">Reset everything</button></div>
     </div>
   </section>
-  <div id="frames"></div>
+  <div id="frames"><div id="cover" hidden></div></div>
 </main>
 
 <dialog id="addApp"><form method="dialog"><h2>Add an app</h2><label>Website address<input id="addUrl" placeholder="example.com" autocomplete="off" spellcheck="false" required></label><p>It shows up on your front page. Right-click it there to remove it.</p><button type="submit" class="btn">Add</button><button type="button" class="btn ghost">Cancel</button></form></dialog>
@@ -128,5 +151,6 @@
 <script src="/desktop/icons.js?v=8"></script>
 <script src="/desktop/wall.js?v=1"></script>
 <script src="/js/home.js?v=1"></script>
+<script src="/cherry/ring.js?v=1"></script>
 </body>
 </html>

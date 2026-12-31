@@ -1,4 +1,5 @@
 /* Math Hacks live chat: channels, replies, reactions, typing, edit/delete, emoji and GIFs. */
+window.mhTicket = async (uid) => { const r = await fetch("/api/acct/ticket", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ uid }), signal: AbortSignal.timeout(12000) }); if (!r.ok) throw new Error("HTTP " + r.status); return (await r.json()).ticket; };
 (() => {
   const root = $("#v-chat"), box = $("#chMsgs"), input = $("#chIn"), pop = $("#chPop");
   const EMOJI = "😀 😂 🤣 😊 😍 😎 🤔 😅 😭 😤 😴 🤯 🥳 😇 🙃 😬 👍 👎 👏 🙌 🙏 💪 🤝 👀 🔥 ✨ 🎉 💯 ❤️ 💔 💀 🤡 🐐 🐸 🐱 🐶 🍕 🍔 🌮 🍿 ⚽ 🏀 🎮 🎧 🎵 📚 ✏️ 🧠 ➕ ➖ ✖️ ➗ 📐 📏 ✅ ❌ ❓ ❗".split(" ");
@@ -8,7 +9,7 @@
   store.set("name", name);
   let chan = store.get("chan", "general"), es = null, me = "", channels = [], reactions = [], msgs = [], members = [];
   let replying = null, editing = null, typing = new Map(), lastTyped = 0;
-  const unread = new Set();
+  const unread = new Set(), FACES = { general: "👋", "math-help": "🧮", games: "🎮", music: "🎧", "off-topic": "🍿" };
   let sound = store.get("chatSound", true), mod = sessionStorage.getItem("chatMod") || "", query = "", missed = 0, firstNew = 0, audio = null;
   let favs = store.get("gifFavs", []);
   const viaServer = (u) => "/api/gif?u=" + encodeURIComponent(u); // GIFs load from this site, not from the GIF service
@@ -71,7 +72,7 @@
       ? `<textarea class="dx-edit" rows="2" maxlength="4000">${esc(m.text)}</textarea><small class="dx-hint">Enter to save, Esc to cancel</small>`
       : `${m.text ? `<div class="dx-text ${big ? "big" : ""}">${md(m.text).replace(/\|\|([^|<]+)\|\|/g, '<span class="dx-spoiler" tabindex="0">$1</span>')}${m.edited ? ' <span class="dx-edited">(edited)</span>' : ""}</div>` : ""}${m.gif ? `<span class="dx-gifwrap"><img class="dx-gif" src="${viaServer(m.gif)}" alt="GIF" loading="lazy"><button class="dx-fav ${favs.includes(m.gif) ? "on" : ""}" data-fav="${esc(m.gif)}" title="Favorite GIF" aria-label="Favorite GIF">★</button></span>` : ""}`;
     return (newDay ? `<div class="dx-day"><span>${day(m.ts)}</span></div>` : "") +
-      `<div class="dx-msg ${grouped ? "grp" : ""} ${ping ? "ping" : ""}" data-id="${m.id}">
+      `<div class="dx-msg ${mine ? "mine" : ""} ${m.bot ? "bot" : ""} ${grouped ? "grp" : ""} ${ping ? "ping" : ""}" data-id="${m.id}">
         ${m.replyTo ? `<button class="dx-reply" data-jump="${m.replyTo.id}"><b>@${esc(m.replyTo.name)}</b> ${esc(m.replyTo.text)}</button>` : ""}
         ${grouped ? `<span class="dx-time">${clock(m.ts)}</span>` : avatar(m.name, m.bot, m.decor)}
         <div class="dx-body">${grouped ? "" : `<div class="dx-head"><b style="${m.bot ? "color:var(--ui-accent-text)" : m.color || m.font ? nameStyle(m.font, m.color) : "color:#d6d6d7"}">${esc(m.name)}</b>${m.bot ? '<em>BOT</em>' : ""}<span>${clock(m.ts)}</span>${m.pinned ? "<span>📌 pinned</span>" : ""}</div>`}
@@ -87,7 +88,7 @@
       const found = msgs.filter((m) => m.text.toLowerCase().includes(q) || m.name.toLowerCase().includes(q));
       box.innerHTML = `<div class="dx-start"><p>${found.length} result${found.length === 1 ? "" : "s"} for “${esc(query)}” in #${esc(chan)}</p></div>` + found.map((m) => msgHtml(m)).join("");
     } else {
-      box.innerHTML = `<div class="dx-start"><div>#</div><h2>Welcome to #${esc(chan)}</h2><p>${esc(info?.topic || "")}</p></div>` +
+      box.innerHTML = `<div class="dx-start hi"><div>${FACES[chan] || "💬"}</div><h2>${esc(chan.replace(/-/g, " "))}</h2><p>${esc(info?.topic || "")}</p>${msgs.length ? "" : `<div class="dx-ideas">${["👋 Hey everyone", "🎮 Who wants to play?", "@ai tell us a joke"].map((t) => `<button type="button" data-idea="${esc(t)}">${esc(t)}</button>`).join("")}</div>`}</div>` +
         msgs.map((m, i) => (m.id === firstNew ? '<div class="dx-new"><span>New</span></div>' : "") + msgHtml(m, msgs[i - 1])).join("");
     }
     box.scrollTop = toBottom || (near && !q) ? box.scrollHeight : at;
@@ -101,9 +102,9 @@
     b.hidden = false; b.textContent = missed ? `↓ ${missed} new message${missed > 1 ? "s" : ""}` : "↓ Jump to latest";
   }
   function renderSide() {
-    $("#chList").innerHTML = channels.map((c) => `<a class="dx-ch ${c.id === chan ? "on" : ""} ${unread.has(c.id) ? "unread" : ""}" data-ch="${c.id}" tabindex="0"><i>#</i><span>${c.id}</span></a>`).join("");
-    $("#chTitle").textContent = chan; $("#chTopic").textContent = channels.find((c) => c.id === chan)?.topic || "";
-    input.placeholder = `Message #${chan}`;
+    $("#chList").innerHTML = channels.map((c) => `<a class="dx-ch ${c.id === chan ? "on" : ""} ${unread.has(c.id) ? "unread" : ""}" data-ch="${c.id}" tabindex="0"><i>${FACES[c.id] || "💬"}</i><span>${c.id.replace(/-/g, " ")}<small>${esc(c.topic || "")}</small></span></a>`).join("");
+    $("#chTitle").textContent = chan.replace(/-/g, " "); $("#chTitle").previousElementSibling.textContent = FACES[chan] || "💬"; $("#chTopic").textContent = channels.find((c) => c.id === chan)?.topic || "";
+    input.placeholder = "Say something";
     $("#chMe").innerHTML = avatar(name, false, decor) + `<span><b>${esc(name)}</b><small>Profile and account</small></span>`;
   }
   function renderMembers() {
@@ -120,12 +121,18 @@
     if (replying) $("#chReplyName").textContent = replying.name;
   }
 
-  function connect() {
-    es?.close(); msgs = []; editing = replying = null; typing.clear(); unread.delete(chan);
-    box.innerHTML = `<div class="dx-start"><p>Connecting…</p></div>`; query = ""; $("#chSearch").value = ""; missed = firstNew = 0; hideSuggest(); renderSide(); renderReply(); renderTyping(); closePop();
-    es = new EventSource(`/api/room/stream?ch=${encodeURIComponent(chan)}&uid=${secret}&name=${encodeURIComponent(name)}&decor=${decor}&font=${font}&color=${encodeURIComponent(color)}`);
-    const on = (ev, fn) => es.addEventListener(ev, (e) => fn(JSON.parse(e.data)));
-    on("hello", (d) => { me = d.id; channels = d.channels; reactions = d.reactions; renderSide(); });
+  // Who you are goes in the body of a request and comes back as a ticket for one stream, so it is never part of an address.
+  // A stream that drops comes back by itself, a little later each time, and what was on the page stays on the page.
+  let turn = 0, tries = 0, again = 0;
+  const lost = (mine) => { if (mine !== turn) return; es?.close(); tries++; $("#chTyping").textContent = navigator.onLine ? "Connection lost. Trying again…" : "You're offline. This picks up when you're back."; if (tries === 3 && !msgs.length) box.innerHTML = `<div class="dx-start"><div>!</div><h2>Chat isn't answering</h2><p>It keeps trying by itself.</p></div>`; again = setTimeout(connect, Math.min(15000, 700 * 2 ** tries), true); };
+  addEventListener("online", () => { if (es && tries) { clearTimeout(again); connect(true); } });
+  async function connect(quiet) {
+    const mine = ++turn; clearTimeout(again); es?.close(); if (quiet !== true) { tries = 0; msgs = []; editing = replying = null; typing.clear(); unread.delete(chan);
+    box.innerHTML = `<div class="dx-start"><p>Connecting…</p></div>`; query = ""; $("#chSearch").value = ""; missed = firstNew = 0; hideSuggest(); renderSide(); renderReply(); renderTyping(); closePop(); }
+    es ||= { close() {} }; let ticket; try { ticket = await window.mhTicket(secret); } catch { return lost(mine); } if (mine !== turn) return;
+    es = new EventSource(`/api/room/stream?ticket=${ticket}&ch=${encodeURIComponent(chan)}&name=${encodeURIComponent(name)}&decor=${decor}&font=${font}&color=${encodeURIComponent(color)}`);
+    es.onerror = () => lost(mine); const on = (ev, fn) => es.addEventListener(ev, (e) => mine === turn && fn(JSON.parse(e.data)));
+    on("hello", (d) => { tries = 0; renderTyping(); me = d.id; channels = d.channels; reactions = d.reactions; renderSide(); });
     on("history", (d) => {
       msgs = d;
       const seen = store.get("seen." + chan, 0);
@@ -344,5 +351,6 @@
   document.addEventListener("click", (e) => { if (!pop.hidden && e.target.isConnected && !e.target.closest("#chPop,#chEmoji,#chGif,#chPins,#chSuggest,[data-act=react]")) closePop(); });
   root.addEventListener("keydown", (e) => { if (e.key === "Escape") { closePop(); if (replying) { replying = null; renderReply(); } root.classList.remove("drawer", "people"); } });
 
-  window.Chat = { open: connect, close() { es?.close(); es = null; } };
+  box.addEventListener("click", (e) => { const b = e.target.closest("[data-idea]"); if (b) { input.value = b.dataset.idea; input.focus(); } }); $("#chCall").onclick = () => show("cherry");
+  window.Chat = { open: () => connect(), close() { turn++; clearTimeout(again); es?.close(); es = null; } };
 })();

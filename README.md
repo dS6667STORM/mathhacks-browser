@@ -1,6 +1,6 @@
-# Math Hacks Browser + Math Hacks OS (7.2)
+# Math Hacks Browser + Math Hacks OS (8.0)
 
-`npm install`, then `npm start`, then open http://localhost:3000 (the desktop is at /desktop/). What's new: `CHANGES_7.2.0.md`. See also `KNOWN_LIMITATIONS.md` and `SECURITY_AUDIT.md`.
+`npm install`, then `npm start`, then open http://localhost:3000 (the desktop is at /desktop/). What's new: `CHANGES_8.0.0.md`. See also `KNOWN_LIMITATIONS.md` and `SECURITY_AUDIT.md`.
 
 ## Halo: speed and safety settings
 All of these are optional and go in `.env`.
@@ -9,6 +9,10 @@ All of these are optional and go in `.env`.
 | --- | --- |
 | `VIEW_PORT` | The port websites open on, apart from the site itself (default: `PORT` + 1). This is the wall that keeps a website away from your desktop's files and settings. `0` turns it off. |
 | `VIEW_ORIGIN`, `APP_ORIGIN` | The same wall on a server with one port: point two addresses at it, for example `VIEW_ORIGIN=https://view.example.com` and `APP_ORIGIN=https://example.com`. Settings, Protection in the desktop shows whether the wall is up. |
+| `VIEW_PUBLIC_PORT` | The same wall on a server behind Caddy or nginx, without a domain: a second public port (such as `8443`) that leads to this same server. `deploy/aws-update.sh` sets it up. |
+| `RATE_LIMIT`, `RATE_BURST` | Requests a second from one address through Halo (300), and at once (4000). `0` is no limit. |
+| `WISP_MAX_CONNECTIONS`, `WISP_MAX_PER_IP`, `WISP_PORTS`, `WISP_OFF` | Limits of the relay for Scramjet and Ultraviolet (400 in all, 60 per address, web ports only). More in `lib/wisp.js`. |
+| `TMDB_TOKEN` | The key for Movies, free at themoviedb.org. |
 | `HALO_ENGINES` | The most engines to run at once (default: by processor and memory). |
 | `PEOPLE_PER_ENGINE` | How many visitors before another engine starts (default 25). |
 | `DISK_CACHE_MB` | How much of the web's fixed files to keep on disk between restarts (default 192, `0` is off). |
@@ -41,7 +45,7 @@ Copy `ai.env.example` to `ai.env` and add the keys you have. Keys stay on the se
 The browser includes a best-effort blocker for common third-party ad and tracking hosts, fetch/XHR/beacon calls, ad pop-up windows, and dynamically inserted ad scripts/frames in proxied tabs. It cannot guarantee removal of first-party ads, server-inserted ads, or ads rendered inside third-party video players. The blocker is configurable in Settings and is not a replacement for a full browser-level filtering engine.
 
 ## Important hosting note
-Render's free instances can sleep when idle and may have cold starts. For consistently low latency and always-on proxy tunnels, use an always-on paid instance and keep the service in the same region as most users. Wisp connections are capped (120 total / 8 per client IP by default) to protect the service from overload; tune these only after load testing.
+Render's free instances can sleep when idle and may have cold starts. For consistently low latency and always-on proxy tunnels, use an always-on paid instance and keep the service in the same region as most users. Wisp connections are capped (400 total / 60 per client IP by default) to protect the service from overload; tune these only after load testing.
 
 
 ## MathHacks AI integration
@@ -49,7 +53,7 @@ The browser's AI section now embeds the supplied `MathHacks_AI.html` app at `/ma
 
 
 ## Reliability and security checks
-- Run `npm run check` before deployment to syntax-check the server and browser scripts.
+- `npm test` checks every script and then uses the site in a real browser (needs Chrome, Edge or Chromium for that part). `npm run check` only checks the scripts.
 - `/api/health` reports version, Cinema availability, optional AI-key configuration, uptime, and memory use. `/api/diagnostics` adds a richer operator report. `/healthz` remains a lightweight platform health probe.
 - Settings → HALO Diagnostics collects client engine/SW status plus the server report (no secrets).
 - Live chat streams are now removed when the response actually closes (rather than when the initial GET request finishes), preventing active members from disappearing immediately.

@@ -30,6 +30,18 @@ vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
   g=mix(g,mix(vec3(.018,.026,.046),vec3(.78,.86,.98),lit*.92),cl*(.32+.6*lit));
   float rim=exp(d*15.);g+=vec3(.10,.38,1.)*rim*(.20+1.05*wide)+vec3(.55,.82,1.)*exp(d*70.)*(.18+1.5*wide)+vec3(1.,.7,.42)*exp(d*46.)*near*1.6;g*=mix(.55,1.,smoothstep(-1.1,-.05,d));}
  float e=smoothstep(-.0022,.0022,d);col=mix(g,col+air,e);return aces(col*1.12);}`,
+    // Big folds of coloured light, from deep blue to peach.
+    bloom: `vec3 ramp(float t){t=clamp(t,0.,1.);vec3 a=vec3(.012,.035,.20),b=vec3(.03,.20,.95),c=vec3(.36,.12,.95),d=vec3(1.,.20,.55),e=vec3(1.,.58,.50);return t<.25?mix(a,b,smoothstep(0.,.25,t)):t<.5?mix(b,c,smoothstep(.25,.5,t)):t<.75?mix(c,d,smoothstep(.5,.75,t)):mix(d,e,smoothstep(.75,1.,t));}
+vec3 scene(vec2 p,vec2 uv){float t=T*.035;p.x*=.92;vec3 col=mix(vec3(.02,.05,.24),vec3(.05,.30,1.),smoothstep(-.4,.6,p.y+.25*p.x));col+=vec3(.30,.10,.55)*exp(-dot(p-vec2(.75,.35),p-vec2(.75,.35))*2.2);
+ for(int i=0;i<6;i++){float f=float(i)/5.;float x=p.x;float y=mix(.36,-.60,f)+.23*sin(x*1.25+f*3.9+t*(1.+.4*f))+.075*sin(x*2.7-f*6.3-t*1.4)-.16*x*(1.-1.7*f);float d=y-p.y,aa=1.4/R.y,in1=smoothstep(-aa,aa,d),e=max(d,0.);
+  float h=.10+.86*f+.20*sin(x*1.1+f*5.+t*.8)-.42*e+.10*x;vec3 c=ramp(h);float fold=.5+.5*sin(x*2.1+f*8.+e*5.+t);vec3 l=c*(.42+.80*exp(-e*2.5)*(.62+.38*fold));l+=mix(c,vec3(1.),.5)*exp(-e*20.)*(.10+.30*fold);l+=vec3(1.,.96,.92)*exp(-e*130.)*(.06+.20*fold);l*=mix(.55,1.,exp(-e*.8));
+  col*=1.-.50*exp(-max(-d,0.)*8.5)*(1.-in1);col=mix(col,l,in1);}
+ col*=1.-.16*dot(p*vec2(.55,.8),p*vec2(.55,.8));return aces(col*1.02);}`,
+    // Long waves at night, with a little light along the top of each.
+    midnight: `vec3 scene(vec2 p,vec2 uv){float t=T*.045;vec3 k=mix(A,vec3(.62,.60,.56),.45);vec3 col=mix(vec3(.004,.0045,.005),vec3(.0105,.0115,.013),smoothstep(.9,.0,uv.y))+vec3(.020,.022,.025)*exp(-dot(p-vec2(0.,-.62),p-vec2(0.,-.62))*2.6);
+ for(int i=0;i<6;i++){float f=float(i),s=mod(f,2.)*2.-1.;float x=p.x*(.62+.07*f)+s*t*(.8+.12*f)+f*2.3;float y=.20-.105*f+.085*sin(x*1.55)+.040*sin(x*2.9+f*1.7-t)+.05*s*p.x;float d=y-p.y,in1=smoothstep(-.0016,.0016,d);
+  float side=smoothstep(-1.05,-.1,s*p.x+.42*sin(t*.7+f*1.9))*smoothstep(1.15,.15,s*p.x);float lit=exp(-max(d,0.)*(15.+f*2.))*(.095+.06*sin(f*2.4+t)+.075*f/5.)*side;vec3 body=mix(vec3(.0065,.007,.008),vec3(.012,.013,.015),f/5.);col=mix(col,body+k*lit*1.25+col*.35,in1);}
+ return aces(col*1.35);}`,
     // Folds of silk in the accent colour.
     silk: `vec3 scene(vec2 p,vec2 uv){float t=T*.05;vec3 a=A,b=hue(A,.62)*1.05,k=mix(hue(A,1.25),vec3(1.,.72,.80),.30);
  vec3 col=mix(a*.05+.006,a*.13,uv.y);
@@ -58,7 +70,7 @@ vec3 scene(vec2 p,vec2 uv){float water=-.215;vec2 q=p;float under=step(p.y,water
  float g=pow(max(1.-abs(v-.72)*5.,0.),3.);c+=vec3(1.,.97,.92)*g*.10+a*pow(max(1.-abs(e-.6)*7.,0.),4.)*.12;c*=1.-.55*dot(p*vec2(.8,1.),p*vec2(.8,1.));return aces(c*1.25);}`,
   };
   // How sharp and how often each one is drawn. They move so slowly that this is all they need, and it leaves the graphics card free.
-  const COST = { orbit: [1, 66], silk: [1, 40], aurora: [.75, 50], glass: [.5, 40] }, calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const COST = { orbit: [1, 66], silk: [1, 40], aurora: [.75, 50], glass: [.5, 40], midnight: [1, 50], bloom: [1, 50] }, calm = matchMedia("(prefers-reduced-motion: reduce)");
   let cv = null, gl = null, prog = null, loc = {}, id = "", raf = 0, on = false, resting = false, scale = 1, last = 0, t0 = performance.now(), slow = 0, n = 0, still = false, accent = [.18, .49, .96];
   const srgb = (hex) => (hex.match(/\w\w/g) || ["2f", "7d", "f6"]).map((x) => Math.pow(parseInt(x, 16) / 255, 1.7));
   function build(name) {
@@ -67,7 +79,7 @@ vec3 scene(vec2 p,vec2 uv){float water=-.215;vec2 q=p;float under=step(p.y,water
     if (prog) gl.deleteProgram(prog); prog = p; gl.useProgram(p); for (const k of ["R", "T", "H", "A"]) loc[k] = gl.getUniformLocation(p, k);
     const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const at = gl.getAttribLocation(p, "a"); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
   }
-  function size() { const k = Math.min(1, 1600 / Math.max(1, cv.clientWidth)) * scale * COST[id][0], w = Math.max(2, Math.round(cv.clientWidth * k)), h = Math.max(2, Math.round(cv.clientHeight * k)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); } }
+  function size() { const k = Math.min(devicePixelRatio || 1, 3840 / Math.max(1, cv.clientWidth)) * scale * COST[id][0], w = Math.max(2, Math.round(cv.clientWidth * k)), h = Math.max(2, Math.round(cv.clientHeight * k)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); } }
   function paint(now, hour) {
     if (!gl || gl.isContextLost()) return; size(); const d = new Date(), h = hour ?? d.getHours() + d.getMinutes() / 60;
     gl.uniform2f(loc.R, cv.width, cv.height); gl.uniform1f(loc.T, (now - t0) / 1000 + 40); gl.uniform1f(loc.H, h); gl.uniform3f(loc.A, ...accent); gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -79,13 +91,13 @@ vec3 scene(vec2 p,vec2 uv){float water=-.215;vec2 q=p;float under=step(p.y,water
   // One small picture tells how fast this graphics card is, so a slow one never has to struggle first.
   function measure() {
     const px = new Uint8Array(4), one = () => { const t = performance.now(); paint(t); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - t; };
-    scale = .25; still = false; one(); const full = Math.min(one(), one()) * 16; scale = full < 16 ? 1 : full < 32 ? .7 : .5; still = full > 64; return full;
+    scale = .25; still = false; one(); const full = Math.min(one(), one()) * 16; scale = full < 22 ? 1 : full < 44 ? .7 : full < 90 ? .5 : .35; still = full > 170; return full;
   }
   function pause() { cancelAnimationFrame(raf); raf = 0; }
   function go() { if (!on || resting || raf || !gl || document.hidden) return; if (still || calm.matches) return paint(performance.now()); last = 0; raf = requestAnimationFrame(loop); }
   document.addEventListener("visibilitychange", () => (document.hidden ? pause() : go())); addEventListener("resize", () => { if (on && !raf) paint(performance.now()); });
   window.LIVEWALL = {
-    names: { orbit: "Orbit", silk: "Silk", aurora: "Aurora", glass: "Glass" },
+    names: { bloom: "Bloom", midnight: "Midnight", orbit: "Orbit", silk: "Silk", aurora: "Aurora", glass: "Glass" },
     // Puts scene `name` on the canvas; false when this computer can't draw it.
     show(canvas, name, hex) { if (cv !== canvas) { pause(); const dead = gl; if (dead) setTimeout(() => dead.getExtension("WEBGL_lose_context")?.loseContext(), 900); cv = canvas; gl = canvas.getContext("webgl", { antialias: false, depth: false, stencil: false, alpha: false, powerPreference: "low-power", preserveDrawingBuffer: false }); prog = null; if (!gl) return false; canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); if (cv === canvas) pause(); }); canvas.addEventListener("webglcontextrestored", () => { if (cv !== canvas) return; prog = null; try { build(id); go(); } catch {} }); } if (hex) accent = srgb(hex); try { if (id !== name || !prog) { build(id = name); this.cost = Math.round(measure()); } } catch (e) { console.warn("[wallpaper]", e.message); return false; } on = true; paint(performance.now()); go(); return true; },
     tint(hex) { accent = srgb(hex); if (on && !raf) paint(performance.now()); }, rest(v) { if (v === resting) return; resting = v; v ? pause() : go(); }, off() { on = false; pause(); cv = gl = prog = null; }, running: () => !!raf,

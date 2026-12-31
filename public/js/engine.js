@@ -1,64 +1,101 @@
-/* Switchable proxy engines: Halo (server side), Ultraviolet, Scramjet v1. */
+/* The proxy engines behind one door: Halo (on the server), Scramjet and Ultraviolet (in the browser, over a relay).
+   Everything here says what is really going on: "ready" only after the engine answered, and the true reason when it didn't. */
 const Engine = (() => {
-  const NAMES = { halo: "Halo", uv: "Ultraviolet", sj: "Scramjet v1", sj2: "Scramjet v2", sj3: "Scramjet v3 (alpha)" };
+  const NAMES = { halo: "Halo", sj: "Scramjet", sj2: "Scramjet 2", sj3: "Scramjet 3 (early version)", uv: "Ultraviolet" };
   let kind = localStorage.getItem("mh.engine"); if (!NAMES[kind]) kind = "halo";
-  let status = "idle", ready = null, sj = null, ctl = null;
+  // The first Scramjet needs a freedom the pages don't have otherwise (lib/shield.js). It is asked for with a cookie, only while it is in use.
+  const sjCookie = (on) => { document.cookie = "__mh_sj=" + (on ? 1 : "") + "; path=/; samesite=lax; max-age=" + (on ? 31536000 : 0); }, hasSj = /(?:^|; )__mh_sj=1/.test(document.cookie); if (kind === "sj" && !hasSj) { sjCookie(true); if (window === top) location.reload(); } else if (kind !== "sj" && hasSj) sjCookie(false);
+  const picked = kind; let status = "idle", why = "", ready = null, sj = null, ctl = null, info = {}; const watchers = new Set();
+  const set = (s, message = "") => { status = s; why = message; for (const f of [...watchers]) try { f(s, { message }); } catch (e) { console.error(e); } };
   const modern = () => kind === "sj2" || kind === "sj3";
-  const wispUrl = () => location.origin.replace(/^http/, "ws") + "/wisp/";
-  const script = (src) => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => no(new Error("Could not load " + src)); document.head.append(s); });
-  async function worker(url, scope) {
-    const reg = await navigator.serviceWorker.register(url, { scope });
-    const w = reg.installing || reg.waiting;
-    if (!reg.active && w) await new Promise((ok) => w.addEventListener("statechange", () => w.state === "activated" && ok()));
-    return reg;
+  const say = (text, cause) => Object.assign(new Error(text), { cause, plain: true });
+  const within = (p, ms, text) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(say(text)), ms); })]).finally(() => clearTimeout(t)); };
+
+  /* ---------- the relay (Scramjet and Ultraviolet only) ---------- */
+  const ownRelay = location.origin.replace(/^http/, "ws") + "/wisp/";
+  const wispUrl = () => { const u = localStorage.getItem("mh.wisp") || ""; return /^wss?:\/\/[^\s]+$/i.test(u) ? u.replace(/\/?$/, "/") : ownRelay; };
+  // Opens a connection and waits for the relay's first word. A browser won't say why a relay turned it down, so the server is asked.
+  async function testRelay(url = wispUrl()) {
+    const t = performance.now(), ws = new WebSocket(url); ws.binaryType = "arraybuffer";
+    try { await within(new Promise((ok, no) => { ws.onmessage = ok; ws.onclose = ws.onerror = () => no(new Error("closed")); }), 8000, "The relay didn't answer in 8 seconds."); return Math.round(performance.now() - t); }
+    catch (e) {
+      if (e.plain) throw e; let reason = ""; if (url === ownRelay) try { reason = (await (await fetch("/api/wisp", { signal: AbortSignal.timeout(5000) })).json()).reason; } catch {}
+      throw say(reason || (navigator.onLine ? "The relay can't be reached. Your network may block WebSocket connections, or its address is wrong." : "You're offline."));
+    } finally { try { ws.close(); } catch {} }
   }
-  async function boot() {
-    if (kind === "halo") return;
-    if (modern()) {
-      const n = kind.slice(2), lib = "/eng/pkg/sj" + n, c = "/eng/pkg/sjc" + n;
-      await script(lib + "/scramjet.js"); await script(c + "/controller.api.js");
-      const { default: Epoxy } = await import("/eng/pkg/epoxy3/index.mjs");
-      const reg = await worker("/eng/" + kind + "/sw.js", "/eng/" + kind + "/service/");
-      ctl = new $scramjetController.Controller({ serviceworker: reg.active, transport: new Epoxy({ wisp: wispUrl() }),
-        config: { prefix: "/eng/" + kind + "/service/", scramjetPath: lib + "/scramjet.js", wasmPath: lib + "/scramjet.wasm", injectPath: c + "/controller.inject.js" } });
-      await ctl.wait();
-      return;
-    }
-    await script("/eng/baremux/index.js");
-    await new BareMux.BareMuxConnection("/eng/baremux/worker.js").setTransport("/eng/epoxy/index.mjs", [{ wisp: wispUrl() }]);
-    if (kind === "uv") {
-      await script("/eng/uv/dist/uv.bundle.js"); await script("/eng/uv/config.js");
-      await worker("/eng/uv/sw.js", "/eng/uv/service/");
-    } else {
-      await script("/eng/sj/dist/scramjet.all.js");
-      const { ScramjetController } = $scramjetLoadController();
-      sj = new ScramjetController({ prefix: "/eng/sj/service/", files: { wasm: "/eng/sj/dist/scramjet.wasm.wasm", all: "/eng/sj/dist/scramjet.all.js", sync: "/eng/sj/dist/scramjet.sync.js" } });
-      await sj.init();
-      await worker("/eng/sj/sw.js", "/eng/sj/service/");
-    }
-  }
-  // Halo can start on a page before it is opened. It ties that work to this browser with the __pd_sid cookie; without
-  // the cookie its page preloading, parallel file fetching and instant Back/Forward are all off.
-  const halo = kind === "halo";
-  if (halo && !/(?:^|; )__pd_sid=/.test(document.cookie)) document.cookie = "__pd_sid=" + (crypto.randomUUID?.() || Math.random().toString(36).slice(2) + Date.now()) + "; path=/; max-age=31536000; samesite=lax";
-  // Links you point at inside a page start loading too, so the click is quick.
-  if (halo && !/(?:^|; )__pd_preload=/.test(document.cookie)) document.cookie = "__pd_preload=1; path=/; max-age=31536000; samesite=lax";
 
   /* ---------- the wall ---------- */
   // Websites have an address of their own (lib/view-wall.js), so no page can reach into this site. "" when there isn't one.
-  const VIEW = (() => { const v = halo && decodeURIComponent(/(?:^|; )__pd_view=([^;]*)/.exec(document.cookie)?.[1] || ""); return !v ? "" : /^\d+$/.test(v) ? location.protocol + "//" + location.hostname + ":" + v : /^https?:\/\/[\w.:-]+$/.test(v) ? v : ""; })();
-  const states = new WeakMap(), hears = new Set(), frameOf = (w) => [...document.querySelectorAll("iframe")].find((f) => f.contentWindow === w);
-  const tell = (el, what, more) => { try { el.contentWindow.postMessage({ __pd: "do", what, ...more }, VIEW); } catch {} };
-  if (VIEW) addEventListener("message", (e) => {
-    const m = e.data; if (e.origin !== VIEW || !m || typeof m !== "object" || typeof m.__pd !== "string" || m.__pd === "do") return; const el = frameOf(e.source); if (!el) return;
-    if (m.doc && /^https?:\/\//.test(m.url || "")) states.set(el, { url: String(m.url).slice(0, 4000), title: String(m.title || "").slice(0, 300), doc: String(m.doc), ready: m.__pd === "ready" || (states.get(el)?.doc === m.doc && states.get(el).ready) });
+  let VIEW = (() => { const v = kind === "halo" && decodeURIComponent(/(?:^|; )__pd_view=([^;]*)/.exec(document.cookie)?.[1] || ""); return !v ? "" : /^\d+$/.test(v) ? location.protocol + "//" + location.hostname + ":" + v : /^https?:\/\/[\w.:-]+$/.test(v) ? v : ""; })(), near = false;
+  // Some networks only let the usual ports through. Then websites share this site's address, and Settings says so.
+  async function reachView() {
+    if (!VIEW) return; const ask = (u, o) => fetch(u, { cache: "no-store", signal: AbortSignal.timeout(6000), ...o });
+    try { await ask(VIEW + "/healthz", { mode: "no-cors" }); return; } catch {}
+    try { if (!(await ask("/healthz")).ok) return; await ask("/api/near", { method: "POST" }); VIEW = ""; near = true; } catch {}
+  }
+  async function noNear() { await fetch("/api/near?on=0", { method: "POST" }).catch(() => {}); location.reload(); }
+
+  /* ---------- starting ---------- */
+  const loaded = new Map(), script = (src) => { if (!loaded.has(src)) loaded.set(src, new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => { loaded.delete(src); s.remove(); no(say("Part of " + NAMES[kind] + " didn't load. Check your connection and try again.")); }; document.head.append(s); })); return loaded.get(src); };
+  async function worker(url, scope) {
+    if (!navigator.serviceWorker) throw say(NAMES[kind] + " needs a secure address (https) and a browser that isn't in private mode. Halo works without.");
+    const reg = await navigator.serviceWorker.register(url, { scope }), w = reg.installing || reg.waiting;
+    if (!reg.active && w) await within(new Promise((ok, no) => w.addEventListener("statechange", () => (w.state === "activated" ? ok() : w.state === "redundant" && no(say(NAMES[kind] + " couldn't start in this browser."))))), 12000, NAMES[kind] + " took too long to start in this browser.");
+    return reg;
+  }
+  async function boot() {
+    if (kind === "halo") {
+      const ask = async () => { const r = await fetch("/api/engine", { cache: "no-store", signal: AbortSignal.timeout(8000) }); if (r.status === 404) return { missing: true }; if (r.status === 401) throw say("Sign in to this site first, then try again."); if (!r.ok) throw say("The server answered with an error (" + r.status + ")."); return r.json(); };
+      const [now] = await Promise.all([ask().catch((e) => { if (e.plain) throw e; return new Promise((ok) => setTimeout(ok, 700)).then(ask); }), reachView()]);
+      info = now; if (!now.missing && now.halo !== false) return; kind = "sj"; // a server without Halo (Cloudflare): Scramjet does the work
+    }
+    await testRelay();
+    if (modern()) {
+      const n = kind.slice(2), lib = "/eng/pkg/sj" + n, c = "/eng/pkg/sjc" + n; await script(lib + "/scramjet.js"); await script(c + "/controller.api.js");
+      const { default: Epoxy } = await import("/eng/pkg/epoxy3/index.mjs"), reg = await worker("/eng/" + kind + "/sw.js", "/eng/" + kind + "/service/");
+      ctl = new $scramjetController.Controller({ serviceworker: reg.active, transport: new Epoxy({ wisp: wispUrl() }), config: { prefix: "/eng/" + kind + "/service/", scramjetPath: lib + "/scramjet.js", wasmPath: lib + "/scramjet.wasm", injectPath: c + "/controller.inject.js" } });
+      return ctl.wait();
+    }
+    await script("/eng/baremux/index.js"); await new BareMux.BareMuxConnection("/eng/baremux/worker.js").setTransport("/eng/epoxy/index.mjs", [{ wisp: wispUrl() }]);
+    if (kind === "uv") { await script("/eng/uv/dist/uv.bundle.js"); await script("/eng/uv/config.js"); await worker("/eng/uv/sw.js", "/eng/uv/service/"); }
+    else { await script("/eng/sj/dist/scramjet.all.js"); const { ScramjetController } = $scramjetLoadController(); sj = new ScramjetController({ prefix: "/eng/sj/service/", files: { wasm: "/eng/sj/dist/scramjet.wasm.wasm", all: "/eng/sj/dist/scramjet.all.js", sync: "/eng/sj/dist/scramjet.sync.js" } }); await sj.init(); await worker("/eng/sj/sw.js", "/eng/sj/service/"); }
+  }
+  // Starts once, however many ask. After a failure the next call tries again; while disconnected it says so.
+  const start = () => {
+    if (status === "off") return Promise.reject(say("The proxy is disconnected. Connect it in Settings.")); if (ready) return ready; set("starting");
+    const mine = (ready = within(boot(), 30000, NAMES[kind] + " took too long to start.").then(() => { if (ready !== mine) throw say("Stopped."); set("ready"); }, (e) => { if (ready === mine) { ready = null; set("error", e.plain ? e.message : navigator.onLine ? "The server can't be reached. Try again in a moment." : "You're offline."); } if (!e.plain) console.error("[engine]", e); throw e; })); return mine;
+  };
+  async function stop() { ready = null; ctl = null; sj = null; dropSpare(); set("off"); if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations().catch(() => [])) if (/\/eng\//.test(r.scope)) await r.unregister().catch(() => {}); }
+  const restart = () => { ready = null; status = "idle"; return start(); };
+  const use = (k) => { if (!NAMES[k]) return; k === "halo" ? localStorage.removeItem("mh.engine") : localStorage.setItem("mh.engine", k); sjCookie(k === "sj"); location.reload(); };
+  // Asks now, instead of trusting what was true a minute ago. Gives the time an answer took.
+  async function check() { if (status === "off") throw say("Disconnected."); if (kind !== "halo") return testRelay(); const t = performance.now(), r = await fetch((VIEW || "") + "/healthz", { cache: "no-store", signal: AbortSignal.timeout(8000), ...(VIEW ? { mode: "no-cors" } : {}) }).catch(() => { throw say(navigator.onLine ? "Halo isn't answering." : "You're offline."); }); if (r.type !== "opaque" && !r.ok) throw say("Halo answered with an error (" + r.status + ")."); return Math.round(performance.now() - t); }
+
+  // Halo can start on a page before it is opened. It ties that work to this browser with the __pd_sid cookie; without
+  // the cookie its page preloading, parallel file fetching and instant Back/Forward are all off.
+  const halo = kind === "halo", keepCookie = (k, v) => { document.cookie = k + "=" + v + "; path=/; max-age=31536000; samesite=lax" + (location.protocol === "https:" ? "; secure" : ""); }, rnd = () => crypto.randomUUID?.() || [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  if (halo && !/(?:^|; )__pd_sid=/.test(document.cookie)) keepCookie("__pd_sid", rnd());
+  // Links you point at inside a page start loading too, so the click is quick.
+  if (halo && !/(?:^|; )__pd_preload=/.test(document.cookie)) keepCookie("__pd_preload", 1);
+  // Ads and trackers are left out by Halo itself, which reads this cookie (Settings, Block ads and trackers).
+  const shield = (on) => keepCookie("__pd_shield", on ? 1 : 0), wanted = localStorage.getItem("halo.adblock") !== "false"; if (halo && !new RegExp("(?:^|; )__pd_shield=" + (wanted ? 1 : 0)).test(document.cookie)) shield(wanted);
+
+  /* ---------- what the pages say ---------- */
+  const at = () => VIEW || location.origin, states = new WeakMap(), hears = new Set(), frameOf = (w) => [...document.querySelectorAll("iframe")].find((f) => f.contentWindow === w);
+  const tell = (el, what, more) => { try { el.contentWindow.postMessage({ __pd: "do", what, ...more }, at()); } catch {} }, spread = (m, el) => { for (const f of [...hears]) try { f(m, el); } catch (e) { console.error(e); } };
+  addEventListener("message", (e) => {
+    const m = e.data; if (e.origin !== at() || !m || typeof m !== "object" || typeof m.__pd !== "string" || m.__pd === "do") return; const el = frameOf(e.source); if (!el) return;
+    if (m.doc && /^https?:\/\//.test(m.url || "")) states.set(el, { url: String(m.url).slice(0, 4000), title: String(m.title || "").slice(0, 300), doc: String(m.doc), back: m.back, forward: m.forward, ready: m.__pd === "ready" || (states.get(el)?.doc === m.doc && states.get(el).ready) });
     // keys and clicks inside a page still work as shortcuts and bring its window to the front
     if (m.__pd === "key") el.dispatchEvent(new KeyboardEvent(m.up ? "keyup" : "keydown", { key: String(m.key), code: String(m.code), altKey: !!m.alt, ctrlKey: !!m.ctrl, metaKey: !!m.meta, shiftKey: !!m.shift, bubbles: true, cancelable: true }));
     if (m.__pd === "down") el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "mouse" }));
-    for (const f of hears) f(m, el);
+    spread(m, el);
   });
   // A page can't send the whole window somewhere else: what it wanted to open there opens as a page instead.
-  if (VIEW && window === top && window.navigation) navigation.addEventListener("navigate", (e) => { let u; try { u = new URL(e.destination.url); } catch { return; } if (!e.cancelable || u.origin === location.origin || Engine.leaving) return; e.preventDefault(); const p = /^\/p\/(https?)\/(.+)$/.exec(u.origin === VIEW ? u.pathname + u.search + u.hash : ""); for (const f of hears) f({ __pd: "open", url: p ? p[1] + "://" + p[2] : u.href }, document.activeElement); });
+  if (window === top && window.navigation) navigation.addEventListener("navigate", (e) => {
+    let u; try { u = new URL(e.destination.url); } catch { return; } if (!e.cancelable || Engine.leaving) return; const p = /^\/p\/(https?)\/(.+)$/.exec(u.origin === at() ? u.pathname + u.search + u.hash : ""); if (!p && (u.origin === location.origin || !VIEW)) return;
+    e.preventDefault(); spread({ __pd: "open", url: p ? p[1] + "://" + p[2] : u.href }, document.activeElement);
+  });
   // What sites and games had saved here before there was a wall moves over, once. Nothing is deleted.
   const OURS = /^(?:mh|halo|cine_|cinify|livetv_|lm-|guide_theme|figm-|px_|ps5-|ps_purchased|cg\.|ciri_key)/, OUR_DBS = /^(?:mhos|mh-|psport)/;
   async function moveSaves() {
@@ -78,7 +115,7 @@ const Engine = (() => {
 
   const told = new Map(); // what we already asked for -> when
   function hint(what, url, every) {
-    if (!halo || (url && !url.startsWith("https://"))) return;
+    if (kind !== "halo" || (url && !url.startsWith("https://"))) return;
     const key = what + url, now = Date.now();
     if (now - (told.get(key) || 0) < every) return;
     if (told.size > 200) told.clear();
@@ -88,56 +125,55 @@ const Engine = (() => {
   const preload = (url) => hint("preload", url, 15000);                                             // download the page now
   const preconnect = (url) => { try { hint("preconnect", new URL(url).origin + "/", 9000); } catch {} }; // only open a connection
   const warmSearch = () => hint("warm", "", 20000);
-  const start = () => (ready ||= boot().then(() => { status = "ready"; }, (e) => { ready = null; throw e; }));
   function proxyUrl(raw) {
-    const u = new URL(raw, location.href);
-    if (!/^https?:$/.test(u.protocol)) throw new Error("Only HTTP and HTTPS pages are supported");
-    if (kind === "uv") return __uv$config.prefix + __uv$config.encodeUrl(u.href);
-    if (kind === "sj") return sj.encodeUrl(u.href);
+    const u = new URL(raw, location.href); if (!/^https?:$/.test(u.protocol)) throw say("Only web pages (http and https) can be opened here.");
+    if (kind === "uv") return __uv$config.prefix + __uv$config.encodeUrl(u.href); if (kind === "sj") return sj.encodeUrl(u.href);
     return VIEW + "/p/" + u.protocol.slice(0, -1) + "/" + u.host + u.pathname + u.search + u.hash;
   }
   // The address to show a page at through Halo, whichever engine is chosen for browsing (games always use Halo).
   const haloUrl = (raw) => VIEW + "/p/" + raw.replace("://", "/");
-  const createFrame = (element) => { let frame; return { element,
-    go(url) { states.delete(element); start().then(() => { if (modern()) (frame ||= ctl.createFrame(element)).go(new URL(url, location.href).href); else element.src = proxyUrl(url); }).catch((e) => { element.srcdoc = "<p style='font:16px system-ui;color:#888'>Engine failed to start. Switch engine and retry.</p>"; console.error(e); }); },
-    back() { if (VIEW) return tell(element, "back"); try { element.contentWindow.history.back(); } catch {} },
-    forward() { if (VIEW) return tell(element, "forward"); try { element.contentWindow.history.forward(); } catch {} },
-    reload() { if (VIEW) return tell(element, "reload"); try { element.contentWindow.location.reload(); } catch { element.src = element.src; } },
+  const createFrame = (element) => { let frame; const plain = () => kind === "halo"; return { element,
+    async go(url) { states.delete(element); try { await start(); const to = modern() ? null : proxyUrl(url); if (to) element.src = to; else (frame ||= ctl.createFrame(element)).go(new URL(url, location.href).href); } catch (e) { spread({ __pd: "error", status: 0, title: status === "off" ? "Disconnected" : "This page didn't open", detail: e.plain ? e.message : why || "The engine didn't start.", engine: true }, element); } },
+    back() { if (plain()) return tell(element, "back"); try { element.contentWindow.history.back(); } catch {} },
+    forward() { if (plain()) return tell(element, "forward"); try { element.contentWindow.history.forward(); } catch {} },
+    reload() { if (plain() && states.has(element)) return tell(element, "reload"); try { element.contentWindow.location.reload(); } catch { element.src = element.src; } },
+    stop() { if (plain() && states.has(element)) return tell(element, "stop"); try { element.contentWindow.stop(); } catch { element.src = "about:blank"; } },
     get prefix() { return (VIEW || location.origin) + (kind === "halo" ? "/p/" : "/eng/" + kind + "/service/"); } }; };
   function inspect(frame) {
-    if (VIEW) return states.get(frame.element) || { url: null, title: "" };
+    if (kind === "halo") { const s = states.get(frame.element); if (s || VIEW) return s || { url: null, title: "" }; }
     try {
-      const w = frame.element.contentWindow; let url = w.location.href;
-      const enc = url.split("/eng/" + kind + "/service/")[1];
-      if (enc && modern()) url = ctl.config.codec.decode(enc.slice(enc.indexOf("/", enc.indexOf("/") + 1) + 1));
-      else if (enc) url = kind === "uv" ? __uv$config.decodeUrl(enc) : sj.decodeUrl(url);
-      url = url.replace(/^[^?#]*?\/p\/(https?)\//, "$1://");
-      // Halo pages hide their /p/ address; ask the page for the real one, and never report our own origin.
-      const real = w.__pdRealUrl; const told = typeof real === "function" ? real() : real;
-      if (/^https?:/.test(told || "")) url = String(told);
-      if (url.startsWith(location.origin)) url = null;
-      return { url, title: w.document.title || "" };
+      const w = frame.element.contentWindow; let url = w.location.href; const enc = url.split("/eng/" + kind + "/service/")[1];
+      if (enc && modern()) url = ctl.config.codec.decode(enc.slice(enc.indexOf("/", enc.indexOf("/") + 1) + 1)); else if (enc) url = kind === "uv" ? __uv$config.decodeUrl(enc) : sj.decodeUrl(url);
+      url = url.replace(/^[^?#]*?\/p\/(https?)\//, "$1://"); if (!/^https?:/.test(url) || url.startsWith(location.origin)) url = null; return { url, title: w.document.title || "" };
     } catch { return { url: null, title: "" }; }
   }
+
+  // The name of a file that has just begun to download, once; "" when there is none.
+  function download() { const m = /(?:^|; )__pd_dl=([^;]*)/.exec(document.cookie); if (!m) return ""; document.cookie = "__pd_dl=; path=/; max-age=0"; try { return decodeURIComponent(m[1]).replace(/[\\/\0-\x1f]/g, " ").trim() || "file"; } catch { return "file"; } }
+
   /* ---------- a page kept ready ---------- */
   // The page you're pointing at opens out of sight and silent, next to the others, so it's simply there when you click.
-  let spare = null; const dropSpare = () => { if (!spare) return; clearTimeout(spare.t); spare.el.remove(); spare = null; };
-  const NOT_READY = /^https?:\/\/[^/]*(?:accounts\.|login\.|signin|auth|bank|paypal|checkout)|[?&](?:logout|signout|delete|unsubscribe)|\/(?:logout|signout|log-out|sign-out|delete|unsubscribe|checkout)\b/i; // never open these before you do
+  let spare = null; function dropSpare() { if (!spare) return; clearTimeout(spare.t); spare.el.remove(); spare = null; }
+  const NOT_READY = /^https?:\/\/[^/]*(?:accounts\.|login\.|signin|auth|bank|paypal|checkout)|[?&](?:logout|signout|delete|unsubscribe)|\/(?:logout|signout|log-out|sign-out|delete|unsubscribe|checkout)\b/i, SMALL = (navigator.deviceMemory || 8) <= 4 || matchMedia("(pointer:coarse)").matches; // never open these before you do
   function warm(url, box, attrs) {
-    if (!halo || !VIEW || !/^https?:/.test(url) || NOT_READY.test(url) || spare?.url === url || navigator.connection?.saveData || document.hidden) return; dropSpare();
+    if (kind !== "halo" || status !== "ready" || SMALL || !/^https?:/.test(url) || NOT_READY.test(url) || spare?.url === url || navigator.connection?.saveData || document.hidden) return; dropSpare();
     const el = document.createElement("iframe"); Object.assign(el, attrs || {}); el.dataset.spare = "1"; el.tabIndex = -1; el.style.cssText = "visibility:hidden;pointer-events:none"; el.src = proxyUrl(url); el.addEventListener("load", () => { if (el.dataset.spare) tell(el, "volume", { v: 0 }); }); box.prepend(el); spare = { url, el, t: setTimeout(dropSpare, 30000) };
   }
   function take(url) { if (spare?.url !== url || !spare.el.isConnected) return null; const { el, t } = spare; clearTimeout(t); spare = null; delete el.dataset.spare; el.style.cssText = ""; el.removeAttribute("tabindex"); tell(el, "volume", { v: 1 }); return el; }
 
-  addEventListener("DOMContentLoaded", () => {
-    const s = document.createElement("select");
-    s.setAttribute("aria-label", "Proxy engine");
-    s.style.cssText = "position:fixed;right:12px;bottom:12px;z-index:9999;padding:7px 10px;border-radius:8px;background:#111722;color:#e8edf5;border:1px solid #344055;font:13px system-ui";
-    for (const [k, n] of Object.entries(NAMES)) s.add(new Option("Engine: " + n, k, false, k === kind));
-    s.onchange = () => { localStorage.setItem("mh.engine", s.value); location.reload(); };
-    const nav = [...document.querySelectorAll("button, a")].find((e) => e.textContent.trim() === "Games")?.parentElement;
-    s.style.cssText = "width:100%;margin-top:8px;padding:10px 12px;border-radius:12px;background:#141416;color:#f4f4f5;border:1px solid #2a2a2e;font:600 13px Inter,system-ui";
-    (nav || document.body).append(s);
-  });
-  return { view: VIEW, haloUrl, tell, hear: (f) => { hears.add(f); return () => hears.delete(f); }, state: (el) => states.get(el) || null, testWall, warm, take, dropSpare, start, preload, preconnect, warmSearch, async setTransport() {}, createFrame, inspect, serveDocument() {}, wispUrl, get kind() { return NAMES[kind]; }, get status() { return status; }, onStatus(f) { if (status !== "idle") f(status); } };
+  /* ---------- sites that turn servers away ---------- */
+  // Big sites ask robots to prove themselves, and to them a server looks like one. Where the site itself has another way, offer it.
+  const videoOf = (u) => { try { const x = new URL(u); if (!/(^|\.)youtube\.com$/.test(x.hostname)) return ""; const v = x.pathname === "/watch" ? x.searchParams.get("v") : /^\/(?:shorts|live|embed)\/([\w-]{11})/.exec(x.pathname)?.[1]; return /^[\w-]{11}$/.test(v || "") ? v : ""; } catch { return ""; } };
+  const embedOf = (id) => "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&rel=0";
+  // Looks at the page in el, a few seconds after it opened. ok({ text, button, embed | url }) when there is something to offer.
+  function help(url, el, ok) {
+    let u; try { u = new URL(url); } catch { return () => {}; }
+    if (/(^|\.)google\.[a-z.]+$/.test(u.hostname) && u.pathname.startsWith("/sorry/")) { let q = ""; try { q = new URL(u.searchParams.get("continue")).searchParams.get("q") || ""; } catch {} ok({ text: "Google turns this server away. Another search engine does the same job.", button: "Search with DuckDuckGo", url: "https://duckduckgo.com/" + (q ? "?q=" + encodeURIComponent(q) : "") }); return () => {}; }
+    const id = videoOf(url); if (!id || kind !== "halo") return () => {}; const me = "help" + Math.random(), off = () => { un(); times.forEach(clearTimeout); }, un = api.hear((m, f) => { if (f === el && m.__pd === "look" && m.id === me && m.found) { off(); ok({ text: "YouTube asks this server to sign in. Its own player works without, straight from YouTube.", button: "Play it there", embed: embedOf(id) }); } });
+    const times = [3500, 8000, 15000].map((ms) => setTimeout(() => tell(el, "look", { id: me, find: "confirm you.{1,3}re not a (?:ro)?bot" }), ms)); return off;
+  }
+
+  const api = { NAMES, get view() { return VIEW; }, get near() { return near; }, noNear, haloUrl, tell, hear: (f) => { hears.add(f); return () => hears.delete(f); }, state: (el) => states.get(el) || null, testWall, warm, take, dropSpare, start, stop, restart, use, shield, check, testRelay, help, download, embedOf, videoOf, preload, preconnect, warmSearch, async setTransport() {}, createFrame, inspect, serveDocument() {}, wispUrl, ownRelay,
+    get id() { return kind; }, get picked() { return picked; }, get kind() { return NAMES[kind]; }, get status() { return status; }, get why() { return why; }, get info() { return info; }, onStatus(f) { watchers.add(f); if (status !== "idle") f(status, { message: why }); return () => watchers.delete(f); } };
+  return api;
 })();

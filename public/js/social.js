@@ -97,7 +97,8 @@
     try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
     catch { return toast("Allow microphone access, then join again."); }
     const v = voice = { room, mic, peers: new Map(), muted: false };
-    v.es = new EventSource(`/api/voice/stream?room=${encodeURIComponent(room)}&uid=${store.get("chatKey", "")}&name=${encodeURIComponent(myName())}`);
+    let ticket; try { ticket = await window.mhTicket(store.get("chatKey", "")); } catch { leave(); return toast("Voice isn't answering. Try again in a moment."); } if (voice !== v) return;
+    v.es = new EventSource(`/api/voice/stream?ticket=${ticket}&room=${encodeURIComponent(room)}&name=${encodeURIComponent(myName())}`);
     let me, key, ice;
     const signal = (to, data) => api("voice/signal", { id: me, key, to, data }).catch(() => {});
     const peer = (id) => {

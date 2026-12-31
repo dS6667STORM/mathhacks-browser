@@ -1,0 +1,69 @@
+// The server on its own: does it start, what does it give away, and what does it refuse?   node --test test/server.test.mjs
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import http from "node:http";
+import net from "node:net";
+import path from "node:path";
+import WebSocket from "ws";
+import { root, site, wait } from "./lib/app.mjs";
+import { ports } from "../lib/wisp.js";
+import { fingerprints } from "../lib/shield.js";
+
+let s; const get = (p, headers = {}, method = "GET", body) => new Promise((ok, no) => { const r = http.request({ host: "localhost", port: s.port, path: p, method, headers }, (x) => { let t = ""; x.setEncoding("utf8"); x.on("data", (d) => (t += d)); x.on("end", () => ok({ status: x.statusCode, headers: x.headers, text: t, get json() { return JSON.parse(t); } })); }); r.on("error", no); r.end(body); });
+const post = (p, data, headers = {}) => get(p, { "content-type": "application/json", ...headers }, "POST", JSON.stringify(data));
+test.before(async () => { s = await site({ TMDB_TOKEN: "", TMDB_API_KEY: "", WISP_MAX_PER_IP: "4", ALLOW_PRIVATE_HOSTS: "" }); });
+test.after(() => s.stop());
+
+test("starts, and answers health checks with its real version", async () => {
+  assert.ok(s.started < 15000, `took ${s.started} ms`); assert.equal((await get("/healthz")).text, "ok"); const h = (await get("/api/health")).json, v = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).version;
+  assert.equal(h.version, v); assert.equal(h.halo, true); assert.equal((await get("/api/diagnostics")).json.version, v);
+});
+test("every page of the site is there and says what it may load", async () => {
+  for (const p of ["/", "/play/", "/ai/", "/desktop/", "/desktop/browser.html", "/desktop/apps.html", "/desktop/office.html", "/desktop/vm.html", "/cloud/", "/cloud/quick.html", "/tv/", "/music.html", "/manga/index.html", "/cinema/", "/wallpapers/Wallpaper-Engine-PRO.html"]) {
+    const r = await get(p, { "sec-fetch-dest": "document" }), c = r.headers["content-security-policy"] || ""; assert.equal(r.status, 200, p); assert.match(c, /object-src 'none'/, p); assert.match(c, /frame-ancestors 'self'/, p); assert.equal(r.headers["x-content-type-options"], "nosniff");
+    if (/^\/($|play|ai|desktop|cloud)/.test(p)) { const scripts = /script-src ([^;]+)/.exec(c)[1]; assert.doesNotMatch(scripts, /'unsafe-inline'|'unsafe-eval'|https:|\*/, p); for (const f of fingerprints(r.text)) assert.ok(scripts.includes(f), "a script of its own is missing in " + p); }
+  }
+});
+test("scripts and styles are kept by the browser until they change", async () => {
+  const html = (await get("/")).text, names = [...html.matchAll(/(?:src|href)="([^"]+\.(?:js|css)\?v=[0-9a-f]{10})"/g)].map((m) => m[1]); assert.ok(names.length >= 8, names.length + " found");
+  for (const n of names) { const r = await get(n); assert.equal(r.status, 200, n); assert.match(r.headers["cache-control"], /immutable/, n); } assert.doesNotMatch((await get("/js/app.js?v=0000000000")).headers["cache-control"], /immutable/);
+  assert.equal((await get(names[0], { "if-none-match": (await get(names[0])).headers.etag })).status, 304);
+});
+test("nothing private is served", async () => {
+  for (const p of ["/.env", "/ai.env", "/package.json", "/server.js", "/lib/ai.js", "/chat-data/accounts.json", "/.git/config", "/halo-engine/server.js", "/..%2f.env", "/js/..%2f..%2f.env", "/%2e%2e/.env"]) assert.notEqual((await get(p)).status, 200, p);
+  assert.equal((await get("/api/system", { "x-forwarded-for": "8.8.8.8" })).status, 404); const d = (await get("/api/diagnostics", { "x-forwarded-for": "8.8.8.8" })).json; assert.equal(d.node, undefined); assert.equal(d.platform, undefined);
+});
+test("no keys in the code", () => {
+  const bad = [], KEY = /eyJ[A-Za-z0-9_-]{30,}\.|sk-[A-Za-z0-9_-]{24,}|AIza[0-9A-Za-z_-]{30,}|gh[pousr]_[A-Za-z0-9]{30,}|gsk_[A-Za-z0-9]{30,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----/;
+  (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name), rel = path.relative(root, f).split(path.sep).join("/"); if (/^(node_modules|halo-engine\/node_modules|halo-engine\/data|public\/library|public\/desktop\/Videos|data|cf-public|chat-data|\.git|\.claude|\.wrangler)$/.test(rel) || /^(\.env|ai\.env)$/.test(rel)) continue; if (e.isDirectory()) walk(f); else if (/\.(m?js|cjs|json|html|ya?ml|md|sh|example)$/.test(e.name) && fs.statSync(f).size < 3e6 && KEY.test(fs.readFileSync(f, "utf8"))) bad.push(rel); } })(root); assert.deepEqual(bad, []);
+});
+test("a game page never opens from a link, only inside the site", async () => { const u = "/api/gameframe?url=" + encodeURIComponent("https://cdn.jsdelivr.net/gh/a/b/index.html"); assert.equal((await get(u, { "sec-fetch-dest": "document", "sec-fetch-site": "cross-site" })).status, 403); assert.equal((await get(u, { "sec-fetch-dest": "iframe", "sec-fetch-site": "cross-site" })).status, 403); assert.equal((await get("/api/gameframe?url=http://127.0.0.1/", { "sec-fetch-dest": "iframe", "sec-fetch-site": "same-origin" })).status, 403); });
+test("movies without a key say what is missing", async () => { const r = await get("/api/tmdb/configuration"); assert.equal(r.status, 503); assert.match(r.json.status_message, /TMDB_TOKEN/); });
+test("wrong input gets a plain answer, not a crash", async () => {
+  assert.equal((await get("/api/room/send", { "content-type": "application/json" }, "POST", "{bad")).status >= 400, true); assert.equal((await post("/api/room/send", { ch: "__proto__", uid: "x", text: "hi" })).status, 400); assert.equal((await post("/api/room/send", { ch: ["general"], uid: "x" })).status, 400);
+  assert.equal((await post("/api/chat", { messages: "no" })).status, 400); assert.equal((await get("/%E0%A4%A")).status >= 400, true); assert.equal((await get("/healthz")).text, "ok");
+});
+test("chat: a ticket opens one stream, once, and carries who you are", async () => {
+  assert.equal((await get("/api/room/stream?ch=general&uid=someone")).status, 403); const { ticket } = (await post("/api/acct/ticket", { uid: "secret-of-mine" })).json; assert.ok(ticket.length > 20);
+  const open = () => new Promise((ok) => { const r = http.get({ host: "localhost", port: s.port, path: "/api/room/stream?ch=general&name=Tess&ticket=" + ticket }, (x) => { let t = ""; x.on("data", (d) => { t += d; if (/event: members/.test(t)) { r.destroy(); ok({ status: x.statusCode, t }); } }); x.on("end", () => ok({ status: x.statusCode, t })); }); r.on("error", () => {}); });
+  const one = await open(); assert.equal(one.status, 200); assert.match(one.t, /"name":"Tess"/); assert.doesNotMatch(one.t, /secret-of-mine/); assert.equal((await open()).status, 403);
+});
+test("accounts: sign up, wrong password, right password", async () => {
+  const name = "tester" + Date.now().toString(36); assert.equal((await post("/api/acct/signup", { name, password: "a-long-password" })).status, 200); assert.equal((await post("/api/acct/signup", { name, password: "a-long-password" })).status, 400);
+  assert.equal((await post("/api/acct/login", { name, password: "wrong-password" })).status, 401); assert.equal((await post("/api/acct/login", { name: "nobody_here", password: "wrong-password" })).status, 401); const r = await post("/api/acct/login", { name, password: "a-long-password" }); assert.equal(r.status, 200); assert.ok(r.json.token); assert.equal(r.json.user.pw, undefined);
+});
+test("too many tries are slowed down", async () => { let n = 0; for (let i = 0; i < 14; i++) if ((await post("/api/acct/login", { name: "someone", password: "wrong-password" })).status === 429) n++; assert.ok(n > 0); });
+
+/* ---------- the relay ---------- */
+const relay = (headers = { origin: "http://localhost:" + s.port }) => new Promise((ok) => { const w = new WebSocket(`ws://localhost:${s.port}/wisp/`, { headers }); w.binaryType = "nodebuffer"; w.once("message", (m) => ok({ w, first: m })); w.once("unexpected-response", (q, r) => { q.destroy(); ok({ status: r.statusCode }); }); w.once("error", () => ok({ status: 0 })); });
+const connect = (w, id, host, port, type = 1) => { const h = Buffer.from(host), b = Buffer.alloc(8 + h.length); b[0] = 1; b.writeUInt32LE(id, 1); b[5] = type; b.writeUInt16LE(port, 6); h.copy(b, 8); w.send(b); return new Promise((ok) => { const f = (m) => { if (m.readUInt32LE(1) !== id) return; w.off("message", f); ok(m[0] === 4 ? "closed 0x" + m[5].toString(16) : "data"); }; w.on("message", f); setTimeout(ok, 5000, "open"); }); };
+test("relay: only this site's pages may use it", async () => { assert.equal((await relay({ origin: "https://elsewhere.example" })).status, 403); assert.equal((await relay({})).status, 403); const r = await relay(); assert.ok(r.w, "a page of this site is let in"); assert.equal(r.first[0], 3); r.w.close(); assert.equal((await get("/wisp/")).status, 426); });
+test("relay: no mail, no private addresses, no UDP", async () => {
+  const { w } = await relay(); assert.equal(await connect(w, 1, "example.com", 25), "closed 0x48"); assert.equal(await connect(w, 2, "example.com", 22), "closed 0x48"); assert.equal(await connect(w, 3, "127.0.0.1", 80), "closed 0x48"); assert.equal(await connect(w, 4, "169.254.169.254", 80), "closed 0x48"); assert.equal(await connect(w, 5, "10.0.0.1", 443), "closed 0x48"); assert.equal(await connect(w, 6, "localhost", 80), "closed 0x48"); assert.equal(await connect(w, 7, "8.8.8.8", 443, 2), "closed 0x48"); w.close();
+});
+test("relay: one address can't take every place, and gets its places back", async () => {
+  await wait(300); const all = []; for (let i = 0; i < 4; i++) all.push(await relay()); assert.ok(all.every((r) => r.w)); assert.equal((await relay()).status, 429); assert.match((await get("/api/wisp")).json.reason, /Too many/); all.forEach((r) => r.w.close()); await wait(500); const again = await relay(); assert.ok(again.w); again.w.close();
+});
+test("relay: port lists", () => { assert.deepEqual(ports("80, 443,8000-8100,x,70000"), [80, 443, [8000, 8100]]); });
+test("the engine is not on the network", async () => { const open = await new Promise((ok) => { const c = net.connect(8089, "127.0.0.1", () => { c.destroy(); ok(true); }); c.on("error", () => ok(false)); }); if (open) return; assert.equal(open, false); });

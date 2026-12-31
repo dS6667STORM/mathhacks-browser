@@ -22,7 +22,7 @@
   const icon = (code, day = 1, size = 24) => { const t = document.createElement("template"); t.innerHTML = `<svg class="sky" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true" fill="none">${art(code, day)}</svg>`; return t.content.firstChild; };
   let place = read("mhos.place", null), wx = read("mhos.weather", null), metric = read("mhos.metric", !/-(US|LR|MM|BS|BZ|KY|PW)$/i.test(navigator.language || "en-US"));
   // The first guess is the city in the computer's time zone. Nobody's location is looked up; the city can be changed on the board.
-  async function where() { if (place) return place; const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York", city = zone.split("/").pop().replace(/_/g, " "), j = await json("https://geocoding-api.open-meteo.com/v1/search?count=5&language=en&name=" + encodeURIComponent(city)), hit = (j.results || []).find((r) => r.timezone === zone) || j.results?.[0]; if (!hit) throw new Error("place"); return (place = { name: hit.name, lat: hit.latitude, lon: hit.longitude, guess: true }); }
+  async function where() { if (place) return place; const mine = OS()?.prefs || {}, zone = mine.tz || Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York", city = mine.city || zone.split("/").pop().replace(/_/g, " "), j = await json("https://geocoding-api.open-meteo.com/v1/search?count=5&language=en&name=" + encodeURIComponent(city)), hit = (j.results || []).find((r) => r.timezone === zone) || j.results?.[0]; if (!hit) throw new Error("place"); return (place = { name: hit.name, lat: hit.latitude, lon: hit.longitude, guess: true }); }
   let asking = null;
   function weather(force) {
     if (!force && wx && Date.now() - wx.at < 20 * 60000 && wx.metric === metric) return Promise.resolve(wx);
@@ -123,13 +123,13 @@
   }
 
   /* ---------- power-on screen and firmware setup: the real numbers of this computer ---------- */
-  const fw = () => ({ fast: false, beep: true, ...read("mhos.firmware", {}) });
+  const fw = () => ({ fast: true, beep: true, ...read("mhos.firmware", {}) });
   async function facts() {
     let gpu = "", quota = 0; try { const g = document.createElement("canvas").getContext("webgl"), x = g?.getExtension("WEBGL_debug_renderer_info"); gpu = x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : ""; g?.getExtension("WEBGL_lose_context")?.loseContext(); } catch {} try { quota = (await navigator.storage.estimate()).quota || 0; } catch {}
     gpu = gpu.replace(/^ANGLE \((?:[^,]+, )?/, "").replace(/ \(0x[\da-f]+\)/i, "").replace(/ Direct3D.*$/, "").replace(/\)$/, "").slice(0, 60);
     return [["Processor", `${navigator.hardwareConcurrency || "?"} threads`], ["Memory", navigator.deviceMemory ? `${navigator.deviceMemory} GB${navigator.deviceMemory >= 8 ? " or more" : ""}` : "Detected"], ["Graphics", gpu || "Detected"], ["Display", `${Math.round(screen.width * devicePixelRatio)} x ${Math.round(screen.height * devicePixelRatio)}`], ["Storage", quota ? `${Math.round(quota / 1e9)} GB available` : "Detected"], ["Network", navigator.onLine ? "Connected" : "Not connected"]];
   }
-  const VERSION = "7.2";
+  const VERSION = "8.0";
   // Shows the self-test, then gives back "setup" if F2 or Delete was pressed.
   async function post(b) {
     if (fw().fast) return ""; const rows = await facts(), wait = (ms) => new Promise((r) => setTimeout(r, ms)); let want = "";
@@ -148,5 +148,5 @@
   }
   function beep() { if (!fw().beep || OS()?.prefs.mute) return; try { const a = new AudioContext(); if (a.state !== "running") return void a.close(); const o = a.createOscillator(), g = a.createGain(); o.type = "square"; o.frequency.value = 880; g.gain.value = .025; o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + .09); setTimeout(() => a.close(), 400); } catch {} }
 
-  window.LIVE = { facts, glance, board, picker, watch, preview, post, firmware, beep, chip, version: VERSION, start() { chip(); refresh(); setInterval(refresh, 5 * 60000); document.addEventListener("visibilitychange", refresh); addEventListener("online", refresh); watch(document); } };
+  window.LIVE = { moved() { place = null; wx = null; localStorage.removeItem("mhos.place"); localStorage.removeItem("mhos.weather"); refresh(); }, facts, glance, board, picker, watch, preview, post, firmware, beep, chip, version: VERSION, start() { chip(); refresh(); setInterval(refresh, 5 * 60000); document.addEventListener("visibilitychange", refresh); addEventListener("online", refresh); watch(document); } };
 })();

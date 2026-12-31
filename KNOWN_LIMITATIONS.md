@@ -43,3 +43,9 @@ This document is intentional honesty, not a bug list. A self-hosted browser prox
 ## Testing
 
 - This release was syntax-checked and reviewed against the 1.8.0 root-cause fixes. Full headed-browser automation (Chrome/Firefox/Safari), live WebRTC sessions, and multi-region latency tests require a real deployment environment.
+
+## 7.3.0
+
+- Roblox and Fortnite need an account and open on their own addresses. Roblox's browser version is a beta for Chrome on computers and Android.
+- Google search, YouTube videos and Reddit often turn away servers in data centres such as AWS. For YouTube the site offers YouTube's own player.
+- Tested in Chrome and Edge only, with phone and tablet sizes imitated. Not on a real iPhone, iPad or Safari.

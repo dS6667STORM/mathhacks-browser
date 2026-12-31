@@ -39,3 +39,9 @@ Scope: review of the shipped Node/Express + Scramjet/Wisp + client code for comm
 3. Monitor memory; enable the diagnostics endpoint for health checks.
 4. Rotate any AI API keys; never commit `.env`.
 5. Keep Node ≥ 20 and dependencies updated.
+
+## 7.3.0
+
+Fixed: relay open to any website, port and UDP; keys in the code and in an unused page; no Content-Security-Policy; `/api/gameframe` opened by a link ran a game's code on this site's address; session keys in stream addresses; Node version shown to visitors; ad blocking never switched on.
+
+Left: without a second address (`VIEW_PORT`, `VIEW_PUBLIC_PORT` or `VIEW_ORIGIN`) opened websites share this site's address and can read what it saved. A site with `ALLOW_OPEN_ACCESS=1` can be used by anyone, for anything, at your cost. TV and Music load libraries from jsDelivr, cdnjs and Google Fonts. Movies plays from other people's servers.

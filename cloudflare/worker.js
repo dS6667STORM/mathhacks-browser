@@ -114,7 +114,7 @@ const IMG_FILE = /^\/[A-Za-z0-9_\-]{5,80}\.(jpg|jpeg|png|webp|svg)$/;
 async function tmdb(url, env, ip) {
   const cred = (env.TMDB_TOKEN || env.TMDB_API_KEY || "").trim();
   if (!cred) return json({ status_message: "Cinema needs a TMDB key. Add TMDB_TOKEN as a Worker secret." }, 503);
-  if (limited("tmdb", ip, 10000, num(env.TMDB_RATE_PER_10S, 120))) return json({ status_message: "Slow down a little." }, 429);
+  if (limited("tmdb", ip, 10000, num(env.TMDB_RATE_PER_10S, 400))) return json({ status_message: "Slow down a little." }, 429);
   const p = url.pathname.slice("/api/tmdb".length);
   if (!TMDB_PATH.test(p) || p.includes("..")) return json({ status_message: "Bad path." }, 400);
   const qs = new URLSearchParams();
@@ -132,7 +132,7 @@ async function tmdb(url, env, ip) {
 async function tmdbImg(url, env, ip) {
   const m = url.pathname.match(/^\/api\/tmdb-img\/([^/]+)(\/[^/]+)$/);
   if (!m || !IMG_SIZE.test(m[1]) || !IMG_FILE.test(m[2])) return new Response(null, { status: 400 });
-  if (limited("tmdb", ip, 10000, num(env.TMDB_RATE_PER_10S, 120))) return new Response(null, { status: 429 });
+  if (limited("tmdb-pics", ip, 10000, num(env.TMDB_PICS_PER_10S, 1500))) return new Response(null, { status: 429 });
   try {
     const r = await fetchRetry("https://image.tmdb.org/t/p/" + m[1] + m[2], { headers: { accept: "image/*" }, cf: { cacheTtl: 2592000, cacheEverything: true } }, 2, 12000);
     if (!r.ok) return new Response(null, { status: r.status === 404 ? 404 : 502 });

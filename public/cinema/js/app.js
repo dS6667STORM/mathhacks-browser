@@ -7917,6 +7917,11 @@ function initAll() {
     try { applyCloak(); } catch (e) { console.error('applyCloak error:', e); }
     try { applySeasonalThemeIfNeeded(); } catch (e) { console.error('applySeasonalThemeIfNeeded error:', e); }
     try { applyBackground(); } catch (e) { console.error('applyBackground error:', e); }
+    if (!window.MH_STAGE) initSections(); // with the new front (stage.js) this waits until one of the older sections is opened
+}
+let sectionsReady = false;
+function initSections() {
+    if (sectionsReady) return; sectionsReady = true;
     try { scanMovieQualities(true); } catch (e) { console.error('scanMovieQualities error:', e); }
     try {
         const hg = document.getElementById('homeGenres');

@@ -22,6 +22,7 @@ import { mountGifs } from "./lib/gifs.js";
 import { mountSocial } from "./lib/social.js";
 import { mountChat } from "./lib/chat.js";
 import { mountCherry } from "./lib/cherry.js";
+import { mountTunes } from "./lib/tunes.js";
 import { loadHaloCatalog, normName } from "./lib/halo-catalog.js";
 import { loadLibrary, libraryHosts } from "./lib/games.js";
 
@@ -190,6 +191,7 @@ mountGifs(app);
 const chat = mountChat(app, express);
 mountSocial(app, express);
 mountCherry(app, express);
+mountTunes(app);
 
 // Cinema TMDB relay, game page loader, cloud catalog (see lib/extras.js)
 const allowedGameHosts = new Set();

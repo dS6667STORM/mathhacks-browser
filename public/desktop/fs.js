@@ -97,6 +97,9 @@
     find(q, from = HOME, max = 40) { const out = []; q = q.toLowerCase(); (function go(p) { for (const f of list(p)) { if (out.length >= max) return; if (f.name.toLowerCase().includes(q)) out.push(f); if (f.dir) go(f.path); } })(from); return out; },
     size: (n) => (n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(n < 10240 ? 1 : 0) + " KB" : n < 1073741824 ? (n / 1048576).toFixed(1) + " MB" : (n / 1073741824).toFixed(n < 107374182400 ? 1 : 0) + " GB"),
     onChange: (f) => { listeners.add(f); return () => listeners.delete(f); },
+    // every stored file, for a backup, and back again
+    async dump() { const s = await store("readonly"), [keys, vals] = await Promise.all([ask(s.getAllKeys()), ask(s.getAll())]), out = {}; for (let i = 0; i < keys.length; i++) if (vals[i] instanceof Blob) out[keys[i]] = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(vals[i]); }); return out; },
+    async load(files) { const list = await Promise.all(Object.entries(files).map(async ([k, u]) => { if (!/^data:/.test(u)) throw new Error("That backup is damaged."); const m = /^data:([^;,]*)[^,]*,(.*)$/s.exec(u), raw = atob(m[2]), b = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) b[i] = raw.charCodeAt(i); return [k, new Blob([b], { type: m[1] })]; })), s = await store("readwrite"); await ask(s.clear()); const t = await store("readwrite"); await Promise.all(list.map(([k, b]) => ask(t.put(b, k)))); },
     reset() { root = fresh(); times = {}; bin = []; save(); sweep(); },
   };
 })();

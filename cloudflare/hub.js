@@ -4,6 +4,7 @@ import { mountChat } from "../lib/chat.js";
 import { mountSocial } from "../lib/social.js";
 import { mountGifs } from "../lib/gifs.js";
 import { mountCherry } from "../lib/cherry.js";
+import { mountTunes } from "../lib/tunes.js";
 
 const TYPES = { png: "image/png", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp" };
 
@@ -88,6 +89,7 @@ export class Hub {
       mountChat(app, express);
       mountSocial(app, express);
       mountCherry(app, express);
+      mountTunes(app);
       this.handle = handle;
     });
   }

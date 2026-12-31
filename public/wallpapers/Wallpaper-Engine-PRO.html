@@ -1,0 +1,1589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
+    <title>Wallpaper Engine Pro</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: #0e1013;
+            color: #d6dade;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.5;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        header.site-header {
+            background: rgba(18, 21, 26, 0.82);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-inner {
+            max-width: 1480px;
+            margin: 0 auto;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .brand-section {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            user-select: none;
+            flex-shrink: 0;
+        }
+
+        .brand-logo {
+            width: 32px;
+            height: 32px;
+            border-radius: 7px;
+            object-fit: contain;
+            background: #191c22;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .brand-text {
+            font-size: 17px;
+            font-weight: 800;
+            color: #f1f4f6;
+            letter-spacing: 0.3px;
+        }
+
+        .search-container {
+            display: flex;
+            align-items: center;
+            background: rgba(25, 29, 36, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            border-radius: 8px;
+            padding: 4px 10px;
+            min-width: 260px;
+            max-width: 440px;
+            flex-grow: 1;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .search-container:focus-within {
+            border-color: rgba(255, 255, 255, 0.25);
+            background: rgba(30, 35, 43, 0.9);
+            box-shadow: 0 0 0 3px rgba(46, 160, 67, 0.2);
+        }
+
+        .search-container input {
+            background: transparent;
+            border: none;
+            color: #ffffff;
+            font-size: 13px;
+            width: 100%;
+            outline: none;
+            padding: 5px 8px;
+        }
+
+        .search-container button {
+            background: #2b313c;
+            color: #ced5de;
+            border: none;
+            border-radius: 5px;
+            padding: 6px 14px;
+            font-size: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.15s ease;
+        }
+
+        .search-container button:hover {
+            background: #38414f;
+            color: #ffffff;
+        }
+
+        .header-right-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
+        .categories-dropdown-wrap {
+            position: relative;
+        }
+
+        .categories-trigger-btn {
+            background: rgba(30, 35, 43, 0.75);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #d6dade;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 8px 14px;
+            border-radius: 7px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.15s ease;
+        }
+
+        .categories-trigger-btn:hover {
+            background: rgba(42, 48, 58, 0.95);
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .categories-menu {
+            position: absolute;
+            top: calc(100% + 8px);
+            right: 0;
+            background: rgba(19, 22, 28, 0.95);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 10px;
+            width: 400px;
+            max-height: 460px;
+            overflow-y: auto;
+            padding: 12px;
+            display: none;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            animation: fadeInMenu 0.18s ease forwards;
+        }
+
+        @keyframes fadeInMenu {
+            from { opacity: 0; transform: translateY(-6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .categories-menu.open {
+            display: grid;
+        }
+
+        .cat-item-btn {
+            background: transparent;
+            border: none;
+            color: #a3acb9;
+            font-size: 13px;
+            padding: 8px 10px;
+            text-align: left;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .cat-item-btn:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+        }
+
+        .cat-item-btn span.arrow {
+            font-size: 11px;
+            opacity: 0.5;
+        }
+
+        .switch-scrolling-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            user-select: none;
+        }
+
+        .scroll-pill-toggle {
+            position: relative;
+            width: 52px;
+            height: 26px;
+            background: rgba(35, 40, 48, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 14px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 6px;
+        }
+
+        .scroll-pill-toggle.active {
+            background: #2ea043;
+            border-color: #34aa4a;
+            box-shadow: 0 0 12px rgba(46, 160, 67, 0.45);
+        }
+
+        .infinity-symbol {
+            font-size: 15px;
+            font-weight: 800;
+            color: #727d89;
+            transition: color 0.2s ease;
+        }
+
+        .scroll-pill-toggle.active .infinity-symbol {
+            color: #ffffff;
+        }
+
+        .slider-thumb {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 20px;
+            height: 20px;
+            background: #ffffff;
+            border-radius: 50%;
+            transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+        }
+
+        .scroll-pill-toggle.active .slider-thumb {
+            transform: translateX(26px);
+        }
+
+        .main-nav-strip {
+            background: rgba(15, 18, 23, 0.78);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .main-nav-inner {
+            max-width: 1480px;
+            margin: 0 auto;
+            padding: 0 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 4px;
+        }
+
+        .nav-btn {
+            background: transparent;
+            border: none;
+            color: #88919b;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 12px 18px;
+            cursor: pointer;
+            position: relative;
+            transition: color 0.15s ease;
+        }
+
+        .nav-btn:hover {
+            color: #ffffff;
+        }
+
+        .nav-btn.active {
+            color: #ffffff;
+        }
+
+        .nav-btn.active::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 18px;
+            right: 18px;
+            height: 2px;
+            background: #2ea043;
+            box-shadow: 0 -2px 8px rgba(46, 160, 67, 0.6);
+        }
+
+        .category-scroller-wrap {
+            max-width: 1480px;
+            margin: 14px auto 0 auto;
+            padding: 0 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .scroll-arrow-btn {
+            background: rgba(28, 32, 38, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: #8c959f;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            font-size: 12px;
+            transition: all 0.15s ease;
+        }
+
+        .scroll-arrow-btn:hover {
+            background: rgba(42, 48, 58, 0.9);
+            color: #ffffff;
+        }
+
+        .pill-strip {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            scrollbar-width: none;
+            scroll-behavior: smooth;
+        }
+
+        .pill-strip::-webkit-scrollbar {
+            display: none;
+        }
+
+        .pill-item {
+            background: rgba(25, 29, 36, 0.7);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            color: #88919b;
+            font-size: 13px;
+            font-weight: 500;
+            padding: 6px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .pill-item:hover {
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.18);
+            background: rgba(35, 41, 51, 0.85);
+            transform: translateY(-1px);
+        }
+
+        .pill-item.active {
+            background: #f0f3f6;
+            color: #0e1114;
+            border-color: #f0f3f6;
+            font-weight: 700;
+            box-shadow: 0 4px 12px rgba(255, 255, 255, 0.15);
+        }
+
+        .app-view {
+            display: none;
+        }
+
+        .app-view.active {
+            display: block;
+        }
+
+        .content-container {
+            max-width: 1480px;
+            margin: 18px auto 0 auto;
+            padding: 0 20px;
+        }
+
+        .results-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .results-title {
+            font-size: 21px;
+            font-weight: 800;
+            color: #f1f4f6;
+            letter-spacing: 0.2px;
+        }
+
+        .wallpaper-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+            gap: 20px;
+        }
+
+        .wallpaper-card {
+            background: rgba(22, 26, 32, 0.65);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 9px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+            display: flex;
+            flex-direction: column;
+            box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.04);
+        }
+
+        .wallpaper-card:hover {
+            transform: translateY(-5px) scale(1.015);
+            border-color: rgba(255, 255, 255, 0.18);
+            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.7), inset 0 1px 0 0 rgba(255, 255, 255, 0.1);
+        }
+
+        .card-media-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background: #090a0c;
+            overflow: hidden;
+        }
+
+        .card-media-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .wallpaper-card:hover .card-media-wrapper img {
+            transform: scale(1.05);
+        }
+
+        .card-body {
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .card-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: #edf0f2;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .card-subtext {
+            font-size: 12px;
+            color: #727d89;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .featured-collections-section {
+            margin: 48px 0 20px 0;
+            border-top: 1px solid rgba(255, 255, 255, 0.07);
+            padding-top: 32px;
+        }
+
+        .featured-collections-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 18px;
+        }
+
+        .featured-collections-title {
+            font-size: 20px;
+            font-weight: 800;
+            color: #f1f4f6;
+            letter-spacing: 0.2px;
+        }
+
+        .featured-collections-more {
+            color: #2ea043;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .featured-collections-more:hover {
+            text-decoration: underline;
+        }
+
+        .featured-collections-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+            gap: 18px;
+        }
+
+        .collection-pack-card {
+            background: rgba(22, 26, 32, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 9px;
+            overflow: hidden;
+            cursor: pointer;
+            position: relative;
+            aspect-ratio: 16 / 9;
+            transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .collection-pack-card:hover {
+            transform: translateY(-5px) scale(1.015);
+            border-color: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.7);
+        }
+
+        .collection-pack-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .collection-pack-card:hover img {
+            transform: scale(1.05);
+        }
+
+        .pack-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(9, 11, 13, 0.95) 0%, rgba(9, 11, 13, 0.3) 50%, rgba(9, 11, 13, 0.05) 100%);
+            padding: 14px 16px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .pack-name {
+            font-size: 14px;
+            font-weight: 700;
+            color: #ffffff;
+            line-height: 1.3;
+        }
+
+        .pack-arrow {
+            color: #ffffff;
+            font-size: 16px;
+            opacity: 0.6;
+            flex-shrink: 0;
+        }
+
+        .collection-pack-card:hover .pack-arrow {
+            opacity: 1;
+            transform: translateX(2px);
+        }
+
+        .see-more-container {
+            text-align: center;
+            margin: 36px 0 20px 0;
+        }
+
+        .see-more-btn {
+            background: rgba(27, 31, 38, 0.85);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #edf0f2;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 11px 36px;
+            border-radius: 7px;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .see-more-btn:hover {
+            background: rgba(38, 44, 54, 0.95);
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .pagination-bar {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            margin: 40px 0 30px 0;
+            flex-wrap: wrap;
+        }
+
+        .page-btn {
+            background: rgba(27, 31, 38, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: #ced5de;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 8px 16px;
+            border-radius: 7px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .page-btn:hover {
+            background: rgba(38, 44, 54, 0.95);
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .page-btn.active {
+            background: #2ea043;
+            color: #ffffff;
+            border-color: #2ea043;
+            box-shadow: 0 4px 14px rgba(46, 160, 67, 0.4);
+        }
+
+        .hero-banner {
+            background: linear-gradient(180deg, rgba(26, 30, 37, 0.6) 0%, rgba(14, 16, 19, 0) 100%);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            padding: 40px 20px 30px 20px;
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .hero-banner h1 {
+            font-size: 28px;
+            font-weight: 800;
+            color: #ffffff;
+            margin-bottom: 6px;
+        }
+
+        .hero-banner p {
+            font-size: 14px;
+            color: #88919b;
+        }
+
+        .detail-view-container {
+            max-width: 1360px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .breadcrumb-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 18px;
+            font-size: 13px;
+            color: #727d89;
+        }
+
+        .breadcrumb-btn {
+            background: transparent;
+            border: none;
+            color: #58a6ff;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .breadcrumb-btn:hover {
+            text-decoration: underline;
+        }
+
+        .detail-main-layout {
+            display: grid;
+            grid-template-columns: 1fr 340px;
+            gap: 24px;
+        }
+
+        @media (max-width: 1000px) {
+            .detail-main-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .clean-image-stage {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background: #090a0c;
+            border-radius: 9px;
+            overflow: hidden;
+            position: relative;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+        }
+
+        .clean-image-stage img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .detail-info-block {
+            margin-top: 18px;
+        }
+
+        .detail-title {
+            font-size: 24px;
+            font-weight: 800;
+            color: #f1f4f6;
+            margin-bottom: 6px;
+            letter-spacing: 0.2px;
+        }
+
+        .detail-category {
+            font-size: 13px;
+            color: #727d89;
+            margin-bottom: 12px;
+        }
+
+        .detail-category span {
+            color: #58a6ff;
+            font-weight: 600;
+        }
+
+        .detail-intro-text {
+            font-size: 14px;
+            color: #8c959f;
+            line-height: 1.6;
+        }
+
+        .tags-wrap {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 14px;
+        }
+
+        .tag-pill {
+            background: rgba(22, 26, 32, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: #8c959f;
+            font-size: 12px;
+            padding: 4px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .tag-pill:hover {
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.2);
+            background: rgba(32, 38, 48, 0.85);
+        }
+
+        .detail-sidebar-actions {
+            background: rgba(22, 26, 32, 0.72);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 20px;
+            height: fit-content;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+        }
+
+        .sidebar-header {
+            font-size: 13px;
+            font-weight: 700;
+            color: #8c959f;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        .action-button-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .action-btn {
+            background: rgba(32, 36, 44, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            color: #edf0f2;
+            padding: 12px 16px;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .action-btn:hover {
+            background: rgba(42, 48, 58, 0.95);
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .action-btn-primary {
+            background: #2ea043;
+            border-color: #2ea043;
+            color: #ffffff;
+            box-shadow: 0 4px 14px rgba(46, 160, 67, 0.35);
+        }
+
+        .action-btn-primary:hover {
+            background: #3fb950;
+            border-color: #3fb950;
+            box-shadow: 0 6px 18px rgba(46, 160, 67, 0.5);
+        }
+
+        .related-section {
+            margin-top: 36px;
+        }
+
+        .related-heading {
+            font-size: 18px;
+            font-weight: 700;
+            color: #f1f4f6;
+            margin-bottom: 16px;
+        }
+
+        .toast-bubble {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: rgba(22, 26, 32, 0.92);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: #edf0f2;
+            padding: 12px 20px;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 600;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7);
+            z-index: 9999;
+            display: none;
+            animation: fadeInToast 0.2s ease forwards;
+        }
+
+        @keyframes fadeInToast {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .loading-shimmer {
+            padding: 60px 0;
+            text-align: center;
+            color: #727d89;
+            font-size: 14px;
+            grid-column: 1 / -1;
+        }
+    </style>
+</head>
+<body>
+
+<header class="site-header">
+    <div class="header-inner">
+        <div class="brand-section" onclick="resetToHome()">
+            <img class="brand-logo" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT9oK04zTtoi3GugAE_O5_VE-dsqL6sPA_bEoTqrieeGw&s=10" alt="Wallpaper Engine Pro Logo">
+            <span class="brand-text">Wallpaper Engine Pro</span>
+        </div>
+
+        <div class="search-container">
+            <input type="text" id="site-search-input" placeholder="Search wallpapers..." onkeydown="if(event.key==='Enter') executeSearch()">
+            <button onclick="executeSearch()">Search</button>
+        </div>
+
+        <div class="header-right-controls">
+            <div class="categories-dropdown-wrap">
+                <button class="categories-trigger-btn" onclick="toggleCategoriesMenu(event)">
+                    <span>Categories ☰</span>
+                </button>
+                <div class="categories-menu" id="header-categories-menu"></div>
+            </div>
+
+            <div class="switch-scrolling-wrap" title="Toggle Infinite Scrolling">
+                <div class="scroll-pill-toggle" id="scroll-pill-switch" onclick="handleScrollModeToggle()">
+                    <span class="infinity-symbol">∞</span>
+                    <div class="slider-thumb"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+
+<nav class="main-nav-strip">
+    <div class="main-nav-inner">
+        <div class="nav-links">
+            <button id="nav-btn-popular" class="nav-btn active" onclick="setSortMode('popular', this)">Popular</button>
+            <button id="nav-btn-featured" class="nav-btn" onclick="setSortMode('featured', this)">Featured</button>
+            <button id="nav-btn-recent" class="nav-btn" onclick="setSortMode('recent', this)">Recent</button>
+            <button id="nav-btn-random" class="nav-btn" onclick="setSortMode('random', this)">Random</button>
+            <button id="nav-btn-collections" class="nav-btn" onclick="navigateTo('collections')">Collections</button>
+        </div>
+    </div>
+</nav>
+
+<div class="category-scroller-wrap" id="pill-bar-section">
+    <button class="scroll-arrow-btn" onclick="scrollPillStrip(-220)">◄</button>
+    <div class="pill-strip" id="category-pills">
+        <button class="pill-item active" onclick="selectQuickCategory('all', this)">All</button>
+        <button class="pill-item" onclick="selectQuickCategory('anime', this)">Anime</button>
+        <button class="pill-item" onclick="selectQuickCategory('games', this)">Play</button>
+        <button class="pill-item" onclick="selectQuickCategory('technology', this)">Technology</button>
+        <button class="pill-item" onclick="selectQuickCategory('cars', this)">Cars</button>
+        <button class="pill-item" onclick="selectQuickCategory('black-dark', this)">Black/Dark</button>
+        <button class="pill-item" onclick="selectQuickCategory('space', this)">Space</button>
+        <button class="pill-item" onclick="selectQuickCategory('nature', this)">Nature</button>
+        <button class="pill-item" onclick="selectQuickCategory('fantasy', this)">Fantasy</button>
+        <button class="pill-item" onclick="selectQuickCategory('abstract', this)">Abstract</button>
+        <button class="pill-item" onclick="selectQuickCategory('architecture', this)">Architecture</button>
+        <button class="pill-item" onclick="selectQuickCategory('movies', this)">Movies</button>
+    </div>
+    <button class="scroll-arrow-btn" onclick="scrollPillStrip(220)">►</button>
+</div>
+
+<main>
+    <section id="view-discover" class="app-view active">
+        <div class="content-container">
+            <div class="results-topbar">
+                <div class="results-title" id="discover-header-text">Popular Wallpapers</div>
+            </div>
+
+            <div class="wallpaper-grid" id="discover-wallpaper-grid">
+                <div class="loading-shimmer">Loading live wallpapers from catalog...</div>
+            </div>
+
+            <div class="see-more-container" id="see-more-wrap" style="display: none;">
+                <button class="see-more-btn" onclick="fetchNextBatch()">See More Wallpapers</button>
+            </div>
+
+            <div class="featured-collections-section" id="home-featured-collections">
+                <div class="featured-collections-header">
+                    <div class="featured-collections-title">Featured Collections</div>
+                    <a href="javascript:void(0)" class="featured-collections-more" onclick="navigateTo('collections')">View All Collections ›</a>
+                </div>
+                <div class="featured-collections-grid" id="home-collections-grid">
+                    <div class="loading-shimmer">Loading collections...</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="view-collections" class="app-view">
+        <div class="hero-banner">
+            <h1>Wallpaper Collections</h1>
+            <p>Curated themed packs in full 4K, 5K, and 8K resolutions.</p>
+        </div>
+        <div class="content-container">
+            <div class="featured-collections-grid" id="collections-grid">
+                <div class="loading-shimmer">Loading collection packs...</div>
+            </div>
+            <div class="pagination-bar" id="collections-pagination-bar"></div>
+        </div>
+    </section>
+
+    <section id="view-collection-detail" class="app-view">
+        <div class="content-container">
+            <div class="breadcrumb-bar">
+                <button class="breadcrumb-btn" onclick="navigateTo('collections')">Collections</button>
+                <span>/</span>
+                <span id="col-detail-breadcrumb-title" style="color: #c5ccd3;">Pack</span>
+            </div>
+            <div class="results-topbar">
+                <div class="results-title" id="col-detail-header-title">Collection Wallpapers</div>
+            </div>
+            <div class="wallpaper-grid" id="col-detail-wallpaper-grid">
+                <div class="loading-shimmer">Loading collection wallpapers...</div>
+            </div>
+        </div>
+    </section>
+
+    <section id="view-detail" class="app-view">
+        <div class="detail-view-container">
+            <div class="breadcrumb-bar">
+                <button class="breadcrumb-btn" onclick="navigateBackFromDetail()">Back</button>
+                <span>/</span>
+                <span id="breadcrumb-title" style="color: #c5ccd3;">Wallpaper</span>
+            </div>
+
+            <div class="detail-main-layout">
+                <div class="detail-stage">
+                    <div class="clean-image-stage">
+                        <img id="stage-main-image" src="" alt="Wallpaper Preview">
+                    </div>
+
+                    <div class="detail-info-block">
+                        <h1 class="detail-title" id="stage-title">Loading...</h1>
+                        <div class="detail-category" id="stage-category">Category: <span></span></div>
+                        <p class="detail-intro-text" id="stage-intro"></p>
+                        <div class="tags-wrap" id="stage-tags"></div>
+                    </div>
+
+                    <div class="related-section">
+                        <div class="related-heading">Related Wallpapers</div>
+                        <div class="wallpaper-grid" id="detail-related-grid"></div>
+                    </div>
+                </div>
+
+                <div class="detail-sidebar-actions">
+                    <div class="sidebar-header">Actions</div>
+                    <div class="action-button-group">
+                        <button class="action-btn action-btn-primary" onclick="applyWallpaperToFigureOs('home')">Apply to Home</button>
+                        <button class="action-btn" onclick="applyWallpaperToFigureOs('lock')">Apply to Lock Screen</button>
+                        <button class="action-btn" onclick="applyWallpaperToFigureOs('both')">Apply to Both</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div class="toast-bubble" id="app-toast">Action completed</div>
+
+<script>
+    const API_BASE_URL = "https://wallpaperpro.endodemian.workers.dev";
+    // The picture host only shows its thumbnails on its own pages, so previews use this app's own image service.
+    const viaApi = (u) => (String(u || "").startsWith("https://4kwallpapers.com/images/") ? `${API_BASE_URL}/api/proxy?url=${encodeURIComponent(u)}` : u);
+
+    let currenView = "discover";
+    let previousView = "discover";
+    let activSort = "popular";
+    let activCategorySlug = "";
+    let currenPage = 1;
+    let collecPage = 1;
+    let isInfiniteScroll = false;
+    let isLoadingMore = false;
+    let currentDetailData = null;
+
+    function notifyUser(msg) {
+        let toast = document.getElementById("app-toast");
+        if (!toast) return;
+        toast.innerText = msg;
+        toast.style.display = "block";
+        setTimeout(() => { toast.style.display = "none"; }, 2800);
+    }
+
+    function scrollPillStrip(deltaX) {
+        let el = document.getElementById("category-pills");
+        if (el) el.scrollLeft += deltaX;
+    }
+
+    function toggleCategoriesMenu(e) {
+        e.stopPropagation();
+        let menu = document.getElementById("header-categories-menu");
+        menu.classList.toggle("open");
+    }
+
+    document.addEventListener("click", () => {
+        let menu = document.getElementById("header-categories-menu");
+        if (menu) menu.classList.remove("open");
+    });
+
+    function handleScrollModeToggle() {
+        let switchEl = document.getElementById("scroll-pill-switch");
+        isInfiniteScroll = !isInfiniteScroll;
+
+        if (isInfiniteScroll) {
+            switchEl.classList.add("active");
+            notifyUser("Infinite Scrolling: ON");
+            let seeMoreWrap = document.getElementById("see-more-wrap");
+            if (seeMoreWrap) seeMoreWrap.style.display = "none";
+            window.addEventListener("scroll", handleWindowScroll);
+        } else {
+            switchEl.classList.remove("active");
+            notifyUser("Infinite Scrolling: OFF");
+            let seeMoreWrap = document.getElementById("see-more-wrap");
+            if (seeMoreWrap) seeMoreWrap.style.display = "block";
+            window.removeEventListener("scroll", handleWindowScroll);
+        }
+    }
+
+    function handleWindowScroll() {
+        if (!isInfiniteScroll || isLoadingMore || currenView !== "discover") return;
+
+        let scrollBottom = window.innerHeight + window.scrollY;
+        let threshold = document.documentElement.scrollHeight - 350;
+
+        if (scrollBottom >= threshold) {
+            fetchNextBatch();
+        }
+    }
+
+    function navigateTo(targetView) {
+        previousView = currenView;
+        currenView = targetView;
+
+        document.querySelectorAll(".app-view").forEach(v => v.classList.remove("active"));
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+
+        let vTarget = document.getElementById("view-" + targetView);
+        if (vTarget) vTarget.classList.add("active");
+
+        let bTarget = document.getElementById("nav-btn-" + targetView);
+        if (bTarget) bTarget.classList.add("active");
+
+        let pillSection = document.getElementById("pill-bar-section");
+        pillSection.style.display = targetView === "discover" ? "flex" : "none";
+
+        window.scrollTo({ top: 0, behavior: "smooth" });
+
+        if (targetView === "collections") {
+            collecPage = 1;
+            loadCollectionsData(1);
+        }
+    }
+
+    function navigateBackFromDetail() {
+        navigateTo(previousView === "detail" ? "discover" : previousView);
+    }
+
+    function resetToHome() {
+        document.getElementById("site-search-input").value = "";
+        activSort = "popular";
+        activCategorySlug = "";
+        currenPage = 1;
+
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        document.getElementById("nav-btn-popular").classList.add("active");
+
+        document.querySelectorAll(".pill-item").forEach(p => p.classList.remove("active"));
+        let firstPill = document.querySelector(".pill-item");
+        if (firstPill) firstPill.classList.add("active");
+
+        navigateTo("discover");
+        executeSearch();
+        loadHomeFeaturedCollections();
+    }
+
+    function setSortMode(sortName, btnEl) {
+        activSort = sortName;
+        activCategorySlug = "";
+        currenPage = 1;
+
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        if (btnEl) btnEl.classList.add("active");
+
+        document.querySelectorAll(".pill-item").forEach(p => p.classList.remove("active"));
+        let firstPill = document.querySelector(".pill-item");
+        if (firstPill) firstPill.classList.add("active");
+
+        document.getElementById("site-search-input").value = "";
+
+        navigateTo("discover");
+        executeSearch();
+    }
+
+    function selectQuickCategory(catSlug, pillEl) {
+        currenPage = 1;
+        document.getElementById("site-search-input").value = "";
+
+        document.querySelectorAll(".pill-item").forEach(p => p.classList.remove("active"));
+        if (pillEl) pillEl.classList.add("active");
+
+        if (catSlug === "all") {
+            activCategorySlug = "";
+            document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+            document.getElementById("nav-btn-popular").classList.add("active");
+            activSort = "popular";
+        } else {
+            activCategorySlug = catSlug;
+            document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        }
+
+        navigateTo("discover");
+        executeSearch();
+    }
+
+    async function loadCategoriesIntoMenu() {
+        try {
+            let res = await fetch(`${API_BASE_URL}/api/categories`);
+            if (!res.ok) return;
+            let data = await res.json();
+            let categories = data.categories || [];
+
+            let menuEl = document.getElementById("header-categories-menu");
+            menuEl.innerHTML = "";
+
+            categories.forEach(cat => {
+                let btn = document.createElement("button");
+                btn.className = "cat-item-btn";
+                btn.innerHTML = `<span>${cat.name}</span><span class="arrow">›</span>`;
+                btn.onclick = () => {
+                    menuEl.classList.remove("open");
+                    activCategorySlug = cat.slug;
+                    currenPage = 1;
+
+                    document.getElementById("site-search-input").value = "";
+                    document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+                    document.querySelectorAll(".pill-item").forEach(p => p.classList.remove("active"));
+
+                    navigateTo("discover");
+                    executeSearch();
+                };
+                menuEl.appendChild(btn);
+            });
+        } catch(e) {}
+    }
+
+    async function executeSearch(isPaginating = false) {
+        if (!isPaginating) {
+            currenPage = 1;
+        }
+
+        let gridElement = document.getElementById("discover-wallpaper-grid");
+        let seeMoreWrap = document.getElementById("see-more-wrap");
+
+        if (!isPaginating) {
+            gridElement.innerHTML = '<div class="loading-shimmer">Loading live wallpapers...</div>';
+            seeMoreWrap.style.display = "none";
+        }
+
+        let searchVal = document.getElementById("site-search-input").value.trim();
+        let queryParams = new URLSearchParams();
+
+        if (searchVal) {
+            queryParams.set("q", searchVal);
+            document.getElementById("discover-header-text").innerText = `Results for "${searchVal}"`;
+        } else if (activCategorySlug) {
+            queryParams.set("category", activCategorySlug);
+            document.getElementById("discover-header-text").innerText = `${activCategorySlug.replace(/-/g, " ").toUpperCase()} Wallpapers`;
+        } else {
+            queryParams.set("sort", activSort);
+            document.getElementById("discover-header-text").innerText = `${activSort.charAt(0).toUpperCase() + activSort.slice(1)} Wallpapers`;
+        }
+
+        queryParams.set("page", currenPage);
+
+        try {
+            isLoadingMore = true;
+            let res = await fetch(`${API_BASE_URL}/api/wallpapers?${queryParams.toString()}`);
+            if (!res.ok) throw new Error("API status " + res.status);
+            let responsData = await res.json();
+            let wallpapers = responsData.wallpapers || [];
+
+            if (!isPaginating) {
+                gridElement.innerHTML = "";
+            }
+
+            if (wallpapers.length === 0 && !isPaginating) {
+                gridElement.innerHTML = '<div class="loading-shimmer">No wallpapers found for this view.</div>';
+                seeMoreWrap.style.display = "none";
+                isLoadingMore = false;
+                return;
+            }
+
+            wallpapers.forEach(item => {
+                let card = document.createElement("div");
+                card.className = "wallpaper-card";
+
+                let thumbSrc = viaApi(item.thumbnailLarge || item.thumbnail);
+
+                card.innerHTML = `
+                    <div class="card-media-wrapper">
+                        <img src="${thumbSrc}" alt="${item.title}" loading="lazy">
+                    </div>
+                    <div class="card-body">
+                        <div class="card-name">${item.title}</div>
+                        <div class="card-subtext">${item.tags.join(" • ") || "4K Wallpaper"}</div>
+                    </div>
+                `;
+
+                card.onclick = () => {
+                    openWallpaperDetail(item.path, thumbSrc);
+                };
+
+                gridElement.appendChild(card);
+            });
+
+            if (!isInfiniteScroll) {
+                seeMoreWrap.style.display = wallpapers.length > 0 ? "block" : "none";
+            }
+        } catch(err) {
+            if (!isPaginating) {
+                gridElement.innerHTML = '<div class="loading-shimmer">Error loading wallpapers from API.</div>';
+            }
+        } finally {
+            isLoadingMore = false;
+        }
+    }
+
+    async function fetchNextBatch() {
+        currenPage++;
+        notifyUser("Loading more wallpapers...");
+        await executeSearch(true);
+    }
+
+    async function openWallpaperDetail(itemPath, previewPlaceholder) {
+        navigateTo("detail");
+
+        let stageImg = document.getElementById("stage-main-image");
+        let stageTitle = document.getElementById("stage-title");
+        let stageCat = document.getElementById("stage-category").querySelector("span");
+        let stageIntro = document.getElementById("stage-intro");
+        let stageTags = document.getElementById("stage-tags");
+        let breadcrumbTitle = document.getElementById("breadcrumb-title");
+
+        stageImg.src = previewPlaceholder || "";
+        stageTitle.innerText = "Loading details...";
+        breadcrumbTitle.innerText = "Loading...";
+        stageCat.innerText = "";
+        stageIntro.innerText = "";
+        stageTags.innerHTML = "";
+
+        try {
+            let res = await fetch(`${API_BASE_URL}/api/wallpaper?path=${encodeURIComponent(itemPath)}`);
+            if (!res.ok) throw new Error("Failed to load details");
+            let data = await res.json();
+            let wall = data.wallpaper;
+
+            if (!wall) return;
+            currentDetailData = wall;
+
+            stageImg.src = viaApi(wall.previewImage) || previewPlaceholder;
+            stageTitle.innerText = wall.title;
+            breadcrumbTitle.innerText = wall.title;
+            stageCat.innerText = wall.category || "General";
+            stageIntro.innerText = wall.intro || "";
+
+            stageTags.innerHTML = "";
+            if (wall.tags && wall.tags.length > 0) {
+                wall.tags.forEach(t => {
+                    let pill = document.createElement("span");
+                    pill.className = "tag-pill";
+                    pill.innerText = t;
+                    pill.onclick = () => {
+                        document.getElementById("site-search-input").value = t;
+                        activCategorySlug = "";
+                        navigateTo("discover");
+                        executeSearch();
+                    };
+                    stageTags.appendChild(pill);
+                });
+            }
+
+            renderRelatedWallpapers(wall.related);
+        } catch(err) {
+            stageTitle.innerText = "Failed to load details";
+        }
+    }
+
+    function renderRelatedWallpapers(relatedList) {
+        let grid = document.getElementById("detail-related-grid");
+        grid.innerHTML = "";
+
+        if (!relatedList || relatedList.length === 0) {
+            grid.innerHTML = '<div class="loading-shimmer">No related wallpapers found.</div>';
+            return;
+        }
+
+        relatedList.forEach(item => {
+            let card = document.createElement("div");
+            card.className = "wallpaper-card";
+
+            card.innerHTML = `
+                <div class="card-media-wrapper">
+                    <img src="${viaApi(item.thumbnailLarge || item.thumbnail)}" alt="${item.title}" loading="lazy">
+                </div>
+                <div class="card-body">
+                    <div class="card-name">${item.title}</div>
+                </div>
+            `;
+
+            card.onclick = () => {
+                openWallpaperDetail(item.path, item.thumbnailLarge || item.thumbnail);
+            };
+
+            grid.appendChild(card);
+        });
+    }
+
+    async function loadCollectionsData(pageNumber = 1) {
+        let grid = document.getElementById("collections-grid");
+        let paginationBar = document.getElementById("collections-pagination-bar");
+        grid.innerHTML = '<div class="loading-shimmer">Loading collection packs...</div>';
+
+        try {
+            let res = await fetch(`${API_BASE_URL}/api/collections?page=${pageNumber}`);
+            if (!res.ok) throw new Error("Failed to load collections");
+            let data = await res.json();
+            let collections = data.collections || [];
+
+            grid.innerHTML = "";
+            collections.forEach(col => {
+                let card = document.createElement("div");
+                card.className = "collection-pack-card";
+
+                card.innerHTML = `
+                    <img src="${viaApi(col.thumbnail)}" alt="${col.title}" loading="lazy">
+                    <div class="pack-overlay">
+                        <div class="pack-name">${col.title}</div>
+                        <div class="pack-arrow">›</div>
+                    </div>
+                `;
+
+                card.onclick = () => {
+                    openCollectionDetail(col);
+                };
+
+                grid.appendChild(card);
+            });
+
+            renderCollectionsPagination(pageNumber);
+        } catch(err) {
+            grid.innerHTML = '<div class="loading-shimmer">Error loading collections.</div>';
+        }
+    }
+
+    async function loadHomeFeaturedCollections() {
+        let grid = document.getElementById("home-collections-grid");
+        if (!grid) return;
+
+        try {
+            let res = await fetch(`${API_BASE_URL}/api/collections?page=1`);
+            if (!res.ok) return;
+            let data = await res.json();
+            let collections = (data.collections || []).slice(0, 8);
+
+            grid.innerHTML = "";
+            collections.forEach(col => {
+                let card = document.createElement("div");
+                card.className = "collection-pack-card";
+
+                card.innerHTML = `
+                    <img src="${viaApi(col.thumbnail)}" alt="${col.title}" loading="lazy">
+                    <div class="pack-overlay">
+                        <div class="pack-name">${col.title}</div>
+                        <div class="pack-arrow">›</div>
+                    </div>
+                `;
+
+                card.onclick = () => {
+                    openCollectionDetail(col);
+                };
+
+                grid.appendChild(card);
+            });
+        } catch(e) {}
+    }
+
+    async function openCollectionDetail(collectionObj) {
+        navigateTo("collection-detail");
+
+        let breadcrumbTitle = document.getElementById("col-detail-breadcrumb-title");
+        let headerTitle = document.getElementById("col-detail-header-title");
+        let grid = document.getElementById("col-detail-wallpaper-grid");
+
+        let cleanTitle = collectionObj.title.replace(/ Wallpapers.*$/i, "");
+        breadcrumbTitle.innerText = cleanTitle;
+        headerTitle.innerText = collectionObj.title;
+        grid.innerHTML = '<div class="loading-shimmer">Loading collection wallpapers...</div>';
+
+        let cleanPath = collectionObj.path.replace(/^\/|\/$/g, "");
+
+        try {
+            let res = await fetch(`${API_BASE_URL}/api/wallpapers?category=${encodeURIComponent(cleanPath)}`);
+            if (!res.ok) throw new Error("Status " + res.status);
+            let responsData = await res.json();
+            let wallpapers = responsData.wallpapers || [];
+
+            grid.innerHTML = "";
+
+            if (wallpapers.length === 0) {
+                grid.innerHTML = '<div class="loading-shimmer">No wallpapers found in this collection pack.</div>';
+                return;
+            }
+
+            wallpapers.forEach(item => {
+                let card = document.createElement("div");
+                card.className = "wallpaper-card";
+
+                let thumbSrc = viaApi(item.thumbnailLarge || item.thumbnail);
+
+                card.innerHTML = `
+                    <div class="card-media-wrapper">
+                        <img src="${thumbSrc}" alt="${item.title}" loading="lazy">
+                    </div>
+                    <div class="card-body">
+                        <div class="card-name">${item.title}</div>
+                        <div class="card-subtext">${item.tags.join(" • ") || "Collection Item"}</div>
+                    </div>
+                `;
+
+                card.onclick = () => {
+                    openWallpaperDetail(item.path, thumbSrc);
+                };
+
+                grid.appendChild(card);
+            });
+        } catch(err) {
+            grid.innerHTML = '<div class="loading-shimmer">Error loading wallpapers from this collection.</div>';
+        }
+    }
+
+    function renderCollectionsPagination(currentPage) {
+        let bar = document.getElementById("collections-pagination-bar");
+        bar.innerHTML = "";
+
+        if (currentPage > 1) {
+            let prevBtn = document.createElement("button");
+            prevBtn.className = "page-btn";
+            prevBtn.innerText = "‹ Previous";
+            prevBtn.onclick = () => {
+                collecPage = currentPage - 1;
+                loadCollectionsData(collecPage);
+            };
+            bar.appendChild(prevBtn);
+        }
+
+        let maxPage = 13;
+        for (let p = 1; p <= maxPage; p++) {
+            if (p === 1 || p === maxPage || (p >= currentPage - 2 && p <= currentPage + 2)) {
+                let pBtn = document.createElement("button");
+                pBtn.className = "page-btn" + (p === currentPage ? " active" : "");
+                pBtn.innerText = p;
+                pBtn.onclick = () => {
+                    collecPage = p;
+                    loadCollectionsData(p);
+                };
+                bar.appendChild(pBtn);
+            } else if (p === currentPage - 3 || p === currentPage + 3) {
+                let dots = document.createElement("span");
+                dots.innerText = "...";
+                dots.style.color = "#6c757d";
+                bar.appendChild(dots);
+            }
+        }
+
+        if (currentPage < maxPage) {
+            let nextBtn = document.createElement("button");
+            nextBtn.className = "page-btn";
+            nextBtn.innerText = "Next ›";
+            nextBtn.onclick = () => {
+                collecPage = currentPage + 1;
+                loadCollectionsData(collecPage);
+            };
+            bar.appendChild(nextBtn);
+        }
+    }
+
+    function applyWallpaperToFigureOs(targetMode) {
+        if (!currentDetailData) return;
+
+        let selectedImageUrl = viaApi(currentDetailData.download4K || currentDetailData.downloadOriginal || currentDetailData.previewImage);
+
+        let payload = {
+            type: "CHANGE_WALLPAPER",
+            target: targetMode,
+            mode: targetMode,
+            wallpaperUrl: selectedImageUrl,
+            wallpaperName: currentDetailData.title,
+            wallpaperKey: currentDetailData.title.toLowerCase().replace(/[^a-z0-9]/g, "-"),
+            wallpaperObj: {
+                id: currentDetailData.title.toLowerCase().replace(/[^a-z0-9]/g, "-"),
+                name: currentDetailData.title,
+                url: selectedImageUrl,
+                locked: false
+            }
+        };
+
+        window.parent.postMessage(payload, "*");
+        notifyUser(`Applied ${currentDetailData.title} to ${targetMode.toUpperCase()}`);
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        loadCategoriesIntoMenu();
+        executeSearch();
+        loadHomeFeaturedCollections();
+    });
+</script>
+
+</body>
+</html>

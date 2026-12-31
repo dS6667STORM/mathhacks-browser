@@ -4,3 +4,6 @@ node_modules/
 ai.env
 .env
 chat-data/
+
+# files Halo keeps between restarts
+halo-engine/data/cache/

@@ -2,6 +2,7 @@
 // Static files (cf-public/) are served by the assets binding before this code runs; the Worker only sees
 // paths that are not files: /api/*, /wisp/, /healthz and the generated /library/<game>/ pages.
 import { handleWisp } from "./wisp.js";
+import { FILE_TYPES, HERE, preparePage } from "../lib/game-page.js";
 export { Hub } from "./hub.js";
 
 const VERSION = "2.1.1-cf";
@@ -140,7 +141,23 @@ async function tmdbImg(url, env, ip) {
 }
 
 /* ---------- Game page loader ---------- */
-const AD_RE = "(googletagmanager\\.com|googlesyndication|doubleclick\\.net|googletagservices|adservice\\.google|adnxs\\.com|adsystem\\.com|popads|popcash|propellerads|monetag|clickadu|hilltopads|adsterra|exoclick|juicyads|taboola|outbrain|criteo|pubmatic|rubiconproject|openx|smartadserver|media\\.net|revcontent|mgid|adskeeper|bidvertiser|zedo|adroll|sharethrough|33across|undertone|sonobi|gumgum|teads|yieldmo|spotx|springserve|facebook\\.net|connect\\.facebook\\.com)";
+// jsDelivr refuses some GitHub accounts; the answer is kept for the life of this isolate.
+const refused = new Map();
+const ghBlocked = (owner, sample) => { const k = owner.toLowerCase(); if (!refused.has(k)) refused.set(k, (async () => { try { const r = await fetch(sample); return r.status === 403 && /is blocked/i.test((await r.text()).slice(0, 200)); } catch { refused.delete(k); return false; } })()); return refused.get(k); };
+// /gh/owner/repo@ref/file: jsDelivr's copy when it has one, otherwise GitHub's. Only answers requests made by this site's own pages.
+async function gameFile(request, url, ip) {
+  const m = /^\/gh\/([\w.-]+)\/([\w.-]+?)(?:@([\w.-]+))?\/(.+)$/.exec(url.pathname), dest = request.headers.get("sec-fetch-dest") || "";
+  if (!m || request.headers.get("sec-fetch-site") !== "same-origin" || dest === "document" || dest === "serviceworker") return text("Not found.", 404);
+  if (limited("ghfile", ip, 60000, 1500)) return text("Too many files. Wait a moment.", 429);
+  const [, owner, repo, ref = "HEAD", file] = m, cdn = `https://cdn.jsdelivr.net/gh/${owner}/${repo}${ref === "HEAD" ? "" : "@" + ref}/${file}`;
+  try {
+    if (!(await ghBlocked(owner, cdn)) && !/^(shared)?worker$/.test(dest) && (await fetch(cdn, { method: "HEAD", cf: { cacheTtl: 86400, cacheEverything: true } })).ok) return Response.redirect(cdn, 302);
+    const headers = request.headers.get("range") ? { range: request.headers.get("range") } : {}, r = await fetch(`https://raw.githubusercontent.com/${owner}/${repo}/${ref}/${file}`, { headers, cf: { cacheTtl: 86400 } });
+    if (!r.ok) return text("GitHub answered " + r.status, r.status === 404 ? 404 : 502);
+    const h = new Headers({ "content-type": FILE_TYPES[file.split(".").pop().toLowerCase()] || "application/octet-stream", "cache-control": "public, max-age=86400", "access-control-allow-origin": "*" }); for (const k of ["content-length", "content-range", "accept-ranges"]) if (r.headers.get(k) && !r.headers.get("content-encoding")) h.set(k, r.headers.get(k));
+    return new Response(r.body, { status: r.status, headers: h });
+  } catch { return text("The file couldn't be loaded.", 502); }
+}
 const frameErr = (status, msg) => new Response(`<!doctype html><meta charset=utf-8><body style="margin:0;display:grid;place-items:center;height:100vh;background:#05070b;color:#e8edf5;font:15px system-ui;text-align:center"><div><b style="font-size:18px">This game could not be loaded</b><p style="color:#9aa8ba">${msg}</p></div>`, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
 
 async function gameFrame(request, url, env, ctx, ip) {
@@ -149,30 +166,19 @@ async function gameFrame(request, url, env, ctx, ip) {
   const allowed = new Set(await loadData(env, "allowed-hosts.json", url.origin));
   if (u.protocol !== "https:" || !allowed.has(u.hostname.toLowerCase()) || u.username || u.password || (u.port && u.port !== "443")) return text("This game source is not in the catalog.", 403);
 
-  const cacheKey = new Request("https://gameframe.cache.invalid/?u=" + encodeURIComponent(u.href));
-  const cache = caches.default;
-  const hit = await cache.match(cacheKey);
-  if (hit) return hit;
+  const show = ({ html, at }) => at && url.pathname === "/api/gameframe" ? new Response(null, { status: 302, headers: { location: `${at}?url=${encodeURIComponent(u.href)}`, "cache-control": "no-cache" } }) : new Response(html.replaceAll(HERE, url.origin), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache", "referrer-policy": "no-referrer", "x-content-type-options": "nosniff" } });
+  const cacheKey = new Request("https://gameframe.cache.invalid/v2?u=" + encodeURIComponent(u.href)), cache = caches.default, hit = await cache.match(cacheKey);
+  if (hit) return show(await hit.json());
   try {
     const r = await fetchRetry(u.href, { headers: { accept: "text/html,*/*;q=0.8", "user-agent": "Mozilla/5.0 (compatible; MathhacksGameLoader/2)" }, redirect: "follow" }, 2, 12000);
     if (!r.ok) return frameErr(r.status === 404 ? 404 : 502, `The game host answered HTTP ${r.status}. Pick another game or try again.`);
     const fin = new URL(r.url || u.href);
     if (!allowed.has(fin.hostname.toLowerCase())) return frameErr(403, "The game host redirected somewhere that isn't in the catalog.");
-    let t = await r.text();
+    const t = await r.text();
     if (!t || t.length < 40) return frameErr(502, "The game host sent an empty page.");
-    t = t.replace(new RegExp("<script\\b[^>]*src=[^>]*" + AD_RE + "[^>]*>[\\s\\S]*?<\\/script>", "gi"), "")
-         .replace(new RegExp("<script\\b[^>]*src=[^>]*" + AD_RE + "[^>]*>", "gi"), "")
-         .replace(new RegExp("<iframe\\b[^>]*src=[^>]*" + AD_RE + "[^>]*>[\\s\\S]*?<\\/iframe>", "gi"), "");
-    const base = new URL(".", fin.href).href.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
-    const baseTag = `<base href="${base}">`;
-    if (/<base\s+href=/i.test(t)) t = t.replace(/<base\s+href=(['"])[^'"]*\1/i, () => baseTag.slice(0, -1));
-    else if (/<head[^>]*>/i.test(t)) t = t.replace(/<head([^>]*)>/i, (_, a) => `<head${a}>${baseTag}`);
-    else t = baseTag + t;
-    t = t.replace(/(<script\b[^>]*src=["'])https?:\/\/gn-math\.dev\/s\/(?:core\.ruffle\.[^"']+|EE0_[^"']*\.js)(["'])/gi, "$1https://cdn.jsdelivr.net/npm/@ruffle-rs/ruffle@0.1.0-nightly.2025.6.10/ruffle.js$2");
-    if (!/^\s*<!doctype/i.test(t)) t = "<!doctype html>" + t;
-    const resp = new Response(t, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=600", "referrer-policy": "no-referrer", "x-content-type-options": "nosniff" } });
-    ctx.waitUntil(cache.put(cacheKey, resp.clone()));
-    return resp;
+    const page = await preparePage(t, fin.href, { blocked: ghBlocked, seen() {} });
+    ctx.waitUntil(cache.put(cacheKey, new Response(JSON.stringify(page), { headers: { "content-type": "application/json", "cache-control": "public, max-age=1800" } })));
+    return show(page);
   } catch { return frameErr(502, "The game host answered with an error or timed out. Pick another game or try again."); }
 }
 
@@ -263,7 +269,8 @@ export default {
       else if (p === "/api/astra/games") resp = await astra(url, env, ip);
       else if (p.startsWith("/api/tmdb-img/")) resp = await tmdbImg(url, env, ip);
       else if (p.startsWith("/api/tmdb/")) resp = await tmdb(url, env, ip);
-      else if (p === "/api/gameframe") resp = await gameFrame(request, url, env, ctx, ip);
+      else if (p.startsWith("/gh/") && !p.endsWith("/~play")) resp = await gameFile(request, url, ip);
+      else if (p === "/api/gameframe" || p.startsWith("/gh/")) resp = await gameFrame(request, url, env, ctx, ip);
       else if (p.startsWith("/library/")) resp = await library(url, env);
     } catch (e) {
       console.error("[worker]", e);

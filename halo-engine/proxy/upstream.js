@@ -15,6 +15,8 @@ const http2 = require('http2');
 const tls = require('tls');
 const net = require('net');
 const { httpAgent, httpsAgent, safeLookup } = require('./net');
+const sites = require('./sites');
+const traffic = require('./traffic');
 
 const IDLE_MS = 90 * 1000;
 const BODY_IDLE_MS = 10 * 60 * 1000; // a response may go this long without sending anything
@@ -65,7 +67,7 @@ function session(target) {
       ALPNProtocols: ['h2', 'http/1.1'],
       lookup: safeLookup,
     });
-    socket.setNoDelay(true);
+    socket.setNoDelay(true); traffic.watch(socket);
     socket.setTimeout(10000, () => socket.destroy(new Error('connect timeout')));
     const fail = (ms) => {
       if (sessions.get(key) === entry) sessions.delete(key);
@@ -75,6 +77,7 @@ function session(target) {
     socket.once('error', () => fail(60 * 1000));
     socket.once('secureConnect', () => {
       socket.setTimeout(0);
+      sites.note(host.toLowerCase(), socket);
       if (socket.alpnProtocol !== 'h2') { socket.destroy(); return fail(30 * 60 * 1000); }
       const s = http2.connect(key, {
         createConnection: () => socket,

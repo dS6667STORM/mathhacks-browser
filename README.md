@@ -1,6 +1,21 @@
-# Math Hacks Browser + MATHHACKS CINEMA (v2.0.0)
+# Math Hacks Browser + Math Hacks OS (7.2)
 
-See `CHANGES_2.0.0.md`, `KNOWN_LIMITATIONS.md`, and `SECURITY_AUDIT.md`.
+`npm install`, then `npm start`, then open http://localhost:3000 (the desktop is at /desktop/). What's new: `CHANGES_7.2.0.md`. See also `KNOWN_LIMITATIONS.md` and `SECURITY_AUDIT.md`.
+
+## Halo: speed and safety settings
+All of these are optional and go in `.env`.
+
+| Setting | What it does |
+| --- | --- |
+| `VIEW_PORT` | The port websites open on, apart from the site itself (default: `PORT` + 1). This is the wall that keeps a website away from your desktop's files and settings. `0` turns it off. |
+| `VIEW_ORIGIN`, `APP_ORIGIN` | The same wall on a server with one port: point two addresses at it, for example `VIEW_ORIGIN=https://view.example.com` and `APP_ORIGIN=https://example.com`. Settings, Protection in the desktop shows whether the wall is up. |
+| `HALO_ENGINES` | The most engines to run at once (default: by processor and memory). |
+| `PEOPLE_PER_ENGINE` | How many visitors before another engine starts (default 25). |
+| `DISK_CACHE_MB` | How much of the web's fixed files to keep on disk between restarts (default 192, `0` is off). |
+| `ACCESS_PASSWORD` | Asks visitors for a password. A public server doesn't start the engine without this, or `ALLOW_OPEN_ACCESS=1`. |
+
+## Running it while your computer is off
+The site has to live on a server for that. `render.yaml` and `Dockerfile` are ready: make an account with a host such as Render, connect the project, set `ACCESS_PASSWORD` and start it. Give it at least 1 GB of memory. Think about what you publish: the games list links to copies kept by other people, and hosts take sites down when owners complain.
 
 **Hosting on Cloudflare Workers:** see `CLOUDFLARE.md`.
 

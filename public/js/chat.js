@@ -275,7 +275,7 @@
     pop.hidden = false; pop.dataset.kind = "pins"; pop.onclick = null;
     pop.innerHTML = `<div class="dx-pins"><b>Pinned in #${esc(chan)}</b>${list.map((m) => `<p><b>${esc(m.name)}</b> ${esc(m.text || "GIF")}</p>`).join("") || "<p>Nothing pinned yet.</p>"}</div>`;
   };
-  const drawSound = () => { $("#chSound").textContent = sound ? "🔔" : "🔕"; $("#chSound").title = sound ? "Mention sound on" : "Mention sound off"; };
+  const drawSound = () => { $("#chSound").innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4${sound ? "" : "M4 3l17 18"}"/></svg>`; $("#chSound").title = sound ? "Mention sound on" : "Mention sound off"; };
   $("#chSound").onclick = () => { sound = !sound; store.set("chatSound", sound); drawSound(); beep(); };
   drawSound();
   $("#chReplyX").onclick = () => { replying = null; renderReply(); };
@@ -323,7 +323,7 @@
   document.querySelector("#v-settings .cards").prepend(card);
   function drawProfile() {
     card.innerHTML = `<h3>Chat profile</h3><div class="mh-prev">${framed(face(name), decor)}<b style="${nameStyle(font, color)}">${esc(name)}</b></div>
-      <label>Display name<input id="pName" maxlength="20" value="${esc(name)}"></label>
+      <label>Display name<input id="cpName" maxlength="20" value="${esc(name)}"></label>
       <label>Name font<select id="pFont">${Object.keys(FONTS).map((f) => `<option ${f === font ? "selected" : ""}>${f}</option>`).join("")}</select></label>
       <label>Name color<input type="color" id="pColor" value="${color || "#d6d6d7"}"></label>
       <div class="dx-decobox">${["", ...Object.keys(DECOR)].map((d) => `<button type="button" data-d="${d}" aria-pressed="${d === decor}">${framed(face(name), d)}<small>${d || "none"}</small></button>`).join("")}</div>`;
@@ -332,13 +332,13 @@
   card.onclick = (e) => { const b = e.target.closest("[data-d]"); if (b) { decor = b.dataset.d; store.set("chatDecor", decor); saved(); } };
   card.onchange = (e) => {
     const { id, value } = e.target;
-    if (id === "pName") { const n = value.replace(/[^\w ]/g, "").trim().slice(0, 20); if (n.length >= 2) { name = n; store.set("name", n); } }
+    if (id === "cpName") { const n = value.replace(/[^\w ]/g, "").trim().slice(0, 20); if (n.length >= 2) { name = n; store.set("name", n); } }
     if (id === "pFont") { font = value; store.set("chatFont", value); }
     if (id === "pColor") { color = value; store.set("chatColor", value); }
     saved();
   };
   drawProfile();
-  $("#chMe").onclick = () => { document.querySelector('[data-view="settings"]').click(); card.scrollIntoView(); };
+  $("#chMe").onclick = () => { show("settings"); card.scrollIntoView(); };
   $("#chMenu").onclick = () => root.classList.toggle("drawer");
   $("#chPeople").onclick = () => root.classList.toggle(matchMedia("(max-width:1100px)").matches ? "people" : "nopeople");
   document.addEventListener("click", (e) => { if (!pop.hidden && e.target.isConnected && !e.target.closest("#chPop,#chEmoji,#chGif,#chPins,#chSuggest,[data-act=react]")) closePop(); });

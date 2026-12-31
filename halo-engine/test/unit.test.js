@@ -58,6 +58,7 @@ test('cache freshness rules', () => {
   assert.equal(t({ 'cache-control': 'public, max-age=600' }).ttl, 600);
   assert.equal(t({ 'cache-control': 'max-age=600, s-maxage=60' }).ttl, 60);
   assert.equal(t({ 'cache-control': 'max-age=999999999' }).ttl, 24 * 60 * 60, 'capped at one day');
+  assert.equal(t({ 'cache-control': 'public, max-age=31536000, immutable' }).ttl, 7 * 24 * 60 * 60, 'a file that never changes is kept a week');
   assert.equal(t({ 'cache-control': 'max-age=60, must-revalidate' }).stale, 0, 'no stale copies when the site says revalidate');
   assert.ok(t({ 'cache-control': 'max-age=60, stale-while-revalidate=3600' }).stale >= 600);
   const old = new Date(Date.now() - 10 * 24 * 3600 * 1000).toUTCString();

@@ -162,4 +162,4 @@ h1{font-size:24px;margin:18px 0 8px}p{color:#c9c9c9;margin:0 0 10px}.d{font-size
 </style></head><body><main><div class="i">!</div><h1>${esc(title)}</h1><p>${esc(text)}</p>${detail ? `<p class="d">${esc(detail)}</p>` : ''}<div class="b">${btns}</div></main></body></html>`;
 }
 
-module.exports = { start, threatOf, isMalware, breachFor, isDownload, downloadName, RISKY_EXT, warningPage };
+module.exports = { counts: () => ({ phishing: phishing.size, malware: malware.size }), start, threatOf, isMalware, breachFor, isDownload, downloadName, RISKY_EXT, warningPage };

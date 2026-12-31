@@ -8,6 +8,8 @@ const https = require('https');
 const http2 = require('http2');
 const dns = require('dns');
 const net = require('net');
+const sites = require('./sites');
+const traffic = require('./traffic');
 
 // Keep connections to sites open and reuse them; remember TLS sessions so
 // reconnecting skips most of the handshake.
@@ -37,7 +39,10 @@ class FastHttpsAgent extends https.Agent {
         return w.socket;
       }
     }
-    return super.createConnection(options, cb);
+    const socket = traffic.watch(super.createConnection(options, cb));
+    const host = options && (options.servername || options.host);
+    if (socket && host) socket.once('secureConnect', () => sites.note(String(host).toLowerCase(), socket));
+    return socket;
   }
 
   preconnect(host, port) {
@@ -47,11 +52,12 @@ class FastHttpsAgent extends https.Agent {
     // Already connected (idle or busy): nothing to gain.
     if ((this.freeSockets[key] || []).length || (this.sockets[key] || []).length) return;
     let socket;
-    try { socket = super.createConnection({ ...opts, _agentKey: key }); } catch { return; }
+    try { socket = traffic.watch(super.createConnection({ ...opts, _agentKey: key })); } catch { return; }
     const w = { socket, dead: false, timer: null, onError: null };
     const kill = () => { w.dead = true; if (this.warm.get(key) === w) this.warm.delete(key); };
     w.onError = () => { kill(); socket.destroy(); };
     socket.on('error', w.onError);
+    socket.once('secureConnect', () => sites.note(host.toLowerCase(), socket));
     socket.once('close', kill);
     socket.once('end', kill);
     w.timer = setTimeout(() => { kill(); socket.destroy(); }, WARM_MS);

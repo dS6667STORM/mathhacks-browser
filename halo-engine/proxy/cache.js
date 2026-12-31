@@ -17,12 +17,15 @@
 const MAX_BYTES = (process.env.CACHE_MB !== undefined && process.env.CACHE_MB !== '' ? Number(process.env.CACHE_MB) : 256) * 1024 * 1024;
 const MAX_ITEM = 4 * 1024 * 1024;
 const MAX_TTL = 24 * 60 * 60;
+const LONG_TTL = 7 * 24 * 60 * 60;      // files whose address changes with their contents (the site says "immutable")
 const HEURISTIC_MAX = 6 * 60 * 60;      // cap for Last-Modified-based freshness
 const STALE_MAX = 24 * 60 * 60;          // how long after expiry a copy may still be served, at most
 // ...when the site doesn't say (stale-while-revalidate=N). Kept short: right after a
 // site updates, a page could otherwise get its old scripts for up to a day.
 const STALE_DEFAULT = 10 * 60;
 const STATIC_TYPE = /^(?:application\/(?:javascript|x-javascript|ecmascript|wasm|font-woff2?|vnd\.ms-fontobject)|text\/(?:javascript|css)|font\/|image\/)/i;
+
+const disk = require('./diskcache');
 
 const store = new Map(); // key -> { headers, raw, body, storedAt, expires, staleUntil, encoding, refreshing }
 let totalBytes = 0;
@@ -36,7 +39,7 @@ function ttlFrom(headers) {
   const swr = /stale-while-revalidate\s*=\s*(\d+)/.exec(cc);
   const stale = mustCheck ? 0 : Math.min(swr ? Math.max(Number(swr[1]), STALE_DEFAULT) : STALE_DEFAULT, STALE_MAX);
   const m = /s-maxage\s*=\s*(\d+)/.exec(cc) || /max-age\s*=\s*(\d+)/.exec(cc);
-  if (m) return { ttl: Math.min(Number(m[1]), MAX_TTL), stale };
+  if (m) return { ttl: Math.min(Number(m[1]), /\bimmutable\b/.test(cc) ? LONG_TTL : MAX_TTL), stale };
   if (headers.expires) {
     const t = (Date.parse(headers.expires) - Date.now()) / 1000;
     return { ttl: t > 0 ? Math.min(t, MAX_TTL) : 0, stale };
@@ -120,7 +123,7 @@ function capture(key, req, up, headers) {
     const old = store.get(key);
     if (old) drop(key, old);
     const now = Date.now();
-    store.set(key, {
+    const entry = {
       key,
       headers,
       raw: { ...up.headers },
@@ -130,9 +133,11 @@ function capture(key, req, up, headers) {
       staleUntil: now + (f.ttl + f.stale) * 1000,
       encoding: (up.headers['content-encoding'] || '').toLowerCase(),
       refreshing: false,
-    });
+    };
+    store.set(key, entry);
     totalBytes += body.length;
     evict();
+    disk.save(entry);
   });
 }
 
@@ -183,13 +188,24 @@ function stats() {
   const looked = counts.hits + counts.staleHits + counts.misses;
   return {
     items: store.size, mb: +(totalBytes / 1048576).toFixed(1), maxMb: MAX_BYTES / 1048576,
-    ...counts, hitRate: looked ? +((counts.hits + counts.staleHits) / looked).toFixed(3) : 0,
+    disk: disk.stats(), ...counts, hitRate: looked ? +((counts.hits + counts.staleHits) / looked).toFixed(3) : 0,
   };
 }
 
 function clear() {
   store.clear();
   totalBytes = 0;
+  disk.clear();
 }
 
-module.exports = { capture, lookup, send, claimRefresh, has, stats, clear, getDerived, setDerived, _ttlFrom: ttlFrom };
+// At start: what the last run had cached (see diskcache.js), without replacing anything newer.
+function restore() {
+  return disk.restore((e) => {
+    if (store.has(e.key) || totalBytes + e.body.length > MAX_BYTES) return false;
+    store.set(e.key, e);
+    totalBytes += e.body.length;
+    return true;
+  }, Math.min(MAX_BYTES * 0.75, 192 * 1024 * 1024));
+}
+
+module.exports = { restore, disk, capture, lookup, send, claimRefresh, has, stats, clear, getDerived, setDerived, _ttlFrom: ttlFrom };

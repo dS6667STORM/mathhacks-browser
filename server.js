@@ -14,11 +14,14 @@ import { mountExtras, precompressedStatic, cachedJson } from "./lib/extras.js";
 import { uvPath } from "@titaniumnetwork-dev/ultraviolet";
 import { server as wisp } from "@mercuryworkshop/wisp-js/server";
 import { mountHalo } from "./lib/halo-gateway.js";
+import { viewWall } from "./lib/view-wall.js";
+import { system, atHome } from "./lib/system.js";
 import { mountAi, configured as aiProviders } from "./lib/ai.js";
 import { mountGifs } from "./lib/gifs.js";
 import { mountSocial } from "./lib/social.js";
 import { mountChat } from "./lib/chat.js";
 import { loadHaloCatalog, normName } from "./lib/halo-catalog.js";
+import { loadLibrary, libraryHosts } from "./lib/games.js";
 
 // ---------------- Speed tuning ----------------
 // Many hosts (including default EC2 VPCs) have no working IPv6 route: trying AAAA first adds seconds to every new site.
@@ -50,7 +53,9 @@ function clientIp(req) {
   try { const p = proxyaddr(req, app.get("trust proxy fn")); if (p) return String(p).slice(0, 64); } catch {}
   return String(req.socket.remoteAddress || "unknown").slice(0, 64);
 }
-app.use((req, res, next) => { Object.defineProperty(req, "ip", { value: clientIp(req), configurable: true }); next(); });
+// Websites get an address of their own, apart from this site's (lib/view-wall.js).
+const wall = viewWall({ port: Number(process.env.PORT) || 3000, viewPort: envNum("VIEW_PORT", (Number(process.env.PORT) || 3000) + 1) });
+app.use((req, res, next) => { Object.defineProperty(req, "ip", { value: clientIp(req), configurable: true }); wall.announce(req, res); next(); });
 app.disable("x-powered-by");
 // Dynamic routes must never be cached by Cloudflare or a browser.
 app.use(["/api"], (req, res, next) => { res.setHeader("Cache-Control", "no-store"); next(); });
@@ -62,6 +67,8 @@ app.get("/api/health", (req, res) => res.set("Cache-Control", "no-store").json({
   uptime_seconds: Math.floor(process.uptime()), memory_mb: Math.round(process.memoryUsage().rss / 1048576),
   time: new Date().toISOString()
 }));
+app.get("/api/engine", (req, res) => res.set("Cache-Control", "no-store").json({ ...halo.stats(), ...(atHome(req) ? {} : { load: undefined, net: undefined }), apart: !!wall.viewFor(req), uptime: Math.floor(process.uptime()) }));
+app.get("/api/system", async (req, res) => (atHome(req) ? res.json(await system(halo)) : res.status(404).json({ error: "Only shown on the computer this site runs on." })));
 app.get("/api/diagnostics", (req, res) => {
   const mem = process.memoryUsage();
   res.set("Cache-Control", "no-store").json({
@@ -94,7 +101,8 @@ app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "SAMEORIGIN");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-  res.setHeader("Permissions-Policy", "camera=(), microphone=(self), geolocation=()");
+  // The camera is only for taking a profile picture on the desktop.
+  res.setHeader("Permissions-Policy", `camera=(${req.path.startsWith("/desktop/") ? "self" : ""}), microphone=(self), geolocation=()`);
   res.setHeader("X-DNS-Prefetch-Control", "off");
   if (req.secure) res.setHeader("Strict-Transport-Security", "max-age=15552000; includeSubDomains");
   next();
@@ -109,7 +117,9 @@ const cc = (sec) => (res) => res.setHeader("Cache-Control", `public, max-age=${s
 
 // HTTP server is created here (not at the bottom) so feature modules can attach WebSocket relays.
 // noDelay: no Nagle buffering on small writes (SSE, API replies); keepAlive: reuse sockets.
-const server = createServer({ noDelay: true, keepAlive: true, keepAliveInitialDelay: 30000 }, app);
+// Every site opened in the proxy keeps its cookies on this one address, so requests can carry far more than Node's usual
+// 16 KB of headers. With that limit everything, this site's own pages too, answered 400 after a while of browsing.
+const server = createServer({ noDelay: true, keepAlive: true, keepAliveInitialDelay: 30000, maxHeaderSize: 512 * 1024 }, app);
 
 // AI providers (see lib/ai.js)
 mountAi(app, express);
@@ -128,6 +138,7 @@ app.get("/api/online", (req, res) => {
 
 // Game library: every folder in public/games with a game.json (or index.html) is listed.
 // Built once, compressed once, refreshed in the background every 60 s, served with an ETag (repeat visits are 304s).
+const LOCAL_GENRE = { 2048: "Puzzle", blocks: "Puzzle", memory: "Puzzle", minesweeper: "Puzzle", flap: "Platformer" };
 function buildGames() {
   const dir = path.join(__dirname, "public", "games");
   const out = [];
@@ -146,6 +157,9 @@ function buildGames() {
       url: `/games/${encodeURIComponent(id)}/index.html`,
     });
   }
+  // The merged library: one entry per title, dead links removed, spare copies kept (npm run games).
+  const library = loadLibrary(__dirname);
+  if (library) return [...out.map((g) => ({ ...g, pop: 45, genre: g.genre || LOCAL_GENRE[g.id] || "Arcade" })), ...library];
   // Static catalog extracted from the user's Yahiazakiz OS upload.
   // External game URLs are opened by the browser's Scramjet/Wisp engine, never as direct player navigations.
   try {
@@ -162,7 +176,7 @@ function buildGames() {
   return unique;
 }
 const gamesJson = cachedJson(async () => buildGames(), { ttlMs: envNum("GAMES_CACHE_SEC", 60) * 1000 });
-app.get("/api/games", gamesJson);
+app.get("/api/games", (req, res, next) => { res.setHeader("X-Halo", "1"); next(); }, gamesJson);
 
 // ---------------- Live chat + GIFs (see lib/chat.js, lib/gifs.js) ----------------
 mountGifs(app);
@@ -177,6 +191,7 @@ try {
 } catch (e) { console.error("[games] host allowlist unavailable", e.message); }
 try { for (const g of loadHaloCatalog(path.join(__dirname, "data", "halo-games.json"))) { try { const u = new URL(g.url); if (u.protocol === "https:") allowedGameHosts.add(u.hostname.toLowerCase()); } catch {} } }
 catch (e) { console.error("[games] HALO host allowlist unavailable", e.message); }
+for (const h of libraryHosts(loadLibrary(__dirname))) allowedGameHosts.add(h);
 mountExtras(app, server, { clientIp, allowedGameHosts, root: __dirname });
 
 // Cinema is served from an isolated prefix so its original root-level asset paths cannot
@@ -224,6 +239,9 @@ app.use((err, req, res, next) => { console.error("[express]", err); if (!res.hea
 // Keep-alive must outlive the upstream proxy's idle timeout (AWS ALB 60s default) so it never reuses a socket we closed (502s)
 server.keepAliveTimeout = 65000; server.headersTimeout = 66000;
 server.on("clientError", (err, socket) => { if (socket.writable) socket.end("HTTP/1.1 400 Bad Request\r\n\r\n"); else socket.destroy(); });
+// PC emulator for the virtual machines in /desktop/ (see public/desktop/vm.js)
+app.use("/eng/katex", express.static(path.join(__dirname, "node_modules/katex/dist"), { maxAge: "30d" })); // typeset math in the AI
+app.use("/eng/v86", express.static(path.join(__dirname, "node_modules/v86/build"), { maxAge: "7d" }));
 app.use("/eng/uv/dist", express.static(uvPath));
 app.use("/eng/sj/dist", express.static(path.join(__dirname, "node_modules/@mercuryworkshop/scramjet/dist")));
 app.use("/eng/baremux", express.static(path.join(__dirname, "node_modules/@mercuryworkshop/bare-mux/dist")));
@@ -234,9 +252,12 @@ server.on("upgrade", (req, sock, head) => {
   if (req.url === "/wisp/" && !process.env.ACCESS_PASSWORD) wisp.routeRequest(req, sock, head);
   else if (req.url === "/wisp/") sock.destroy();
 });
-mountHalo(server, __dirname);
+const halo = mountHalo(server, __dirname, { clientIp, wall });
+// An address this site doesn't have usually belongs to a page open in the proxy (a reload, or a link built by a script).
+app.use((req, res, next) => { if (!halo.fallback(req, res)) next(); });
 const PORT = process.env.PORT || 3000;
 const HOST = process.env.HOST || "0.0.0.0";
+halo.openView(HOST).then((on) => on && console.log(`Websites open on port ${wall.port}, apart from this site`));
 server.listen(PORT, HOST, () => console.log(`Mathhacks Browser + MATHHACKS CINEMA running on http://${HOST}:${PORT} (cloudflare=${BEHIND_CLOUDFLARE})`));
 setTimeout(() => gamesJson.warm(), 250); // pre-build + compress the games list so the first visitor gets it instantly (healthz is already up)
 

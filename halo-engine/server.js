@@ -15,6 +15,10 @@ const path = require('path');
 const zlib = require('zlib');
 const crypto = require('crypto');
 const os = require('os');
+
+// Trust the certificates this computer trusts, the way its browsers do. Antivirus programs such as AVG and some offices
+// check secure traffic with a certificate of their own; without this every site would be refused.
+try { if (tls.setDefaultCACertificates) tls.setDefaultCACertificates([...new Set([...tls.getCACertificates('default'), ...tls.getCACertificates('system')])]); } catch { /* the built-in list still works */ }
 const { pipeline, Transform, Readable } = require('stream');
 
 const { toProxyPath, fromProxyPath, rewriteCss, rewriteRefresh, escapeAttr, HtmlRewriter } = require('./proxy/rewrite');
@@ -25,6 +29,9 @@ const extensions = require('./proxy/extensions');
 const cache = require('./proxy/cache');
 const { makeDoc, sendDoc, IMMUTABLE } = require('./proxy/docs');
 const upstream = require('./proxy/upstream');
+const codehost = require('./proxy/codehost');
+const sites = require('./proxy/sites');
+const traffic = require('./proxy/traffic');
 const e2e = require('./proxy/e2e');
 const { config, warnings: configWarnings } = require('./proxy/config');
 const log = require('./proxy/log');
@@ -51,7 +58,7 @@ const CLIENT_DOC = makeDoc(CLIENT_JS);
 // the ad-hiding CSS for this site, then the hook script.
 const DARK_CSS = fs.readFileSync(path.join(__dirname, 'public', 'dark.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').trim();
 
-function injectFor(target, adOn, shards, darkOn, abOpts) {
+function injectFor(target, adOn, shards, darkOn, abOpts, app) {
   const p = toProxyPath(new URL(target.pathname + target.search, target));
   let out = `<base id="__pd_base" href="${escapeAttr(p)}">`;
   if (adOn) out += `<style id="__pd_hide">${adblock.css(target.hostname, abOpts)}</style>`;
@@ -60,7 +67,7 @@ function injectFor(target, adOn, shards, darkOn, abOpts) {
   // Cloudflare...) may ignore query strings and keep serving an old copy forever.
   return out + `<script src="/__pd/_v${CLIENT_VER}/client.js"${adOn ? ' data-ab="1"' : ''}` +
     `${shards ? ` data-shards="${escapeAttr(shards.join(' '))}"` : ''}` +
-    `${shards ? ' data-shards-open="1"' : ''}></script>`;
+    `${shards ? ' data-shards-open="1"' : ''}${app ? ` data-app="${escapeAttr(app)}"` : ''}${app && codehost.isCodeHost(target.hostname) ? ' data-code="1"' : ''}></script>`;
 }
 
 // ---------- spreading files across ports ----------
@@ -252,7 +259,7 @@ const API_TIMEOUT = 5 * 60 * 1000;
 // Uploads: Node's default gives a whole request 5 minutes, which cuts off big uploads
 // on slow connections. The headers still have to arrive within a minute.
 const REQUEST_TIMEOUT = 60 * 60 * 1000;
-const MAX_HEADER_SIZE = 256 * 1024;
+const MAX_HEADER_SIZE = 512 * 1024;
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -271,12 +278,16 @@ function isSecureRequest(req) {
 }
 
 
+// The address of the app around the pages, when it has one of its own (Math Hacks says so with each request).
+const appOf = (req) => { const a = EMBEDDED && req ? String(req.headers['x-mh-app'] || '') : ''; return /^https?:\/\/[\w.:[\]-]{1,200}$/.test(a) ? a : ''; };
+// Tells it that this frame shows a message of ours instead of the page.
+const tellApp = (res, what) => { const app = appOf(res.req); return app ? `<script>try{parent!==window&&parent.postMessage(${JSON.stringify(what).replace(/</g, '\\u003c')},${JSON.stringify(app)})}catch{}</script>` : ''; };
 function errorPage(res, status, title, detail) {
   if (res.headersSent) return res.destroy();
   const body = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#1c1c1c;color:#f2f2f2;font:15px/1.5 system-ui,sans-serif;text-align:center;padding:16px;box-sizing:border-box}h1{font-size:22px;font-weight:600;margin:18px 0 6px}p{color:#a3a3a3;margin:0 auto;max-width:440px}</style></head>
-<body><div><img src="/__pd/ui/icon.svg" width="72" height="72" alt=""><h1>${esc(title)}</h1><p>${esc(detail)}</p></div>
-</body></html>`;
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#1c1c1c;color:#f2f2f2;font:15px/1.5 system-ui,sans-serif;text-align:center;padding:16px;box-sizing:border-box}h1{font-size:22px;font-weight:600;margin:18px 0 6px}p{color:#a3a3a3;margin:0 auto;max-width:440px}button{margin-top:22px;height:38px;padding:0 22px;border:0;border-radius:19px;background:#f2f2f2;color:#1c1c1c;font:600 14px system-ui,sans-serif;cursor:pointer}</style></head>
+<body><div><img src="/__pd/ui/icon.svg" width="72" height="72" alt=""><h1>${esc(title)}</h1><p>${esc(detail)}</p>${status >= 500 ? '<button type="button" onclick="location.reload()">Try again</button>' : ''}</div>
+${status >= 500 ? "<script>addEventListener('online',()=>location.reload())</script>" : ''}${tellApp(res, { __pd: 'error', status, title, detail })}</body></html>`;
   res.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
   res.end(body);
 }
@@ -430,15 +441,17 @@ function siteCookieRule(req, host, pageHost) {
 // So when the jar gets close to that, analytics cookies (nothing breaks without them) go first.
 const COOKIE_SOFT_LIMIT = 150;
 const COOKIE_TARGET = 120;
+const COOKIE_SOFT_BYTES = 20 * 1024; // they go with every request: past this, analytics cookies only slow things down
 const TRACKER_COOKIE = /^(?:_ga(?:_\w+)?|_gid|_gat\w*|_gcl_\w+|__utm[a-z]|_fbp|_fbc|_hj\w+|_clck|_clsk|_uet\w+|_scid\w*|_tt_\w*|_ttp|_pin_unauth|_rdt_uuid|ajs_\w+|amplitude_id\w*|AMP_\w+|mp_\w+_mixpanel|_ym_\w+|__qca|_cs_\w+|_vwo\w*|_parsely\w*|__gads|__gpi|__eoi|_lr_\w+|_dc_gtm_\w+|_sp_(?:id|ses)\.\w+|_mkto_trk|hubspotutk|__hs\w+|_pk_\w+|cto_\w+|_au_\w+|_derived_epik|IDE|MUID|_shopify_[sy])$/;
 const JAR_COOKIE = /^pd(?:\.[a-z0-9]{1,16})?~[^~]*~(.+)$/;
 function cookieBudget(req, setting) {
   const names = Object.keys(cookiesOf(req));
   const total = names.length + setting.length;
-  if (total <= COOKIE_SOFT_LIMIT) return [];
+  const heavy = String(req.headers.cookie || '').length > COOKIE_SOFT_BYTES;
+  if (total <= COOKIE_SOFT_LIMIT && !heavy) return [];
   // Not the ones this response is setting (an expiry next to them would fight over the name).
   const busy = new Set(setting.map((c) => c.slice(0, c.indexOf('='))));
-  let drop = total - COOKIE_TARGET;
+  let drop = heavy ? Infinity : total - COOKIE_TARGET;
   const out = [];
   for (const name of names) {
     if (drop <= 0) break;
@@ -453,7 +466,7 @@ function cookieBudget(req, setting) {
 // ---------- request headers ----------
 const DROP_REQ = new Set([
   'connection', 'keep-alive', 'proxy-connection', 'proxy-authorization', 'te', 'trailer', 'transfer-encoding',
-  'upgrade', 'host', 'accept-encoding', 'cookie', 'origin', 'referer',
+  'upgrade', 'host', 'accept-encoding', 'cookie', 'origin', 'referer', 'x-pd-page',
 ]);
 
 // Headers that must never reach a site, on any kind of request (pages, files, WebSockets):
@@ -464,6 +477,7 @@ const DROP_REQ = new Set([
 //   and network details). Every proxied site shares the browser's address, so one site asking
 //   for them (Accept-CH, dropped in DROP_RES) would make the browser send them to all of them.
 const PRIVATE_REQ = new Set([
+  'x-mh-app',
   'forwarded', 'via', 'x-real-ip', 'true-client-ip', 'x-client-ip', 'x-cluster-client-ip', 'x-original-forwarded-for',
   'fastly-client-ip', 'x-nf-client-connection-ip', 'cdn-loop', 'rndr-id', 'render-proxy-ttl', 'x-request-start',
   'cf-connecting-ip', 'cf-connecting-ipv6', 'cf-pseudo-ipv4', 'cf-ipcountry', 'cf-ipcity', 'cf-ipcontinent',
@@ -494,6 +508,29 @@ function lastSite(req) {
   try { return new URL(decodeURIComponent(last)).origin; } catch { return null; }
 }
 
+// Which site each document was loaded from, by the address it shows ("/nodejs/node").
+// A frame from another site has its own entry, so its requests aren't taken for the page's.
+const DOC_SITES_MAX = 20000;
+const docSites = new Map(); // "sid|/path?query" -> origin
+function noteDocument(req, target) {
+  const sid = cookiesOf(req).__pd_sid;
+  if (!sid) return;
+  const key = sid + '|' + target.pathname + target.search;
+  docSites.delete(key);
+  if (docSites.size >= DOC_SITES_MAX) docSites.delete(docSites.keys().next().value);
+  docSites.set(key, target.origin);
+}
+// Inside another app's window (Math Hacks) that never sends its own address with a request
+// for a page, so an address of "/" is a site's front page, not the browser UI.
+const EMBEDDED = process.env.HALO_EMBEDDED === '1';
+
+// The page behind a script's request (XMLHttpRequest can't choose its Referer, so
+// proxy/client.js names the page in a header of its own, which sites never see).
+function pageOf(req) {
+  const own = fromProxyPath(String(req.headers['x-pd-page'] || ''));
+  return own || realUrlFromReferer(req);
+}
+
 // Work out which real page made this request, from the Referer.
 // Proxied pages show their real path in the address (e.g. /nodejs/node), so a
 // non-/p/ referer means "the site currently open", remembered in __pd_last.
@@ -510,8 +547,10 @@ function refererUrl(req) {
     if (r.hostname !== (req.headers.host || '').replace(/:\d+$/, '').replace(/^\[|\]$/g, '')) return null;
     const direct = fromProxyPath(r.pathname + r.search);
     if (direct) return direct;
-    if (r.pathname === '/' && !r.search) return null; // the browser UI itself
-    const site = lastSite(req);
+    if (r.pathname === '/' && !r.search && !EMBEDDED) return null; // the browser UI itself
+    const own = req.headers['x-pd-page'] && fromProxyPath(String(req.headers['x-pd-page']));
+    if (own) return own;
+    const site = docSites.get(cookiesOf(req).__pd_sid + '|' + r.pathname + r.search) || lastSite(req);
     return site ? new URL(r.pathname + r.search, site) : null;
   } catch { return null; }
 }
@@ -537,15 +576,21 @@ function buildRequestHeaders(req, target) {
   for (const [k, v] of Object.entries(req.headers)) {
     if (!DROP_REQ.has(k) && k[0] !== ':' && !isPrivateHeader(k)) h[k] = v;
   }
-  const real = realUrlFromReferer(req);
+  const real = pageOf(req);
   // The app's own frame is, to the site, a normal top-level visit.
   if (!real && h['sec-fetch-mode'] === 'navigate') Object.assign(h, { 'sec-fetch-dest': 'document', 'sec-fetch-site': 'none', 'sec-fetch-user': '?1' });
-  else if (real && h['sec-fetch-site'] && new URL(real).origin !== target.origin) h['sec-fetch-site'] = 'cross-site';
+  else if (real && h['sec-fetch-site'] && real.origin !== target.origin) {
+    h['sec-fetch-site'] = real.protocol === target.protocol && adblock.baseDomain(real.hostname.toLowerCase()) === adblock.baseDomain(target.hostname.toLowerCase()) ? 'same-site' : 'cross-site';
+  }
   h.host = target.host;
   h['accept-encoding'] = upstreamEncodings(req);
   const cookie = req.pdNoCookies ? '' : forwardCookies(req.headers.cookie, target.hostname, jarPrefix(req));
   if (cookie) h.cookie = cookie;
-  if (req.headers.origin) h.origin = target.origin;
+  // The site that made the request, as a browser would say it. (To the browser every site is
+  // one address, so it leaves Origin off reads that really go to another site: add it.)
+  if (req.headers.origin === 'null') h.origin = 'null';
+  else if (req.headers.origin) h.origin = real ? real.origin : target.origin;
+  else if (real && real.origin !== target.origin && h['sec-fetch-mode'] === 'cors') h.origin = real.origin;
   const ref = realUrlFromReferer(req);
   const referer = ref && refererFor(ref, target);
   if (referer) h.referer = referer;
@@ -647,7 +692,7 @@ function prewarm(host, pageHost, adOn) {
 // Chrome Web Store extensions it has switched on whose content scripts match the page.
 function pageInject(req, target, adOn) {
   const extHtml = extensions.injectionFor(extensions.enabledIds(cookiesOf(req).__pd_exts), target.href);
-  return injectFor(target, adOn, shardOrigins(req), darkOn(req, target.hostname), blockOpts(req)) + extHtml;
+  return injectFor(target, adOn, shardOrigins(req), darkOn(req, target.hostname), blockOpts(req), appOf(req)) + extHtml;
 }
 
 // ---------- checking a saved copy of a page ----------
@@ -797,10 +842,22 @@ function decompressorFor(encoding) {
   }
 }
 
+let localIsSlow = process.env.LOCAL_SQUEEZE === '1'; // set by the site around this engine once it has measured (lib/halo-gateway.js)
+process.on('message', (m) => {
+  if (m && m.squeeze !== undefined) localIsSlow = !!m.squeeze;
+  if (m && m.ping && process.send) process.send({ pong: m.ping, rss: process.memoryUsage().rss, cpu: process.cpuUsage(), net: traffic.total() }); // still answering (the site watches: lib/halo-gateway.js)
+});
 function compressorFor(req) {
-  // On your own computer the network is free and compressing only costs time.
-  if (isLocalRequest(req)) return [null, null];
   const accept = req.headers['accept-encoding'] || '';
+  // On your own computer the network is free and compressing only costs time...
+  if (isLocalRequest(req)) {
+    if (!localIsSlow) return [null, null];
+    // ...unless something inspects local traffic too (antivirus web scanning): then every byte
+    // counts, and the quickest compression still sends a page 5 times smaller.
+    if (/\bbr\b/.test(accept)) return ['br', zlib.createBrotliCompress({ flush: zlib.constants.BROTLI_OPERATION_FLUSH, params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 1, [zlib.constants.BROTLI_PARAM_MODE]: zlib.constants.BROTLI_MODE_TEXT } })];
+    if (/\bgzip\b/.test(accept)) return ['gzip', zlib.createGzip({ level: 1, flush: zlib.constants.Z_SYNC_FLUSH })];
+    return [null, null];
+  }
   if (/\bbr\b/.test(accept)) {
     return ['br', zlib.createBrotliCompress({
       flush: zlib.constants.BROTLI_OPERATION_FLUSH,
@@ -862,6 +919,8 @@ const STATIC_DEST = new Set(['script', 'style', 'image', 'font']);
 // files, and GET fetch()/XHR calls ("empty"), which would otherwise each wait for a new
 // HTTP/1.1 connection (2-3 round trips) whenever the page has more than one going.
 const isH2Dest = (dest) => STATIC_DEST.has(dest) || dest === 'empty';
+// (Browsers leave Sec-Fetch-Dest out on plain http:// addresses other than localhost: go by what the page accepts.)
+const isPageLoad = (req) => { const d = req.headers['sec-fetch-dest']; return d ? isNavDest(d) : /text\/html/.test(req.headers.accept || ''); };
 const isNavDest = (dest) => dest === 'iframe' || dest === 'frame' || dest === 'document';
 // A web worker's script: gets the worker hooks in front (see PreludeTransform).
 const isWorkerDest = (dest) => dest === 'worker' || dest === 'sharedworker';
@@ -869,7 +928,7 @@ const isWorkerDest = (dest) => dest === 'worker' || dest === 'sharedworker';
 function sendWarning(res, status, page) {
   if (res.headersSent) return res.destroy();
   res.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
-  res.end(safety.warningPage(page));
+  res.end(safety.warningPage(page).replace('</body>', () => tellApp(res, { __pd: 'error', status, title: page.title, detail: page.text, warning: true }) + '</body>'));
 }
 const exceptionLink = (kind, host, to) =>
   `/__pd/exception?kind=${kind}&host=${encodeURIComponent(host)}&to=${encodeURIComponent(to)}`;
@@ -937,6 +996,8 @@ function proxyRequest(req, res) {
       });
     }
   }
+
+  if (isNav) noteDocument(req, target);
 
   // Ad blocking: check the request against the filter lists, based on which page made it.
   // (Pages you open yourself from the address bar are never blocked.)
@@ -1008,9 +1069,10 @@ function proxyRequest(req, res) {
     return cache.send(hit.entry, req, res);
   }
 
-  const fetchUpstream = () => {
+  // `from`: where the file is fetched. Its own address, or GitHub when a code host refuses it (proxy/codehost.js).
+  const fetchUpstream = (from = codehost.source(target), tried = 0) => {
     const hasBody = req.method !== 'GET' && req.method !== 'HEAD';
-    const headers = buildRequestHeaders(req, target);
+    const headers = buildRequestHeaders(req, from);
     // A body of unknown length (sent chunked, or over HTTP/2 without a length): say it's
     // chunked. Node only does that by itself for some methods; a DELETE or PATCH body
     // would otherwise go out with nothing saying where it ends.
@@ -1018,7 +1080,7 @@ function proxyRequest(req, res) {
         (req.headers['transfer-encoding'] || (req.httpVersionMajor === 2 && !(req.stream && req.stream.endAfterHeaders)))) {
       headers['transfer-encoding'] = 'chunked';
     }
-    const handle = upstream.send(target, {
+    const handle = upstream.send(from, {
       method: req.method,
       headers,
       body: hasBody ? req : null,
@@ -1028,6 +1090,9 @@ function proxyRequest(req, res) {
       api: dest === 'empty',
     }, (up) => {
       up.pdSentCookies = !!headers.cookie; // see cache.js: answers to signed-in requests aren't shared
+      const again = !hasBody && codehost.next(target, from, up.statusCode, tried);
+      if (again) { up.on('error', noop); up.destroy(); return res.destroyed ? undefined : fetchUpstream(again, tried + 1); }
+      if (from !== target && up.statusCode === 200) up.headers['cache-control'] = 'public, max-age=86400'; // GitHub says 5 minutes
       // HTTPS-Only Mode: a site that sends the secure page straight back to http:// has no secure version.
       if (req.pdUpgraded && up.statusCode >= 300 && up.statusCode < 400 && up.headers.location) {
         try {
@@ -1078,6 +1143,8 @@ function proxyRequest(req, res) {
     return early.attach().then((up) => {
       if (res.destroyed) { if (up) up.destroy(); return; }
       if (!up) return fetchUpstream();
+      const again = codehost.next(target, target, up.statusCode, 0);
+      if (again) { up.on('error', noop); up.destroy(); return fetchUpstream(again, 1); }
       handleResponse(req, res, up, target, cacheKey, noStore);
     });
   }
@@ -1367,7 +1434,9 @@ function prefetch(req, page, url, adOn, depth = 0, accept = '*/*', chain = null)
   if (extOn(req, extensions.PRIVACY_BADGER_ID)) { headers.dnt = '1'; headers['sec-gpc'] = '1'; }
 
   const early = new Early(() => prefetches.delete(pk));
-  upstream.send(target, { method: 'GET', headers, body: null, timeout: UPSTREAM_TIMEOUT, maxHeaderSize: MAX_HEADER_SIZE, static: true },
+  const from = codehost.source(target);
+  headers.host = from.host;
+  upstream.send(from, { method: 'GET', headers, body: null, timeout: UPSTREAM_TIMEOUT, maxHeaderSize: MAX_HEADER_SIZE, static: true },
     (up) => {
       up.pdSentCookies = !!cookie;
       early.start(up);
@@ -1418,7 +1487,8 @@ function preloadPage(req, res) {
     if (prefetches.has(pk) || prefetches.size > 5000) return;
 
     // Ask for it the way the browser would when you open it in a tab.
-    const headers = buildRequestHeaders(req, target);
+    const from = codehost.source(target);
+    const headers = buildRequestHeaders(req, from);
     for (const k of ['content-type', 'content-length', 'origin', 'referer', 'priority', 'sec-fetch-dest', 'sec-fetch-mode', 'sec-fetch-site', 'sec-fetch-user']) delete headers[k];
     Object.assign(headers, {
       accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
@@ -1426,7 +1496,7 @@ function preloadPage(req, res) {
       'upgrade-insecure-requests': '1',
     });
     const early = new Early(() => prefetches.delete(pk));
-    upstream.send(target, { method: 'GET', headers, body: null, timeout: UPSTREAM_TIMEOUT, maxHeaderSize: MAX_HEADER_SIZE, static: false },
+    upstream.send(from, { method: 'GET', headers, body: null, timeout: UPSTREAM_TIMEOUT, maxHeaderSize: MAX_HEADER_SIZE, static: false },
       (up) => { up.pdSentCookies = !!headers.cookie; early.start(up); }, () => early.fail());
     prefetches.set(pk, early);
     setTimeout(() => { if (!early.taken) { early.cancel(); prefetches.delete(pk); } }, PREFETCH_TTL).unref();
@@ -1475,7 +1545,7 @@ function startFollowUps(req, target) {
   for (const [url, item] of last.items) {
     let t;
     try { t = new URL(url); } catch { continue; }
-    if (isBlockedHost(t.hostname.replace(/^\[|\]$/g, '').toLowerCase()) || cache.has(url)) continue;
+    if (isBlockedHost(t.hostname.replace(/^\[|\]$/g, '').toLowerCase()) || cache.has(url) || codehost.source(t) !== t) continue;
     const pk = sid + '|' + url;
     if (prefetches.has(pk) || prefetches.size > 5000) continue;
     const headers = { ...item.headers };
@@ -1671,7 +1741,10 @@ function handleResponse(req, res, up, target, cacheKey, noStore) {
     }
   }
 
-  const type = (up.headers['content-type'] || '').toLowerCase();
+  let type = (up.headers['content-type'] || '').toLowerCase();
+  // Pages and scripts from code hosts arrive labelled as plain text (see proxy/codehost.js).
+  const better = status === 200 || status === 206 ? codehost.typeFor(target, type, isPageLoad(req)) : '';
+  if (better) type = h['content-type'] = better;
   const isHtml = /text\/html|application\/xhtml\+xml/.test(type);
   const isCss = type.includes('text/css');
   const noBody = req.method === 'HEAD' || status === 204 || status === 304 || status < 200;
@@ -2139,6 +2212,21 @@ function route(req, res) {
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
       return res.end(JSON.stringify({ http: req.httpVersion, cache: cache.stats(), ...metrics.snapshot() }));
     }
+    // The padlock: how the connection to a site is secured, and how many cookies it keeps here.
+    if (url.startsWith('/__pd/site?')) {
+      const host = String(new URLSearchParams(url.slice(url.indexOf('?') + 1)).get('host') || '').toLowerCase().slice(0, 253);
+      const base = adblock.baseDomain(host) || host, prefix = jarPrefix(req);
+      const cookies = Object.keys(cookiesOf(req)).filter((n) => { if (!n.startsWith(prefix)) return false; const i = n.indexOf('~', prefix.length); return i !== -1 && adblock.baseDomain(n.slice(prefix.length, i).replace(/^\./, '').toLowerCase()) === base; }).length;
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+      return res.end(JSON.stringify({ host, base, cookies, connection: sites.about(host), threat: safety.threatOf(host) }));
+    }
+    if (url === '/__pd/selftest') {
+      const n = safety.counts(), rules = adblock.info();
+      return void sites.selfTest({ safeLookup, isBlockedHost, dohStatus, threats: n.phishing + n.malware, adRules: rules.networkRules + rules.cosmeticRules }).then((list) => {
+        res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+        res.end(JSON.stringify({ checks: list, uptime: Math.round(process.uptime()) }));
+      }, () => errorJson(res, 500, 'The check could not finish'));
+    }
     if (url === '/__pd/warm') {
       warmSearch();
       res.writeHead(204, { 'cache-control': 'no-store' });
@@ -2295,12 +2383,19 @@ function route(req, res) {
 
 
 
+  // A proxied page being reloaded: it shows its site's own path as its address, and we noted which site that was.
+  if (isPageLoad(req)) {
+    const at = docSites.get(cookiesOf(req).__pd_sid + '|' + url);
+    if (at) return redirect(res, toProxyPath(new URL(url, at)));
+  }
+
   // A proxied page asked for a root path like "/api/x" that slipped past rewriting.
   // Send it to the right site.
   const from = realUrlFromReferer(req);
   if (from) return redirect(res, toProxyPath(new URL(url, from.origin)));
 
   if (url === '/' || url.startsWith('/?')) {
+    if (EMBEDDED) return errorPage(res, 404, 'Nothing here', 'This address is only for pages opened in the browser.');
     return serveIndex(req, res);
   }
 
@@ -2509,16 +2604,19 @@ for (const w of configWarnings) log.warn('config', w);
   if (!access.enabled) log.warn('halo', 'No ACCESS_PASSWORD: anyone who can reach this address can browse through it. Fine on your own machine; set one before hosting.');
 }
 adblock.start();
+cache.restore().then((n) => { if (n) log.info('halo', `Picked up ${n} cached files from last time`); }, noop);
 safety.start();
 extensions.ensureDefaults();
 warmSearch();
 keepDohWarm();
 
 startVault();
-server.listen(PORT, process.env.HOST, () => {
+// HALO_SOCKET: a pipe or socket file to listen on instead of a port (inside Math Hacks).
+server.listen(...(process.env.HALO_SOCKET ? [process.env.HALO_SOCKET] : [PORT, process.env.HOST]), () => {
+  if (process.send) process.send({ ready: true });
   server.removeListener('error', startFailed);
   server.on('error', (err) => console.error('[server]', err.code || '', err.message));
-  log.info('halo', `Halo Engine running at ${TLS_CERT && TLS_KEY ? 'https' : 'http'}://localhost:${PORT}${TLS_CERT && TLS_KEY ? ' (HTTP/2)' : ''}`);
+  log.info('halo', process.env.HALO_SOCKET ? `Halo Engine ${process.env.HALO_ENGINE || ''} running (direct pipe)` : `Halo Engine running at ${TLS_CERT && TLS_KEY ? 'https' : 'http'}://localhost:${PORT}${TLS_CERT && TLS_KEY ? ' (HTTP/2)' : ''}`);
   if (limiter) log.info('halo', `Rate limit on: ${config.rateLimit} requests/s per address, bursts of ${config.rateBurst}`);
   if (TLS_CERT && TLS_KEY) return; // HTTP/2 already loads everything at once
   for (let i = 1; i <= SHARD_COUNT; i++) {

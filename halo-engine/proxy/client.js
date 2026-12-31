@@ -26,6 +26,10 @@
       if (o) { SHARDS[o] = true; SHARD_LIST.push(o); }
     });
   } catch (e) {}
+  // The app around this page (Math Hacks) lives on another address, so that no website can reach into
+  // it. Its address, when there is one; the two talk with messages (see "the app around this page").
+  var APP = '', CODE_PAGE = false;
+  try { APP = document.currentScript.getAttribute('data-app') || ''; CODE_PAGE = document.currentScript.hasAttribute('data-code'); } catch (e) {}
   var SHARD_HOSTS = {}; // "localhost:8081": true
   SHARD_LIST.forEach(function (o) { SHARD_HOSTS[o.replace(/^https?:\/\//, '')] = true; });
   // The same port the server's sharder (server.js) gives this proxied path.
@@ -174,8 +178,96 @@
   var UI = null;
   try { if (window.parent !== window && typeof window.parent.__pdFrameEvent === 'function') UI = window.parent; } catch (e) {}
 
+  // ----- the app around this page -----
+  // AWAY: this page is a frame of the app, which has another address. The page says where it is and
+  // passes on the app's keyboard shortcuts; the app may ask it to go back, reload, change the volume...
+  var AWAY = false, VOLUME = 1;
+  try { void window.parent.document; } catch (e) { AWAY = !!APP && window.parent !== window; }
+  var appWindow = window.parent;
+  var toApp = function (m) { try { appWindow.postMessage(m, APP); } catch (e) {} };
+  // In a normal browser this page would be the top one, so scripts look at parent.location without
+  // a second thought; across the wall that throws. As far as the page can tell, it is the top one.
+  if (AWAY) guard(function () {
+    Object.defineProperty(window, 'parent', { configurable: true, enumerable: true, get: function () { return window; }, set: function () {} });
+    // Links and forms meant for the whole window mean this page, not the app around it.
+    var home = function (el) { var t = (el && el.getAttribute && (el.getAttribute('target') || '') || '').toLowerCase(); if (t === '_top' || t === '_parent') el.setAttribute('target', '_self'); };
+    document.addEventListener('click', function (e) { home(e.target && e.target.closest && e.target.closest('a[target],area[target]')); }, true);
+    document.addEventListener('submit', function (e) { home(e.target); home(e.submitter); }, true);
+    document.addEventListener('DOMContentLoaded', function () { home(document.querySelector('base[target]')); });
+  });
+  function whereAmI(type) { toApp({ __pd: type, url: realHref(), title: document.title, doc: window.__pdDocId }); }
+  if (AWAY) guard(function () {
+    var originOf = Object.getOwnPropertyDescriptor(MessageEvent.prototype, 'origin').get;
+    var sourceOf = Object.getOwnPropertyDescriptor(MessageEvent.prototype, 'source').get;
+    var THINGS = 'canvas,video,iframe,object,embed,svg,img,ruffle-player,ruffle-embed,ruffle-object';
+    var ownVolume = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'volume');
+    var asked = new WeakMap(); // sound or video -> the volume its page wants
+    var gains = [];
+    function loud(m) { ownVolume.set.call(m, Math.max(0, Math.min(1, (asked.has(m) ? asked.get(m) : ownVolume.get.call(m)) * VOLUME))); }
+    // The page sets and reads its own volume as usual; the app's volume goes on top of it.
+    Object.defineProperty(HTMLMediaElement.prototype, 'volume', {
+      configurable: true, enumerable: ownVolume.enumerable,
+      get: function () { return asked.has(this) ? asked.get(this) : ownVolume.get.call(this); },
+      set: function (v) { ownVolume.set.call(this, v); asked.set(this, +v); if (VOLUME !== 1) loud(this); }
+    });
+    addEventListener('play', function (e) { var m = e.target; if (VOLUME !== 1 && m instanceof HTMLMediaElement) { if (!asked.has(m)) asked.set(m, ownVolume.get.call(m)); loud(m); } }, true);
+    // Games make their sound with Web Audio: put one volume knob in front of the speakers.
+    if (CODE_PAGE && window.BaseAudioContext && window.AudioContext) guard(function () {
+      var d = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'destination'), mine = new WeakMap();
+      Object.defineProperty(AudioContext.prototype, 'destination', {
+        configurable: true, enumerable: true,
+        get: function () {
+          var real = d.get.call(this), g = mine.get(this);
+          if (g) return g;
+          try {
+            g = this.createGain();
+            g.gain.value = VOLUME;
+            g.connect(real);
+            Object.defineProperty(g, 'maxChannelCount', { value: real.maxChannelCount });
+            mine.set(this, g);
+            gains.push(g);
+            return g;
+          } catch (e) { return real; }
+        }
+      });
+    });
+    addEventListener('message', function (e) {
+      if (originOf.call(e) !== APP || sourceOf.call(e) !== appWindow) return;
+      var d = e.data;
+      if (!d || d.__pd !== 'do') return;
+      e.stopImmediatePropagation();
+      if (d.what === 'back') history.back();
+      else if (d.what === 'forward') history.forward();
+      else if (d.what === 'reload') location.reload();
+      else if (d.what === 'volume') {
+        VOLUME = Math.max(0, Math.min(1, +d.v || 0));
+        document.querySelectorAll('audio,video').forEach(function (m) { if (!asked.has(m)) asked.set(m, ownVolume.get.call(m)); loud(m); });
+        gains.forEach(function (g) { try { g.gain.value = VOLUME; } catch (x) {} });
+      } else if (d.what === 'look') { // is there anything on this page yet?
+        var b = document.body;
+        toApp({ __pd: 'look', id: d.id, text: (b && b.innerText || '').trim().slice(0, 300), things: document.querySelectorAll(THINGS).length, sound: [].some.call(document.querySelectorAll('audio,video'), function (m) { return !m.paused && !m.muted; }) });
+      } else if (d.what === 'start') { // emulator pages put one more Play button in the way
+        var p = document.querySelector('#startButton');
+        if (p && /^\s*play\s*$/i.test(p.textContent)) p.click();
+      }
+    }, true);
+    var typing = function (t) { return !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)); };
+    var pass = function (e) {
+      if (!e.isTrusted) return;
+      var solo = e.key && e.key.length === 1 && !/[a-z0-9 ]/i.test(e.key) && !typing(e.target);
+      if (e.altKey || e.metaKey || e.key === 'Alt' || e.key === 'Meta' || (e.ctrlKey && e.code === 'Space') || e.key === 'Escape' || solo) {
+        toApp({ __pd: 'key', up: e.type === 'keyup', key: e.key, code: e.code, alt: e.altKey, ctrl: e.ctrlKey, meta: e.metaKey, shift: e.shiftKey });
+      }
+    };
+    addEventListener('keydown', pass, true);
+    addEventListener('keyup', pass, true);
+    addEventListener('pointerdown', function () { toApp({ __pd: 'down' }); }, true);
+    addEventListener('load', function () { whereAmI('ready'); });
+  });
+
   function notify(type, data) {
     try { if (UI) UI.__pdFrameEvent(window, type, data || {}); } catch (e) {}
+    if (AWAY) whereAmI(type);
   }
   function openTab(href) {
     try {
@@ -184,6 +276,10 @@
         if (real) { window.top.__pdOpenTab(real); return true; }
       }
     } catch (e) {}
+    if (AWAY) {
+      var to = realFromAny(href);
+      if (to) { toApp({ __pd: 'open', url: to }); return true; }
+    }
     return false;
   }
 
@@ -562,6 +658,18 @@
   // ----- network APIs -----
   guard(function () {
     var oFetch = window.fetch;
+    // Say which page is asking: the address this document shows no longer names its site.
+    var named = function (input, init) {
+      try {
+        if (init && ('referrer' in init || Object.getPrototypeOf(init) !== Object.prototype)) return init;
+        var isReq = input instanceof Request;
+        if (isReq && input.referrer !== 'about:client') return init;
+        if ((isReq ? input.url : new URL(String(input), ORIGIN).href).indexOf(ORIGIN + '/p/') !== 0) return init;
+        var out = Object.assign({}, init, { referrer: ORIGIN + PREFIX + location.pathname + location.search });
+        if (isReq && input.referrerPolicy && !out.referrerPolicy) out.referrerPolicy = input.referrerPolicy;
+        return out;
+      } catch (e) { return init; }
+    };
     var isStream = function (b) { return typeof ReadableStream !== 'undefined' && b instanceof ReadableStream; };
 
     window.fetch = function (input, init) {
@@ -581,7 +689,7 @@
                   cache: req.cache, redirect: req.redirect, referrerPolicy: req.referrerPolicy,
                   integrity: req.integrity, keepalive: req.keepalive && buf.byteLength < 65536, signal: req.signal
                 });
-                return oFetch.call(self, copy, init);
+                return oFetch.call(self, copy, named(copy, init));
               });
             }
             input = new Request(p, input);
@@ -594,20 +702,24 @@
           delete opts.duplex;
           return new Response(init.body).arrayBuffer().then(function (buf) {
             opts.body = buf;
-            return oFetch.call(self, input, opts);
+            return oFetch.call(self, input, named(input, opts));
           });
         }
       } catch (e) {}
-      return oFetch.call(this, input, init);
+      return oFetch.call(this, input, named(input, init));
     };
   });
 
   guard(function () {
-    var oOpen = XMLHttpRequest.prototype.open;
+    var oOpen = XMLHttpRequest.prototype.open, oHeader = XMLHttpRequest.prototype.setRequestHeader;
+    // Which page is asking (see pageOf in server.js); never passed on to the site.
+    function guardHeader(x) { try { oHeader.call(x, 'x-pd-page', PREFIX + location.pathname + location.search); } catch (e) {} }
     XMLHttpRequest.prototype.open = function (method, url) {
       var args = Array.prototype.slice.call(arguments);
       args[1] = sub(url);
-      return oOpen.apply(this, args);
+      var out = oOpen.apply(this, args);
+      if (/^(?:https?:\/\/[^\/]+)?\/p\//.test(String(args[1]))) guardHeader(this);
+      return out;
     };
   });
 
@@ -618,6 +730,139 @@
 
   wrapCtor('WebSocket', wsProxify);
   wrapCtor('EventSource', sub);
+
+  // ----- messages between frames -----
+  // Every proxied frame is really on the browser's own address. Embedded widgets (sign-in
+  // boxes, payment forms, human checks, video players) talk to their page with
+  // postMessage and name the site they mean, or check which site a message came from:
+  // both would say "localhost", so the messages were dropped. Here a named site is
+  // compared with the site a frame really shows, and event.origin tells the real one.
+  Object.defineProperty(window, '__pdSite', { value: SITE });
+  // Frames in a shadow tree (where widgets often put theirs) aren't in window.frames, so
+  // every document signs in with the outermost page.
+  var TOP_PAGE = window;
+  guard(function () {
+    try { while (TOP_PAGE.parent !== TOP_PAGE && TOP_PAGE.parent.__pdHooked) TOP_PAGE = TOP_PAGE.parent; } catch (e) {} // (the app's own page, on another address)
+    if (!TOP_PAGE.__pdWindows) Object.defineProperty(TOP_PAGE, '__pdWindows', { value: new Set() });
+    var all = TOP_PAGE.__pdWindows;
+    all.forEach(function (w) { if (w.closed) all.delete(w); });
+    all.add(window);
+  });
+  function siteOf(w) {
+    for (var i = 0; w && i < 20; i++) {
+      try {
+        if (w.__pdSite) return w.__pdSite;
+        // An empty or srcdoc frame belongs to the page that made it.
+        if (w.parent === w || !/^about:/.test(w.location.href)) return null;
+        w = w.parent;
+      } catch (e) { return null; }
+    }
+    return null;
+  }
+  // A page often tells its frame "I am <location.origin>", which here is the browser's own
+  // address. Such a frame expects that address from its page, so it keeps getting it.
+  var toldOrigin = (function () {
+    var all = start.href;
+    try { all += ' ' + decodeURIComponent(all); } catch (e) {}
+    return all.indexOf(location.host) !== -1;
+  })();
+  guard(function () {
+    var nativePost = window.postMessage;
+    var known = new Map(); // script address -> the window it runs in
+    function around() { // the windows that can reach this one, this one first
+      var list = [window], queue = [TOP_PAGE];
+      try { if (window.opener) queue.push(window.opener); } catch (e) {}
+      try { TOP_PAGE.__pdWindows.forEach(function (w) { if (!w.closed) queue.push(w); }); } catch (e) {}
+      var done = new Set();
+      while (queue.length && list.length < 80) {
+        var w = queue.shift();
+        if (done.has(w)) continue;
+        done.add(w);
+        try {
+          if (w.location.href && list.indexOf(w) === -1) list.push(w);
+          for (var i = 0; i < w.length; i++) queue.push(w[i]);
+        } catch (e) {}
+      }
+      return list;
+    }
+    // A message must be sent in its sender's name, or event.source comes out as this window.
+    // An object shows whose it is by its prototype. For text, look at which script called.
+    function senderOf(message) {
+      var i, list;
+      if (message !== null && typeof message === 'object') {
+        var proto = message, up;
+        while ((up = Object.getPrototypeOf(proto))) proto = up;
+        if (proto === Object.prototype) return window;
+        for (list = around(), i = 1; i < list.length; i++) if (list[i].Object.prototype === proto) return list[i];
+      }
+      var urls = String(new Error().stack).match(/https?:\/\/[^\s()]+?(?=:\d+(?::\d+)?(?:\)|\s|$))/g) || [];
+      var url = urls.filter(function (u) { return u.indexOf(ORIGIN + '/__pd/') !== 0; })[0];
+      if (!url) return window;
+      var seen = known.get(url);
+      if (seen && !seen.closed) return seen;
+      for (list = list || around(), i = 0; i < list.length; i++) {
+        var w = list[i], runs = false;
+        try {
+          runs = w.location.href.split('#')[0] === url.split('#')[0] || w.performance.getEntriesByName(url).length > 0 ||
+            [].some.call(w.document.scripts, function (s) { var a = s.getAttribute('src'); return a && new URL(a, w.document.baseURI).href === url; });
+        } catch (e) {}
+        if (runs) { known.set(url, w); return w; }
+      }
+      return window;
+    }
+    function send(message, options, transfer) {
+      if (!arguments.length) return nativePost.call(window);
+      var isDict = options !== null && typeof options === 'object';
+      var to = isDict ? options.targetOrigin : options;
+      if (isDict) transfer = options.transfer;
+      to = to === undefined ? '/' : String(to);
+      var from = senderOf(message);
+      if (to === '/') { if (siteOf(from) !== SITE) return; }
+      else if (to !== '*') {
+        var o = new URL(to).origin; // throws on a bad address, as the browser does
+        if (o !== ORIGIN && o !== SITE) {
+          console.warn('postMessage: this frame shows ' + SITE + ', not ' + o + '; message not delivered.');
+          return;
+        }
+      }
+      var args = transfer ? [message, '*', transfer] : [message, '*'];
+      if (from === window) return nativePost.apply(window, args);
+      // Called by a function that belongs to the sender: that's what event.source goes by.
+      var relay = from.__pdRelay;
+      if (!relay) {
+        relay = from.Function('f', 'w', 'a', 'return f.apply(w, a)');
+        Object.defineProperty(from, '__pdRelay', { value: relay });
+      }
+      return relay(nativePost, window, args);
+    }
+    window.postMessage = function postMessage() { return send.apply(null, arguments); };
+
+    var M = MessageEvent.prototype;
+    var dOrigin = Object.getOwnPropertyDescriptor(M, 'origin'), dSource = Object.getOwnPropertyDescriptor(M, 'source');
+    Object.defineProperty(M, 'origin', {
+      configurable: true, enumerable: dOrigin.enumerable,
+      get: function () {
+        var o = dOrigin.get.call(this), s = dSource.get.call(this);
+        if (o !== ORIGIN || !s || s === window) return o;
+        var site = siteOf(s);
+        if (!site || site === SITE) return o; // same site: what location.origin says here
+        if (toldOrigin && (s === window.opener || isAbove(s))) return o;
+        return site;
+      }
+    });
+    function isAbove(w) {
+      for (var p = window; p !== p.parent;) { p = p.parent; if (p === w) return true; }
+      return false;
+    }
+  });
+  // A frame's document.referrer: the page it's on, under its real address.
+  guard(function () {
+    if (window.parent === window || !window.parent.__pdRealUrl || !document.referrer) return;
+    var above = window.parent.__pdSite;
+    var real = above === SITE ? window.parent.__pdRealUrl().split('#')[0] : above + '/';
+    if (toldOrigin) return;
+    Object.defineProperty(document, 'referrer', { configurable: true, get: function () { return real; } });
+  });
 
   // ----- web workers -----
   // Inside a worker, its own fetch, WebSocket, importScripts... need the same hooks as
@@ -846,6 +1091,104 @@
       });
     }
   });
+  // Chrome keeps el.style.backgroundImage and its like on each style object, out of reach of the
+  // setters above. A mutation observer runs right after the script that set them and before the
+  // browser works out styles, which is when it would start loading the picture: early enough.
+  guard(function () {
+    var PROPS = ['backgroundImage', 'maskImage', 'borderImageSource', 'listStyleImage'];
+    function fix(el) {
+      var st = el.style;
+      if (!st) return;
+      for (var i = 0; i < PROPS.length; i++) {
+        var v = st[PROPS[i]];
+        if (!v || v.length < 10 || v.indexOf('//') === -1) continue;
+        var n = cssUrls(v);
+        if (n !== v) st[PROPS[i]] = n;
+      }
+    }
+    var OUTSIDE = '[style*="url("][style*="//"]';
+    var mo = new MutationObserver(function (list) {
+      var last = null;
+      for (var i = 0; i < list.length; i++) {
+        var r = list[i];
+        if (r.type === 'attributes') {
+          if (r.target !== last) fix(last = r.target);
+          continue;
+        }
+        for (var j = 0; j < r.addedNodes.length; j++) {
+          var n = r.addedNodes[j];
+          if (n.nodeType !== 1) continue;
+          if (n.style && n.style.length) fix(n);
+          if (n.firstElementChild) {
+            var inside = n.querySelectorAll(OUTSIDE);
+            for (var k = 0; k < inside.length; k++) fix(inside[k]);
+          }
+        }
+      }
+    });
+    var WATCH = { subtree: true, childList: true, attributes: true, attributeFilter: ['style'] };
+    mo.observe(document, WATCH);
+    var oShadow = Element.prototype.attachShadow;
+    if (oShadow) {
+      Element.prototype.attachShadow = function () {
+        var root = oShadow.apply(this, arguments);
+        try { mo.observe(root, WATCH); } catch (e) {}
+        return root;
+      };
+    }
+  });
+
+  // An empty frame a script makes has the browser's own fetch and XMLHttpRequest, and some scripts
+  // (error reporters, advert loaders) borrow them from there. Those go through the proxy too.
+  guard(function () {
+    function lend(w) {
+      try {
+        if (!w || w === window || w.__pdHooked || w.__pdLent || w.location.href !== 'about:blank') return w;
+        Object.defineProperty(w, '__pdLent', { value: true });
+        var f = w.fetch, open = w.XMLHttpRequest.prototype.open, beacon = w.navigator.sendBeacon;
+        // (Once a real page has loaded in the frame it has its own hooks: then stay out of the way.)
+        w.fetch = function (input, init) {
+          return f.call(w, !w.__pdHooked && (typeof input === 'string' || input instanceof URL || input instanceof w.URL) ? sub(String(input)) : input, init);
+        };
+        w.XMLHttpRequest.prototype.open = function (method, url) {
+          var args = Array.prototype.slice.call(arguments);
+          if (!w.__pdHooked) args[1] = sub(url);
+          return open.apply(this, args);
+        };
+        if (beacon) w.navigator.sendBeacon = function (url, data) { return beacon.call(w.navigator, w.__pdHooked ? url : sub(url), data); };
+      } catch (e) {}
+      return w;
+    }
+    ['HTMLIFrameElement', 'HTMLFrameElement'].forEach(function (name) {
+      var P = window[name] && window[name].prototype;
+      ['contentWindow', 'contentDocument'].forEach(function (prop) {
+        var d = P && Object.getOwnPropertyDescriptor(P, prop);
+        if (!d || !d.get) return;
+        Object.defineProperty(P, prop, {
+          configurable: true, enumerable: d.enumerable,
+          get: function () {
+            var v = d.get.call(this);
+            if (v) lend(prop === 'contentWindow' ? v : v.defaultView);
+            return v;
+          }
+        });
+      });
+    });
+  });
+
+  // Every site shares the browser's one storage. A site that empties "its" storage must not take
+  // the browser's own settings, files and saved games with it.
+  guard(function () {
+    var OURS_KEY = /^(?:mh|halo|cine_|cinify|livetv_|lm-|guide_theme|figm-|px_|ps5-|ps_purchased|cg\.|ciri_key)/;
+    var oClear = Storage.prototype.clear;
+    Storage.prototype.clear = function () {
+      if (this !== window.localStorage) return oClear.call(this);
+      var drop = [];
+      for (var i = 0; i < this.length; i++) { var k = this.key(i); if (!OURS_KEY.test(k)) drop.push(k); }
+      for (var j = 0; j < drop.length; j++) this.removeItem(drop[j]);
+    };
+  });
+
   // new Audio(url) sets its address without going through the src setter.
   wrapCtor('Audio', sub);
 
@@ -913,6 +1256,10 @@
       return r.origin === SITE ? ORIGIN + r.pathname + r.search + r.hash : r.href;
     }
     var PAGE_FACING = { action: 1, formAction: 1 };
+    // Widget scripts look for their own <script> tag by its address to find their settings,
+    // and pages work out which site a frame shows from its src. (Not every script: pages
+    // import() more modules relative to their scripts' addresses, which can't be hooked.)
+    var WIDGET_SCRIPT = /^https?:\/\/[^\/]+\/p\/https\/(?:challenges\.cloudflare\.com|(?:[\w-]+\.)?hcaptcha\.com|www\.(?:google\.com|recaptcha\.net|gstatic\.com)\/recaptcha)\//;
     props.forEach(function (pair) {
       var C = window[pair[0]];
       if (!C) return;
@@ -921,7 +1268,9 @@
       var file = !NAV[pair[0]];
       var frame = pair[0] === 'HTMLIFrameElement';
       var shard = !!SHARD_KIND[pair[0]];
-      var get = PAGE_FACING[pair[1]] && d.get ? function () { return pageFacing(d.get.call(this)); } : d.get;
+      var get = d.get;
+      if (d.get && (PAGE_FACING[pair[1]] || frame)) get = function () { return pageFacing(d.get.call(this)); };
+      else if (d.get && pair[0] === 'HTMLScriptElement') get = function () { var v = d.get.call(this); return WIDGET_SCRIPT.test(v) ? pageFacing(v) : v; };
       Object.defineProperty(C.prototype, pair[1], {
         configurable: true, enumerable: d.enumerable, get: get,
         set: function (v) {
@@ -1061,11 +1410,24 @@
     });
   });
 
+  // "Sign in with Google" checks the address of the page that asks, and a page in here has this site's address: Google
+  // refuses it, as it should. Instead of a window that only says "Access blocked", the browser around the page is told, and
+  // offers to open the site itself in a normal tab.
+  function googleSignIn(href) {
+    if (!AWAY) return false;
+    var u;
+    try { u = new URL(realFromAny(href)); } catch (e) { return false; }
+    if (u.hostname !== 'accounts.google.com' || !/^\/(o\/oauth2|gsi\/|v3\/signin|signin|ServiceLogin)/i.test(u.pathname)) return false;
+    toApp({ __pd: 'signin' });
+    return true;
+  }
+
   guard(function () {
     var oWinOpen = window.open;
     window.open = function (url, target, features) {
       if (url != null && String(url) !== '') {
-        if (openTab(url)) return null;
+        if (googleSignIn(url)) return null;
+        if (!(AWAY && /\b(?:width|height)\s*=/i.test(String(features || ''))) && openTab(url)) return null;
         return oWinOpen.call(window, proxify(url), target, features);
       }
       return oWinOpen.apply(window, arguments);

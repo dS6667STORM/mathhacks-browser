@@ -1,0 +1,95 @@
+/* Living wallpapers, drawn by the graphics card. They move slowly, follow the time of day and the accent colour, and rest
+   whenever nobody can see them (a big window in front, another tab, the lock screen on top). */
+(() => {
+  "use strict";
+  const HEAD = `precision highp float;uniform vec2 R;uniform float T,H;uniform vec3 A;
+float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float a=.5,s=0.;mat2 m=mat2(1.6,1.2,-1.2,1.6);for(int i=0;i<6;i++){s+=a*n2(p);p=m*p;a*=.5;}return s;}
+float fb3(vec2 p){float a=.5,s=0.;mat2 m=mat2(1.6,1.2,-1.2,1.6);for(int i=0;i<3;i++){s+=a*n2(p);p=m*p;a*=.5;}return s;}
+vec3 stars(vec2 p,float k,float t){vec3 c=vec3(0);for(int j=0;j<3;j++){float s=j==0?k*1.9:j==1?k:k*.5;vec2 g=floor(p*s),f=fract(p*s)-.5;float r=h1(g+float(j)*17.3);vec2 o=vec2(h1(g+3.1),h1(g+7.7))-.5;float w=s/R.y*(j==2?1.15:.8),d=length(f-o*.8)/w,b=smoothstep(j==0?.86:.94,1.,r);float tw=.75+.25*sin(t*(.5+r*2.)+r*40.);c+=b*tw*exp(-d*d*.55)*mix(vec3(.72,.83,1.),vec3(1.,.9,.78),h1(g+1.7))*(j==0?.42:j==1?.8:1.15);}return c;}
+vec3 hue(vec3 c,float a){vec3 k=vec3(.57735);float s=sin(a),o=cos(a);return max(c*o+cross(k,c)*s+k*dot(k,c)*(1.-o),0.);}
+vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+`;
+  const TAIL = `void main(){vec2 uv=gl_FragCoord.xy/R;vec2 p=(gl_FragCoord.xy-.5*R)/R.y;vec3 c=scene(p,uv);c+=(h1(gl_FragCoord.xy+fract(T)*61.)-.5)/220.;gl_FragColor=vec4(c,1.);}`;
+  const SCENES = {
+    // The edge of the Earth from orbit. The sun stands where it does at this hour.
+    orbit: `vec3 scene(vec2 p,vec2 uv){
+ float w=max(1.,R.x/R.y/1.78);vec2 c=vec2(-.12*w,-2.62);float rad=2.42;vec2 q=p-c;float l=length(q),d=l-rad;vec2 n=q/l;
+ float day=smoothstep(5.,9.,H)*(1.-smoothstep(17.,21.5,H));float ang=mix(.62,.30,smoothstep(6.,13.,H))-.62*smoothstep(13.,20.,H);vec2 sd=vec2(sin(ang),cos(ang));
+ float s=max(dot(n,sd),0.),near=pow(s,60.),wide=pow(s,7.);
+ vec3 col=vec3(.0035,.005,.012)+stars(p+vec2(T*.0006,0),46.,T)*(1.-.55*near)*smoothstep(-.02,.16,d);
+ float mw=fb3(p*2.2+vec2(3.,1.))*fb3(vec2(p.x*.9+p.y*1.4,p.y*3.-p.x)*1.7);col+=vec3(.045,.05,.085)*pow(mw,2.)*4.*smoothstep(.0,.35,d);
+ float up=max(d,0.);
+ vec3 air=vec3(.10,.34,1.)*exp(-up*17.)*(.26+1.15*wide)+vec3(.35,.72,1.)*exp(-up*62.)*(.35+1.7*wide)+vec3(1.,.78,.52)*exp(-up*88.)*near*2.6;
+ vec2 sp=c+sd*(rad+.006);float sl=length(p-sp);air+=vec3(1.,.86,.66)*(.020/(sl*sl*9.+.012))*(.35+.75*day)+vec3(1.,.55,.28)*exp(-sl*5.2)*.34;
+ vec3 g=vec3(0);if(d<0.){float z=sqrt(max(rad*rad-l*l,0.));vec2 m=vec2(q.x/(z+.62),q.y/(z+.62)+.0)*3.1;m.x+=T*.0022;
+  float land=smoothstep(.49,.56,fbm(m*1.35+4.)),cl=fbm(m*2.7+vec2(T*.0035,9.)+fb3(m*3.)*.9);cl=smoothstep(.46,.82,cl);
+  float lit=smoothstep(-.02,1.05,wide*1.15+near*.5);vec3 sea=mix(vec3(.004,.012,.03),vec3(.02,.12,.30),lit),gr=mix(vec3(.006,.010,.014),vec3(.10,.15,.10),lit);
+  g=mix(sea,gr,land);vec2 cg=m*26.;float town=pow(n2(cg),7.)*pow(fb3(m*6.+2.),2.)*9.+pow(n2(cg*2.6),16.)*2.2*smoothstep(.45,.7,fb3(m*5.));g+=vec3(1.,.62,.28)*town*land*(1.-lit)*(1.-cl*.8)*.75*smoothstep(.16,.62,z);
+  g=mix(g,mix(vec3(.018,.026,.046),vec3(.78,.86,.98),lit*.92),cl*(.32+.6*lit));
+  float rim=exp(d*15.);g+=vec3(.10,.38,1.)*rim*(.20+1.05*wide)+vec3(.55,.82,1.)*exp(d*70.)*(.18+1.5*wide)+vec3(1.,.7,.42)*exp(d*46.)*near*1.6;g*=mix(.55,1.,smoothstep(-1.1,-.05,d));}
+ float e=smoothstep(-.0022,.0022,d);col=mix(g,col+air,e);return aces(col*1.12);}`,
+    // Folds of silk in the accent colour.
+    silk: `vec3 scene(vec2 p,vec2 uv){float t=T*.05;vec3 a=A,b=hue(A,.62)*1.05,k=mix(hue(A,1.25),vec3(1.,.72,.80),.30);
+ vec3 col=mix(a*.05+.006,a*.13,uv.y);
+ for(int i=0;i<8;i++){float f=float(i)/7.;float x=p.x*(.85+.35*f);
+  float y=mix(.50,-.62,f)+.17*sin(x*1.5+t*(1.1+f)+f*5.1)+.07*sin(x*3.3-t*1.3+f*11.)+.035*sin(x*6.1+t+f*3.)+.13*p.x*(f-.45);float d=y-p.y;
+  float in1=smoothstep(-.0016,.0016,d),dd=max(d,0.);vec3 c=mix(mix(a,b,smoothstep(.1,.6,f+.25*sin(x*1.2+f*4.))),k,smoothstep(.55,1.1,f+.22*sin(x*1.7+t)));
+  float fold=.5+.5*sin(x*2.3+f*7.+dd*7.+t);vec3 l=c*(.10+.62*exp(-dd*3.4)*(.55+.45*fold))+(c*.5+.5)*exp(-dd*26.)*(.16+.42*fold)+vec3(1)*exp(-dd*150.)*.16*fold;
+  col*=1.-.55*exp(-max(-d,0.)*9.)*(1.-in1);col=mix(col,l,in1);}
+ col*=1.-.35*dot(p,p);return aces(col*1.25);}`,
+    // Northern lights over a mountain lake.
+    aurora: `float ridge(float x,float s,float o){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*(1.-abs(2.*n2(vec2(x*s+o,float(i)*7.1+o))-1.));s*=2.03;a*=.48;}return v;}
+vec3 sky(vec2 p){float y=p.y;vec3 c=mix(vec3(.010,.030,.060),vec3(.004,.008,.024),smoothstep(-.1,.55,y))+vec3(.02,.05,.07)*exp(-max(y+.12,0.)*7.);c+=stars(p,40.,T)*smoothstep(-.05,.2,y);
+ float t=T*.035;for(int i=0;i<4;i++){float f=float(i),x=p.x*(1.1+f*.16)+f*2.7;float bend=fb3(vec2(x*1.2+t*(.9+.2*f),t*.7+f*3.))-.45;float edge=-.02+.10*f+.30*bend+.05*sin(x*2.+t*3.);float u=y-edge;
+  float ray=.45+.55*n2(vec2(x*17.+bend*22.,t*3.+f))+.35*n2(vec2(x*52.+bend*40.,t*5.));float b=smoothstep(-.012,.03,u)*exp(-max(u,0.)*(4.6-f*.5))*ray*smoothstep(1.35,.2,abs(p.x-.25*sin(t+f)));float amp=(.62-.10*f)*(.55+.45*sin(t*1.7+f*1.9));
+  c+=b*amp*mix(mix(vec3(.10,1.,.52),vec3(.08,.72,.92),smoothstep(.02,.20,u)),vec3(.58,.20,.92),smoothstep(.12,.42,u));}return c;}
+vec3 scene(vec2 p,vec2 uv){float water=-.215;vec2 q=p;float under=step(p.y,water);if(p.y<water){float dep=water-p.y;q.y=water+dep*.92;q.x+=(n2(vec2(p.x*9.,dep*90.-T*.5))-.5)*.030*(.25+dep*2.4);q.y+=(n2(vec2(p.x*14.,dep*150.+T*.7))-.5)*.022*(.3+dep*2.);}
+ vec3 c=sky(q);vec3 fog=vec3(.030,.085,.105);
+ float m1=-.20+.21*ridge(q.x*.55,1.15,3.)*(.55+.45*smoothstep(1.,.0,abs(q.x+.35)));float m2=-.225+.155*ridge(q.x*.8,1.5,11.7);float m3=-.235+.085*ridge(q.x,2.4,27.);
+ float e=.0018;float s1=smoothstep(m1+e,m1-e,q.y),s2=smoothstep(m2+e,m2-e,q.y),s3=smoothstep(m3+e,m3-e,q.y);float snow=smoothstep(.02,.10,q.y-m2+.06)*n2(vec2(q.x*30.,q.y*60.));
+ c=mix(c,mix(vec3(.016,.032,.050)+vec3(.05,.10,.11)*snow*.5,fog,smoothstep(.12,-.22,q.y)*.75),s1);c=mix(c,mix(vec3(.007,.016,.026),fog*.8,smoothstep(.02,-.25,q.y)*.7),s2);c=mix(c,vec3(.0025,.006,.010),s3);
+ if(under>.5){float dep=water-p.y;c*=mix(.80,.34,smoothstep(0.,.34,dep));c+=vec3(.006,.016,.022);}c+=fog*.35*exp(-abs(p.y-water)*46.);return aces(c*1.35);}`,
+    // Slow light in deep glass, in the accent colour.
+    glass: `vec3 scene(vec2 p,vec2 uv){float t=T*.045;vec2 q=p*1.15;for(int i=1;i<6;i++){float f=float(i);q.x+=.42/f*sin(f*1.55*q.y+t*1.1+f*1.7);q.y+=.36/f*cos(f*1.35*q.x-t*.9+f*2.6);}
+ float v=.5+.5*sin(q.x*1.7+q.y*1.3);float e=.5+.5*sin(q.x*3.1-q.y*2.2+1.);vec3 a=A,b=hue(A,.60),k=mix(hue(A,1.30),vec3(1.,.70,.62),.35);
+ vec3 c=mix(a*.055+.008,a*.60,smoothstep(.10,.95,v));c=mix(c,b*.72,smoothstep(.45,1.,e)*.62);c=mix(c,k*.80,smoothstep(.78,1.08,v*e+.16)*.62);
+ float g=pow(max(1.-abs(v-.72)*5.,0.),3.);c+=vec3(1.,.97,.92)*g*.10+a*pow(max(1.-abs(e-.6)*7.,0.),4.)*.12;c*=1.-.55*dot(p*vec2(.8,1.),p*vec2(.8,1.));return aces(c*1.25);}`,
+  };
+  // How sharp and how often each one is drawn. They move so slowly that this is all they need, and it leaves the graphics card free.
+  const COST = { orbit: [1, 66], silk: [1, 40], aurora: [.75, 50], glass: [.5, 40] }, calm = matchMedia("(prefers-reduced-motion: reduce)");
+  let cv = null, gl = null, prog = null, loc = {}, id = "", raf = 0, on = false, resting = false, scale = 1, last = 0, t0 = performance.now(), slow = 0, n = 0, still = false, accent = [.18, .49, .96];
+  const srgb = (hex) => (hex.match(/\w\w/g) || ["2f", "7d", "f6"]).map((x) => Math.pow(parseInt(x, 16) / 255, 1.7));
+  function build(name) {
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+    const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}")); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, HEAD + SCENES[name] + TAIL)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    if (prog) gl.deleteProgram(prog); prog = p; gl.useProgram(p); for (const k of ["R", "T", "H", "A"]) loc[k] = gl.getUniformLocation(p, k);
+    const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const at = gl.getAttribLocation(p, "a"); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+  }
+  function size() { const k = Math.min(1, 1600 / Math.max(1, cv.clientWidth)) * scale * COST[id][0], w = Math.max(2, Math.round(cv.clientWidth * k)), h = Math.max(2, Math.round(cv.clientHeight * k)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); } }
+  function paint(now, hour) {
+    if (!gl || gl.isContextLost()) return; size(); const d = new Date(), h = hour ?? d.getHours() + d.getMinutes() / 60;
+    gl.uniform2f(loc.R, cv.width, cv.height); gl.uniform1f(loc.T, (now - t0) / 1000 + 40); gl.uniform1f(loc.H, h); gl.uniform3f(loc.A, ...accent); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  function loop(now) { // fewer pixels on slow computers, a still picture on very slow ones
+    raf = requestAnimationFrame(loop); const gap = COST[id][1]; if (now - last < gap - 6) return; const dt = now - last; last = now; paint(now);
+    if (dt < 600) { slow += dt; if (++n === 40) { const per = slow / 40; slow = n = 0; if (per > gap + 34) { if (scale > .45) scale *= .72; else { still = true; pause(); } } } }
+  }
+  // One small picture tells how fast this graphics card is, so a slow one never has to struggle first.
+  function measure() {
+    const px = new Uint8Array(4), one = () => { const t = performance.now(); paint(t); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - t; };
+    scale = .25; still = false; one(); const full = Math.min(one(), one()) * 16; scale = full < 16 ? 1 : full < 32 ? .7 : .5; still = full > 64; return full;
+  }
+  function pause() { cancelAnimationFrame(raf); raf = 0; }
+  function go() { if (!on || resting || raf || !gl || document.hidden) return; if (still || calm.matches) return paint(performance.now()); last = 0; raf = requestAnimationFrame(loop); }
+  document.addEventListener("visibilitychange", () => (document.hidden ? pause() : go())); addEventListener("resize", () => { if (on && !raf) paint(performance.now()); });
+  window.LIVEWALL = {
+    names: { orbit: "Orbit", silk: "Silk", aurora: "Aurora", glass: "Glass" },
+    // Puts scene `name` on the canvas; false when this computer can't draw it.
+    show(canvas, name, hex) { if (cv !== canvas) { pause(); const dead = gl; if (dead) setTimeout(() => dead.getExtension("WEBGL_lose_context")?.loseContext(), 900); cv = canvas; gl = canvas.getContext("webgl", { antialias: false, depth: false, stencil: false, alpha: false, powerPreference: "low-power", preserveDrawingBuffer: false }); prog = null; if (!gl) return false; canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); if (cv === canvas) pause(); }); canvas.addEventListener("webglcontextrestored", () => { if (cv !== canvas) return; prog = null; try { build(id); go(); } catch {} }); } if (hex) accent = srgb(hex); try { if (id !== name || !prog) { build(id = name); this.cost = Math.round(measure()); } } catch (e) { console.warn("[wallpaper]", e.message); return false; } on = true; paint(performance.now()); go(); return true; },
+    tint(hex) { accent = srgb(hex); if (on && !raf) paint(performance.now()); }, rest(v) { if (v === resting) return; resting = v; v ? pause() : go(); }, off() { on = false; pause(); cv = gl = prog = null; }, running: () => !!raf,
+    copy(fn) { if (!on || !gl) return; paint(performance.now()); fn(cv); }, // hands over the picture that was just drawn
+    draw(hour, seconds) { t0 = performance.now() - (seconds ?? 0) * 1000; paint(performance.now(), hour); },
+  };
+})();

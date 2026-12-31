@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Virtual Machines</title>
+<link rel="stylesheet" href="apps.css?v=4">
+<style>
+html,body{height:100%;overflow:hidden;user-select:none}
+body{display:flex;background:var(--page)}
+[hidden]{display:none!important}
+#side{flex:none;width:268px;display:flex;flex-direction:column;background:var(--card);border-right:1px solid var(--line)}
+#side header{padding:14px 14px 10px}
+#q{width:100%;height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--page);color:inherit;font:14px var(--font);user-select:text}
+#q:focus{outline:2px solid var(--accent);outline-offset:-1px}
+#list{flex:1;overflow:auto;padding:0 8px 12px}
+#list h2{margin:12px 8px 4px;font:600 12px var(--font);color:var(--soft)}
+#list button{display:flex;align-items:center;gap:10px;width:100%;padding:6px 8px;border:0;border-radius:8px;background:none;color:inherit;font:14px var(--font);text-align:left;cursor:pointer}
+#list button:hover{background:color-mix(in srgb,currentColor 7%,transparent)}
+#list button[aria-current=true]{background:var(--accent);color:var(--on-accent)}
+#list img{width:44px;height:33px;border-radius:4px;object-fit:cover;background:#000;flex:none}
+#list b{display:block;font-weight:500}
+#list small{display:block;font-size:12px;opacity:.7}
+#own{padding:10px 14px 14px;border-top:1px solid var(--line)}
+#own input{position:absolute;opacity:0;width:1px}
+#own label{display:grid;place-items:center;height:34px;font-size:13px;cursor:pointer}
+#own input:focus-visible+label{outline:2px solid var(--accent);outline-offset:2px}
+#info{flex:1;min-width:0;overflow:auto;padding:28px 32px}
+#info h1{margin:0 0 6px;font:600 30px/1.1 var(--font);letter-spacing:-.03em}
+#info p{margin:0 0 18px;color:var(--soft);max-width:60ch;font-size:15px}
+#pic{position:relative;display:block;width:min(720px,100%);aspect-ratio:4/3;max-height:52vh;padding:0;border:0;border-radius:10px;background:#000;overflow:hidden;cursor:pointer}
+#pic img{width:100%;height:100%;object-fit:contain}
+#acts{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 24px}
+#acts .btn{height:40px;padding:0 22px;font-size:14px}
+#facts{display:grid;grid-template-columns:auto 1fr;gap:7px 28px;margin:0;font-size:14px;max-width:560px}
+#facts dt{color:var(--soft)}#facts dd{margin:0}
+.btn.go{display:inline-grid;place-items:center;padding-block:0;line-height:1;background:var(--accent);color:var(--on-accent);border-color:transparent}
+#run{flex:1;min-width:0;display:flex;flex-direction:column;background:#000;position:relative}
+#tools{display:flex;align-items:center;gap:6px;padding:7px 10px;background:var(--card);flex-wrap:wrap}
+#tools b{font-weight:600}
+#tools .btn{height:32px;padding:0 12px;font-size:13px}
+#state{color:var(--soft);font-size:13px;margin-right:auto}
+#screen{flex:1;min-height:0;display:grid;place-items:center;overflow:hidden;color:#ddd}
+#screen>div{white-space:pre;font:15px/1.15 var(--mono);color:#ddd}
+#screen canvas{display:none;transform-origin:center}
+#load{position:absolute;inset:46px 0 0;display:grid;place-content:center;justify-items:center;gap:14px;background:#0b0d10;color:#e6ece8;text-align:center;padding:20px}
+#load progress{width:min(320px,70vw);height:8px;accent-color:var(--accent)}
+#load b{font-size:20px;font-weight:600}
+@media(max-width:700px){body:not(.on){flex-direction:column}#side{width:auto;max-height:44%;border:0}#info{padding:18px}}
+</style>
+</head>
+<body>
+<nav id="side" aria-label="Machines"><header><input id="q" type="search" placeholder="Search machines" aria-label="Search machines"></header><div id="list"></div>
+  <div id="own"><input id="file" type="file" accept=".iso,.img,.bin"><label class="btn" for="file">Use my own disc image</label></div></nav>
+<main id="info"></main>
+<section id="run" hidden>
+  <div id="tools"><b id="name"></b><span id="state" role="status"></span>
+    <button class="btn" id="paste" type="button">Type text</button><button class="btn" id="cad" type="button">Ctrl+Alt+Del</button><button class="btn" id="mouse" type="button">Capture mouse</button><button class="btn" id="full" type="button">Fullscreen</button><button class="btn" id="pause" type="button">Pause</button><button class="btn" id="restart" type="button">Restart</button><button class="btn" id="off" type="button">Turn off</button><button class="btn go" id="save" type="button">Save and close</button></div>
+  <div id="screen"><div></div><canvas></canvas></div>
+  <div id="load"><b id="what"></b><progress id="bar2" max="1"></progress><span id="far"></span></div>
+</section>
+<script src="/eng/v86/libv86.js"></script>
+<script src="machines.js?v=2"></script>
+<script src="vm.js?v=3"></script>
+</body>
+</html>

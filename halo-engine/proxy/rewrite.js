@@ -6,6 +6,8 @@
 // already resolve correctly in the browser. We only need to rewrite absolute
 // and root-relative URLs, which keeps rewriting cheap.
 
+const { isCodeHost, fixScriptTag } = require('./codehost');
+
 const SKIP = /^(?:javascript|data|blob|about|mailto|tel|sms|intent|chrome|file):/i;
 
 function toProxyPath(u) {
@@ -295,6 +297,8 @@ class HtmlRewriter {
     this.base = pageUrl;
     this.inject = inject;
     this.hooks = hooks || {};
+    this.codeHost = false; // a page kept on GitHub or jsDelivr: see proxy/codehost.js
+    try { this.codeHost = isCodeHost(new URL(pageUrl).hostname); } catch {}
     this.seenHosts = new Set();
     this.resources = 0;
     this.injected = false;
@@ -397,7 +401,11 @@ class HtmlRewriter {
 
     const name = m[1].toLowerCase();
     const selfClose = tag.endsWith('/>');
-    const attrs = tag.slice(m[0].length, selfClose ? -2 : -1);
+    let attrs = tag.slice(m[0].length, selfClose ? -2 : -1);
+    if (this.codeHost && name === 'script') {
+      const fixed = fixScriptTag(attrs);
+      if (fixed !== attrs) { attrs = fixed; tag = `<${m[1]}${attrs}${selfClose ? '/>' : '>'}`; }
+    }
     if ((name === 'script' || name === 'style') && !selfClose) {
       this.raw = name === 'script' && /\btype\s*=\s*["']?\s*importmap\b/i.test(attrs) ? 'importmap' : name;
     }

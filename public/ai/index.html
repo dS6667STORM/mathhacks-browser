@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Math Hacks AI</title>
+<link rel="icon" href="/img/mathhacks-logo.svg">
+<link rel="stylesheet" href="/eng/katex/katex.min.css">
+<link rel="stylesheet" href="ai.css?v=2">
+<script>try{if(parent!==window&&!parent.OS)document.documentElement.classList.add("in")}catch(e){}</script>
+<script src="ai.js?v=1" defer></script>
+<script src="/eng/katex/katex.min.js" defer></script>
+</head>
+<body>
+<aside id="side" aria-label="Your chats">
+  <header><button id="fold" type="button" class="ico" title="Hide chats" aria-label="Hide chats"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM9.500 5v14"/></svg></button><span class="gap"></span><button id="new" type="button" class="ico" title="New chat" aria-label="New chat"><svg viewBox="0 0 24 24"><path d="M12 5H5v14h14v-7M10 14l1-3 7.500-7.500 2 2L13 13z"/></svg></button></header>
+  <label id="find"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5"/></svg><input type="search" placeholder="Search chats" autocomplete="off" spellcheck="false" aria-label="Search chats"></label>
+  <nav id="list" aria-label="Chats"></nav>
+  <footer><button id="mem" type="button">Memory</button><a href="/mathhacks-ai/" target="_blank" rel="noopener">Classic AI tools</a></footer>
+</aside>
+<div id="veil"></div>
+<main>
+  <header id="top"><button id="unfold" type="button" class="ico" title="Show chats" aria-label="Show chats"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM9.500 5v14"/></svg></button><button id="model" type="button" aria-haspopup="menu"><b></b><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button><span class="gap"></span></header>
+  <div id="log" tabindex="-1"><div id="talk" aria-live="polite"></div></div>
+  <button id="down" type="button" aria-label="Go to the newest message" hidden><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+  <div id="foot">
+    <h1 id="hello"></h1>
+    <form id="ask"><div id="tray" hidden></div><textarea rows="1" maxlength="12000" placeholder="Ask anything" aria-label="Message"></textarea><div class="row"><button id="clip" type="button" class="ico" title="Add a picture" aria-label="Add a picture"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><input id="file" type="file" accept="image/*" multiple hidden><button id="sym" type="button" class="ico" title="Math symbols" aria-label="Math symbols"><svg viewBox="0 0 24 24"><path d="M4 13h3l3 6 5-15h6"/></svg></button><span class="gap"></span><button id="send" type="submit" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></form>
+    <div id="starts"></div>
+    <p id="small">AI can be wrong. Check important answers.</p>
+  </div>
+</main>
+<div id="toast" role="status"></div>
+</body>
+</html>

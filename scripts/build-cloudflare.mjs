@@ -9,6 +9,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { loadHaloCatalog, rankedWeb, normName } from "../lib/halo-catalog.js";
+import { libraryHosts, loadLibrary } from "../lib/games.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pub = path.join(root, "public");
@@ -29,6 +30,9 @@ fs.cpSync(pub, out, {
     return true;
   },
 });
+
+// Typeset math for the AI page
+fs.cpSync(path.join(root, "node_modules/katex/dist"), path.join(out, "eng/katex"), { recursive: true, filter: (f) => !/contrib|\.mjs$|README/.test(f) });
 
 // Halo Engine runs as a separate Node service; Workers only host the Mathhacks frontend.
 
@@ -54,14 +58,16 @@ try {
 const haloFile = path.join(root, "data", "halo-games.json");
 const halo = loadHaloCatalog(haloFile, new Set(games.map((g) => normName(g.name))));
 games.push(...halo);
-const unique = [...new Map(games.map((g) => [g.id, g])).values()];
-const coll = new Intl.Collator();
-unique.sort((a, b) => coll.compare(a.name, b.name));
+const built = loadLibrary(root); // data/games.json, made by npm run games
+const LOCAL_GENRE = { 2048: "Puzzle", minesweeper: "Puzzle", memory: "Puzzle" };
+const local = games.filter((g) => g.url.startsWith("/games/")).map((g) => ({ ...g, pop: 45, genre: LOCAL_GENRE[g.id] || "Arcade" }));
+const unique = built ? [...local, ...built] : [...new Map(games.map((g) => [g.id, g])).values()].sort((a, b) => new Intl.Collator().compare(a.name, b.name));
 
 const hosts = new Set();
 const addHost = (u) => { try { const x = new URL(u); if (x.protocol === "https:") hosts.add(x.hostname.toLowerCase()); } catch {} };
 for (const g of imported) addHost(g.url);
 for (const g of loadHaloCatalog(haloFile)) addHost(g.url);
+for (const h of libraryHosts(built)) hosts.add(h);
 
 // Library stub index: [slug, name, image, source, url, id]
 const h32 = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };

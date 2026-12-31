@@ -30,6 +30,35 @@ vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
   g=mix(g,mix(vec3(.018,.026,.046),vec3(.78,.86,.98),lit*.92),cl*(.32+.6*lit));
   float rim=exp(d*15.);g+=vec3(.10,.38,1.)*rim*(.20+1.05*wide)+vec3(.55,.82,1.)*exp(d*70.)*(.18+1.5*wide)+vec3(1.,.7,.42)*exp(d*46.)*near*1.6;g*=mix(.55,1.,smoothstep(-1.1,-.05,d));}
  float e=smoothstep(-.0022,.0022,d);col=mix(g,col+air,e);return aces(col*1.12);}`,
+    // Mountains, mist and a lake. The sun, the moon and the light are where they are at this hour.
+    horizon: `float hh(vec2 p){float a=fract(p.x*.7548777+p.y*.5698403);return fract(a*a*97.3+a*31.7);}
+float nh(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);} // steadier than n2: ridges have no steps
+float hill(float x,float s,float o){float v=0.,a=.5;for(int i=0;i<6;i++){float k=nh(vec2(x*s+o,float(i)*7.+floor(o)));v+=a*(1.-abs(2.*k-1.));s*=2.07;a*=.46;}return v;}
+float trees(vec2 p,float base,float k,float tall,float o){float m=0.,e=1.1/R.y;for(int j=0;j<3;j++){float kk=k*(1.+float(j)*.43),x=p.x*kk+o+float(j)*3.7,g=floor(x);for(int d=-1;d<2;d++){float c=g+float(d),r=h1(vec2(c,o+float(j)*5.)),h=tall*(.42+.58*r)*(1.-.13*float(j)),cx=c+.5+(h1(vec2(c,o+9.))-.5)*.8,t=(base+h-p.y)/h;if(t<0.)continue;
+ float s=t*(8.+4.*r),w=h*(.026*min(t*7.,1.)+.235*pow(min(t,1.),.92)*(.58+.50*fract(s))+.018*n2(vec2(p.x*kk*30.,s*3.)));m=max(m,smoothstep(w+e,w-e,abs(x-cx)/kk)*smoothstep(0.,.02,t));}}return m;}
+float shore(float x){return -.485+.30*pow(smoothstep(.38,1.05,abs(x+.04)),1.4)+.012*sin(x*7.);}
+float near(vec2 p){float b=shore(p.x),g=smoothstep(.30,.95,abs(p.x+.04));float m=smoothstep(b+.0012,b-.0012,p.y);if(p.y<b+.30)m=max(m,trees(p,b-.012,mix(15.,9.,step(.55,abs(p.x+.04))),.055+.17*g,9.));return m;}
+vec3 lo,hi,sunc;vec2 sp;float el,dayk,dusk,night;
+void light(){float a=(H-6.4)/11.8;el=sin(clamp(a,-.35,1.35)*3.14159);dayk=smoothstep(.02,.55,el);dusk=exp(-pow((el-.08)*3.1,2.));night=1.-smoothstep(-.42,.06,el);sp=vec2(mix(-.62,.66,a),-.02+.50*el);
+ hi=mix(mix(vec3(.030,.050,.150),vec3(.045,.200,.640),dayk),vec3(.115,.095,.340),dusk*.75);lo=mix(mix(vec3(.050,.085,.210),vec3(.55,.78,.97),dayk),H<12.?vec3(1.12,.66,.42):vec3(1.10,.44,.25),dusk*.86);sunc=mix(vec3(1.,.95,.86),vec3(1.,.55,.28),dusk);}
+vec3 sky(vec2 p){float y=clamp((p.y+.12)/.72,0.,1.);vec3 c=mix(lo,hi,pow(y,.62));c=mix(c,H<12.?vec3(.86,.50,.60)*.8:vec3(.93,.34,.46)*.66,dusk*.55*exp(-pow((y-.34)*4.2,2.)));
+ c+=(stars(p+vec2(T*.0005,0.),42.,T)*1.1+vec3(.05,.06,.11)*pow(fb3(p*2.3+vec2(p.y*2.,1.)),2.)*1.4)*night*smoothstep(.05,.4,y)*smoothstep(.034,.040,length(p-vec2(.40,.27)));
+ float d=length(p-sp);c+=sunc*(exp(-d*4.2)*.42+exp(-d*13.)*.55+smoothstep(.040,.034,d)*2.4)*(1.-night);
+ vec2 mp=vec2(.40,.27);float m=length(p-mp);float disc=smoothstep(.0355,.0335,m);float cut=smoothstep(.0345,.0365,length(p-mp-vec2(.013,.007)));c+=night*(vec3(.95,.95,.88)*disc*(.07+1.02*cut)*(.86+.14*n2(p*70.))+vec3(.32,.40,.62)*(exp(-m*7.)*.26+exp(-m*26.)*.34));
+ float cl=fbm(vec2(p.x*1.15+T*.0035,p.y*4.6+1.)+fb3(p*vec2(2.,5.))*.55);float band=smoothstep(.0,.16,p.y+.02)*smoothstep(.62,.20,p.y);float k=smoothstep(.50,.80,cl)*band;vec3 cc=mix(mix(vec3(.10,.13,.24),vec3(1.,1.,1.),dayk),vec3(1.15,.50,.42),dusk*.85);c=mix(c,cc+sunc*exp(-d*3.4)*.35*(1.-night),k*mix(.34,.72,dayk+dusk*.4));return c;}
+vec3 land(vec2 q,float up){vec3 c=sky(q);vec2 ls=normalize(mix(sp,vec2(.40,.27),night)-vec2(0.,-.18));vec3 lc=mix(sunc*(.55+.65*dayk),vec3(.30,.38,.60)*.55,night);
+ for(int i=0;i<5;i++){float f=float(i)/4.;float s=mix(1.05,1.9,f),o=3.7+float(i)*11.3,b=mix(-.115,-.275,f),amp=mix(.40,.150,f)*(i==0?1.:.92);float env=i==0?(.42+.62*exp(-pow((q.x-.16)*1.55,2.))):(.60+.40*sin(q.x*1.7+float(i)*2.1));
+  float h=b+amp*hill(q.x,s,o)*env,e=.0016;float in1=smoothstep(h+e,h-e,q.y);if(in1<=0.)continue;float dd=h-q.y;
+  float dx=.006,wx=q.x+dd*(n2(vec2(q.x*3.1+dd*2.,float(i)*3.))-.5)*2.6,sl=(hill(wx+dx,s,o)-hill(wx-dx,s,o))*amp*env/(2.*dx)*exp(-dd*3.5);float rock=fb3(vec2(q.x*13.+dd*9.,q.y*21.)+float(i)*5.);float side=sl*1.15+(rock-.44)*2.3+(n2(vec2(q.x*46.+dd*60.,q.y*30.))-.5)*.8;float lit=clamp(.42-side*ls.x*1.2,0.,1.);
+  vec3 body=mix(vec3(.105,.125,.165),mix(vec3(.030,.052,.060),vec3(.050,.095,.060),dayk),f);vec3 g=body*(lo*.42+hi*.55+.035)+body*lc*lit*2.1;
+  if(i<2){float sn=smoothstep(.055,.0,dd-(.115-.07*float(i))*(.35+1.15*rock)*env)*smoothstep(-.06,.03,h-b-.10);g=mix(g,(lo*.35+hi*.55+.05)+lc*lit*.95,sn*.92);}
+  float mist=mix(.80,.10,pow(f,.75))+.34*exp(-max(q.y-b+.02,0.)*13.);g=mix(g,mix(lo,hi,.24)*mix(.86,.62,f),clamp(mist,0.,.93));c=mix(c,g,in1);}
+ float tb=-.268+.030*fb3(vec2(q.x*3.,2.))+.012*sin(q.x*2.3+1.);float t1=max(smoothstep(tb+.0012,tb-.0012,q.y),q.y<tb+.07?trees(q,tb-.004,46.,.046,5.):0.);c=mix(c,mix(vec3(.010,.020,.024),lo*.22,.45),t1*.95);
+ if(up>.5)c=mix(c,vec3(.0035,.007,.010)+lo*.016,near(q));return c;}
+vec3 scene(vec2 p,vec2 uv){light();float w=-.262;if(p.y>=w)return aces(land(p,1.)*1.06);
+ float dep=w-p.y;vec2 q=vec2(p.x,w+dep*.95);float r=(n2(vec2(p.x*6.,dep*70./(.25+dep)-T*.35))-.5)+.5*(n2(vec2(p.x*22.+T*.2,dep*170./(.3+dep)+T*.5))-.5);q.x+=r*.020*(.2+dep*2.6);q.y+=r*.030*(.25+dep*2.2);
+ vec3 c=land(q,0.);c=mix(c*vec3(.78,.86,.94),hi*.30,smoothstep(0.,.36,dep)*.55);vec2 s=mix(sp,vec2(.40,.27),night);float gl=exp(-pow((p.x-s.x)*(5.5-dep*7.),2.))*smoothstep(.10,.42,r+.22)*(.25+dep);c+=mix(sunc*(.55+dusk*.8),vec3(.40,.48,.68)*.5,night)*gl;c+=mix(lo,hi,.3)*.30*exp(-dep*42.);
+ c=mix(c,vec3(.0035,.007,.010)+lo*.016,near(p));return aces(c*1.06);}`,
     // Big folds of coloured light, from deep blue to peach.
     bloom: `vec3 ramp(float t){t=clamp(t,0.,1.);vec3 a=vec3(.012,.035,.20),b=vec3(.03,.20,.95),c=vec3(.36,.12,.95),d=vec3(1.,.20,.55),e=vec3(1.,.58,.50);return t<.25?mix(a,b,smoothstep(0.,.25,t)):t<.5?mix(b,c,smoothstep(.25,.5,t)):t<.75?mix(c,d,smoothstep(.5,.75,t)):mix(d,e,smoothstep(.75,1.,t));}
 vec3 scene(vec2 p,vec2 uv){float t=T*.035;p.x*=.92;vec3 col=mix(vec3(.02,.05,.24),vec3(.05,.30,1.),smoothstep(-.4,.6,p.y+.25*p.x));col+=vec3(.30,.10,.55)*exp(-dot(p-vec2(.75,.35),p-vec2(.75,.35))*2.2);
@@ -70,7 +99,7 @@ vec3 scene(vec2 p,vec2 uv){float water=-.215;vec2 q=p;float under=step(p.y,water
  float g=pow(max(1.-abs(v-.72)*5.,0.),3.);c+=vec3(1.,.97,.92)*g*.10+a*pow(max(1.-abs(e-.6)*7.,0.),4.)*.12;c*=1.-.55*dot(p*vec2(.8,1.),p*vec2(.8,1.));return aces(c*1.25);}`,
   };
   // How sharp and how often each one is drawn. They move so slowly that this is all they need, and it leaves the graphics card free.
-  const COST = { orbit: [1, 66], silk: [1, 40], aurora: [.75, 50], glass: [.5, 40], midnight: [1, 50], bloom: [1, 50] }, calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const COST = { horizon: [.8, 66], orbit: [1, 66], silk: [1, 40], aurora: [.75, 50], glass: [.5, 40], midnight: [1, 50], bloom: [1, 50] }, calm = matchMedia("(prefers-reduced-motion: reduce)");
   let cv = null, gl = null, prog = null, loc = {}, id = "", raf = 0, on = false, resting = false, scale = 1, last = 0, t0 = performance.now(), slow = 0, n = 0, still = false, accent = [.18, .49, .96];
   const srgb = (hex) => (hex.match(/\w\w/g) || ["2f", "7d", "f6"]).map((x) => Math.pow(parseInt(x, 16) / 255, 1.7));
   function build(name) {
@@ -97,7 +126,7 @@ vec3 scene(vec2 p,vec2 uv){float water=-.215;vec2 q=p;float under=step(p.y,water
   function go() { if (!on || resting || raf || !gl || document.hidden) return; if (still || calm.matches) return paint(performance.now()); last = 0; raf = requestAnimationFrame(loop); }
   document.addEventListener("visibilitychange", () => (document.hidden ? pause() : go())); addEventListener("resize", () => { if (on && !raf) paint(performance.now()); });
   window.LIVEWALL = {
-    names: { bloom: "Bloom", midnight: "Midnight", orbit: "Orbit", silk: "Silk", aurora: "Aurora", glass: "Glass" },
+    names: { horizon: "Horizon", bloom: "Bloom", midnight: "Midnight", orbit: "Orbit", silk: "Silk", aurora: "Aurora", glass: "Glass" },
     // Puts scene `name` on the canvas; false when this computer can't draw it.
     show(canvas, name, hex) { if (cv !== canvas) { pause(); const dead = gl; if (dead) setTimeout(() => dead.getExtension("WEBGL_lose_context")?.loseContext(), 900); cv = canvas; gl = canvas.getContext("webgl", { antialias: false, depth: false, stencil: false, alpha: false, powerPreference: "low-power", preserveDrawingBuffer: false }); prog = null; if (!gl) return false; canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); if (cv === canvas) pause(); }); canvas.addEventListener("webglcontextrestored", () => { if (cv !== canvas) return; prog = null; try { build(id); go(); } catch {} }); } if (hex) accent = srgb(hex); try { if (id !== name || !prog) { build(id = name); this.cost = Math.round(measure()); } } catch (e) { console.warn("[wallpaper]", e.message); return false; } on = true; paint(performance.now()); go(); return true; },
     tint(hex) { accent = srgb(hex); if (on && !raf) paint(performance.now()); }, rest(v) { if (v === resting) return; resting = v; v ? pause() : go(); }, off() { on = false; pause(); cv = gl = prog = null; }, running: () => !!raf,

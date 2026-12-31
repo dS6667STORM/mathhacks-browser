@@ -49,3 +49,10 @@ This document is intentional honesty, not a bug list. A self-hosted browser prox
 - Roblox and Fortnite need an account and open on their own addresses. Roblox's browser version is a beta for Chrome on computers and Android.
 - Google search, YouTube videos and Reddit often turn away servers in data centres such as AWS. For YouTube the site offers YouTube's own player.
 - Tested in Chrome and Edge only, with phone and tablet sizes imitated. Not on a real iPhone, iPad or Safari.
+
+## Discord and Manga (8.1)
+
+- The bot joins one channel of a server you manage. Private Discord messages can't be linked: Discord doesn't allow it.
+- New messages from Discord show within about 3 seconds while someone has the room open, and within 15 seconds otherwise. Reactions stay where they were made.
+- Everyone who can open the site can write into that Discord channel (at most 12 messages a minute per address). Use a channel made for it, and set `CHAT_MOD_PASSWORD` so you can delete messages.
+- Most manga can only be read on the official sites the app links to; some of them don't open inside other sites.

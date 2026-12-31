@@ -62,7 +62,7 @@
   <section class="view frame beside" id="v-music" hidden><iframe id="musicFrame" title="Music" allow="autoplay"></iframe></section>
   <section class="view frame beside" id="v-tv" hidden><iframe id="tvFrame" title="TV" allow="fullscreen; autoplay; encrypted-media; picture-in-picture"></iframe></section>
   <section class="view frame beside" id="v-cloud" hidden><iframe id="cloudFrame" title="Cloud gaming" allow="fullscreen; autoplay; gamepad; microphone; clipboard-read; clipboard-write"></iframe></section>
-  <section class="view frame beside" id="v-manga" hidden><iframe id="mangaFrame" title="Manga" allow="fullscreen"></iframe></section>
+  <section class="view frame beside" id="v-manga" hidden><iframe id="mangaFrame" title="Math Hacks Manga" allow="fullscreen"></iframe></section>
 
   <section class="view frame beside" id="v-cherry" hidden><iframe id="cherryFrame" title="Cherry" allow="camera; microphone; display-capture; autoplay; fullscreen; clipboard-write"></iframe></section>
   <section class="view frame beside" id="v-cinema" hidden><iframe id="cinemaFrame" title="Movies" allow="fullscreen; autoplay; encrypted-media; picture-in-picture"></iframe></section>
@@ -81,24 +81,24 @@
   <section class="view" id="v-chat" hidden>
     <div class="dx">
       <aside class="dx-side">
-        <div class="dx-title">Chat</div>
+        <div class="dx-title">Chats</div>
         <div class="dx-label">Rooms</div>
         <nav class="dx-list" id="chList"></nav>
         <button class="dx-me" id="chMe" type="button"></button>
       </aside>
       <div class="dx-main">
-        <header class="dx-bar"><button class="dx-icon dx-burger" id="chMenu" type="button" aria-label="Channels">☰</button><i>#</i><b id="chTitle">general</b><span class="dx-topic" id="chTopic"></span><input class="dx-search" id="chSearch" type="search" placeholder="Search messages" aria-label="Search messages"><button class="dx-call" id="chCall" type="button" title="Call your friends in Cherry"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h4l1.500 5-2.500 2a12 12 0 0 0 5 5l2-2.500 5 1.500v4a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg>Call a friend</button><button class="dx-icon" id="chPins" type="button" title="Pinned messages" aria-label="Pinned messages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 7 4 4H6l4-4zM12 14v7"/></svg></button><button class="dx-icon" id="chSound" type="button" aria-label="Mention sound"></button><button class="dx-icon" id="chPeople" type="button" title="Show or hide members" aria-label="Members"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.5a6 6 0 0 1 3.5 5.5"/></svg></button></header>
+        <header class="dx-bar"><button class="dx-icon dx-burger" id="chMenu" type="button" aria-label="Channels">☰</button><i>#</i><b id="chTitle">general</b><span class="dx-topic" id="chTopic"></span><input class="dx-search" id="chSearch" type="search" placeholder="Search messages" aria-label="Search messages"><a class="dx-invite" id="chInvite" target="_blank" rel="noopener" hidden>Join on Discord</a><button class="dx-call" id="chCall" type="button" title="Call your friends in Cherry" aria-label="Call your friends in Cherry"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.500c.6 0 1 .4 1 1 0 1.200.2 2.400.6 3.600.1.3 0 .7-.2 1z"/></svg></button><button class="dx-icon" id="chPins" type="button" title="Pinned messages" aria-label="Pinned messages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 7 4 4H6l4-4zM12 14v7"/></svg></button><button class="dx-icon" id="chSound" type="button" aria-label="Mention sound"></button><button class="dx-icon" id="chPeople" type="button" title="Show or hide members" aria-label="Members"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.5a6 6 0 0 1 3.5 5.5"/></svg></button></header>
         <div class="dx-msgs" id="chMsgs" aria-live="polite"></div>
         <div class="dx-foot">
           <button class="dx-jump" id="chJump" type="button" hidden></button>
           <div class="dx-suggest" id="chSuggest" role="listbox" hidden></div>
           <div class="dx-pop" id="chPop" hidden></div>
           <div class="dx-replying" id="chReply" hidden>Replying to <b id="chReplyName"></b><button type="button" id="chReplyX" aria-label="Cancel reply">✕</button></div>
-          <form class="dx-form" id="chForm"><textarea id="chIn" rows="1" maxlength="4000" placeholder="Message #general" aria-label="Message"></textarea><button class="dx-tool gif" id="chGif" type="button" title="GIFs">GIF</button><button class="dx-tool" id="chEmoji" type="button" title="Emoji" aria-label="Emoji">🙂</button><button class="dx-send" aria-label="Send">➤</button></form>
+          <form class="dx-form" id="chForm"><textarea id="chIn" rows="1" maxlength="4000" placeholder="Message #general" aria-label="Message"></textarea><button class="dx-tool gif" id="chGif" type="button" title="GIFs" aria-label="GIFs"><span>GIF</span></button><button class="dx-tool" id="chEmoji" type="button" title="Emoji" aria-label="Emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM8.5 8.300a1.500 1.500 0 1 1 0 3 1.500 1.500 0 0 1 0-3zm7 0a1.500 1.500 0 1 1 0 3 1.500 1.500 0 0 1 0-3zM12 17.500c-2.300 0-4.200-1.300-5-3.200h10c-.8 1.900-2.700 3.200-5 3.200z"/></svg></button><button class="dx-send" aria-label="Send"></button></form>
           <div class="dx-typing" id="chTyping"></div>
         </div>
       </div>
-      <aside class="dx-people"><div class="dx-label">Online — <span id="chN">0</span></div><div id="chMem"></div></aside>
+      <aside class="dx-people"><div class="dx-label">People here · <span id="chN">0</span></div><div id="chMem"></div></aside>
     </div>
   </section>
 

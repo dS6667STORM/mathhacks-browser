@@ -30,7 +30,7 @@ function inFrame(name, fn) {
   let slow = 0, eye = 0; const wait = $(".wait", box) || box.appendChild(make("div", { className: "wait" })), title = f.title;
   const load = () => { f.dataset.on = "loading"; wait.hidden = false; wait.setAttribute("role", "status"); wait.replaceChildren(make("i", { className: "spin" }), make("b", { textContent: "Opening " + title })); clearTimeout(slow); slow = setTimeout(() => failed(title + " is taking a long time."), 25000); f.src = src; clearInterval(eye); eye = setInterval(look, 150); };
   // Ready is when it can be used, not when its last picture has come.
-  const look = () => { try { const d = f.contentDocument; if (d.URL === "about:blank" || d.readyState === "loading" || !d.body.childElementCount || BAD.test(d.title) || (api && !f.contentWindow[api])) return; done(); } catch {} }, BAD = /^(4|5)\d\d |^Error$/;
+  const look = () => { try { const d = f.contentDocument; if (d.URL === "about:blank" || d.readyState === "loading" || !d.body.childElementCount || BAD.test(d.title) || (api && !f.contentWindow[api])) return; done(); } catch {} }, BAD = /^(4|5)\d\d |^(Error|Not found)$/;
   const done = () => { clearTimeout(slow); clearInterval(eye); f.dataset.on = "ready"; wait.hidden = true; for (const g of f._then?.splice(0) || []) g(f.contentWindow[api]); };
   const failed = (text) => { clearTimeout(slow); clearInterval(eye); f.dataset.on = "loading"; wait.hidden = false; wait.replaceChildren(make("b", { textContent: text }), make("p", { textContent: navigator.onLine ? "It may be a slow connection, or this server is busy." : "You're offline. Connect to the internet and try again." }), make("button", { type: "button", className: "btn", textContent: "Try again", onclick: load })); };
   f.onload = () => { if (!f.getAttribute("src") || f.dataset.on === "ready") return; let ok = false; try { ok = !!f.contentDocument?.body?.childElementCount && !BAD.test(f.contentDocument.title); } catch {} ok ? done() : failed(title + " didn't open."); }; load();
@@ -311,7 +311,7 @@ async function runDiagnostics() { const out = $("#diagOut"); out.hidden = false;
 $("#sDiag").onclick = runDiagnostics; $("#sDiagCopy").onclick = () => copy($("#diagOut").textContent, "Report copied");
 
 /* ---------- start ---------- */
-if (window.top === window) setTimeout(() => window.CherryRing?.((arg) => { const f = $("#cherryFrame"); show("cherry"); if (f.dataset.on === "ready") f.contentWindow.location.hash = arg; else f.src = "/cherry/#" + arg; }), 2500);
+if (window.top === window) setTimeout(() => window.CherryRing?.((arg) => { const f = $("#cherryFrame"); show("cherry"); if (f.dataset.on === "ready") f.contentWindow.location.hash = arg; else f.src = "/cherry/#" + arg; }), 900);
 applyLook(); applyCloak();
 // The pages that were open last time come back asleep; after a reload the one in front opens right away.
 if (store.get("restore", true) && !/[?&]embed=1\b/.test(location.search)) { for (const s of store.get("tabs", [])) if (Array.isArray(s) && /^https?:/.test(s[0] || "")) newTab(s[0], s[1]); const at = sessionStorage.getItem("halo.front"); renderTabs(); if (at && tabs[+at]) addEventListener("DOMContentLoaded", () => activate(tabs[+at].id), { once: true }); }

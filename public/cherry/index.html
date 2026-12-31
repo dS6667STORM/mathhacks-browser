@@ -4,22 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Cherry</title>
-<meta name="theme-color" content="#1a0b14">
+<meta name="theme-color" content="#1c1c1d">
 <link rel="icon" href="/img/mathhacks-logo.svg">
-<link rel="stylesheet" href="cherry.css?v=1">
+<link rel="stylesheet" href="cherry.css?v=2">
 </head>
 <body>
-<aside id="side">
-  <header><button type="button" id="me" title="Your name and color"></button><button type="button" id="add" class="round" title="Add a friend" aria-label="Add a friend"></button></header>
-  <button type="button" id="code" title="Copy your code"></button>
+<aside id="side" aria-label="Chats">
+  <header><h1>Chats</h1><button type="button" id="theme" class="round" title="Light or dark" aria-label="Light or dark"></button><button type="button" id="add" class="round" title="Add a friend" aria-label="Add a friend"></button></header>
+  <label id="seek"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4.500a6.500 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM16 16l4.500 4.5"/></svg><input id="q" type="search" placeholder="Search friends" autocomplete="off" aria-label="Search friends"></label>
+  <div id="here"></div>
   <div id="lists"></div>
+  <footer><button type="button" id="me" title="Your name and color"></button><button type="button" id="code" title="Copy your code"></button></footer>
 </aside>
 <main id="talk"></main>
+<aside id="info" aria-label="About this chat" hidden></aside>
 <section id="call" aria-label="Call" hidden></section>
 <section id="ring" role="alertdialog" aria-label="Someone is calling" hidden></section>
+<div id="pop" hidden></div>
 <dialog id="box"></dialog>
 <div id="toast" role="status"></div>
 <noscript>Cherry needs JavaScript.</noscript>
-<script src="cherry.js?v=1"></script>
+<script src="cherry.js?v=2"></script>
 </body>
 </html>

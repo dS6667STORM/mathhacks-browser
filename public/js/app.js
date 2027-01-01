@@ -103,9 +103,9 @@ const newTab = (url, title) => { const t = { id: ++tid, url, title: title || hos
 // Gives a page its frame: the one that was already loading while you pointed at the link, or a new one.
 function dress(t, ready) { const f = ready || make("iframe", { allow: FRAME }); f.setAttribute("referrerpolicy", "no-referrer"); f.title = "Website"; t.iframe = f; t.frame = Engine.createFrame(f); t.asleep = false; if (!ready) $("#frames").append(f); installFrameAdBlock(f); f.addEventListener("load", () => { if (t.iframe === f && Engine.id !== "halo") { settle(t); read(t); } }); setZoom(t, t.zoom); }
 const settle = (t) => { clearTimeout(t.slowT); t.busy = t.slow = false; if (t.id === active) { busy(false); buttons(t); cover(t); } renderTabs(); };
-// A video in YouTube's own player, straight from YouTube, when YouTube turns this server away. It is a page like any other.
+// A video in YouTube's own player, through this site, when YouTube's pages turn this server away. It is a page like any other.
 function film(t, url, src) {
-  drop(t); t.url = url; t.film = true; t.asleep = t.busy = t.slow = t.fresh = false; t.error = null; const f = t.iframe = make("iframe", { src, title: "YouTube", allow: "autoplay; encrypted-media; fullscreen; picture-in-picture", allowFullscreen: true }); f.setAttribute("referrerpolicy", "strict-origin-when-cross-origin"); $("#frames").append(f); Library.visit(url, t.title);
+  drop(t); t.url = url; t.film = true; t.asleep = t.busy = t.slow = t.fresh = false; t.error = null; const f = t.iframe = make("iframe", { src, title: "YouTube", allow: "autoplay; encrypted-media; fullscreen; picture-in-picture", allowFullscreen: true }); f.setAttribute("referrerpolicy", "strict-origin-when-cross-origin"); $("#frames").append(f); Engine.filmFails(f, () => { if (t.iframe === f) f.src = Engine.playerOf(url); }); Library.visit(url, t.title);
   Engine.nameOf(url).then((n) => { if (n && t.iframe === f) { t.title = n; Library.visit(url, n); renderTabs(); saveTabs(); } }); if (t.id === active) { f.classList.add("on"); $("#q").value = url; busy(false); buttons(t); cover(t); note(null); } renderTabs(); saveTabs(); if (!film.said) { film.said = true; toast("YouTube turns this server away, so videos use its own player"); }
 }
 function load(t, url, sure) {
@@ -123,7 +123,7 @@ function goTo(raw) { const t = front(), u = normalize(raw); if (!u) return; if (
 function arrived(t) { Library.visit(t.url, t.title); t.help?.(); const src = Engine.filmOf(t.url); if (src) return film(t, t.url, src); t.last = t.url;
   t.help = Engine.help(t.url, t.iframe, (h) => (h.film ? film(t, t.url, h.film) : t.id === active) && !h.film && note({ text: h.text, button: h.button, fn: () => load(t, h.url), more: "Not now" })); }
 Engine.hear((m, f) => {
-  if (m.__pd === "open") return void openUrl(String(m.url || "")); const t = tabs.find((x) => x.iframe === f); if (!t) return;
+  if (m.__pd === "open") return void openUrl(String(m.url || "")); const t = tabs.find((x) => x.iframe === f); if (!t || t.film) return;
   if (m.__pd === "signin") return googleSignIn(t.url); if (m.__pd === "loading") { t.busy = true; clearTimeout(t.slowT); t.slowT = setTimeout(settle, 20000, t); if (t.id === active) { busy(true); buttons(t); } return renderTabs(); }
   if (m.__pd === "error") { if (m.engine) t.error = { title: m.title, detail: m.detail, engine: true }; t.fresh = false; t.title = m.engine ? t.title : String(m.title || t.title).slice(0, 80); return settle(t); }
   if (/^(ready|nav|title)$/.test(m.__pd)) { const was = t.url; read(t); t.fresh = false; if (m.__pd === "ready") settle(t); else if (t.id === active) { cover(t); buttons(t); } if (m.__pd !== "title" || t.url !== was) arrived(t); }

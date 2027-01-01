@@ -17,3 +17,7 @@
 # 8.4.1
 
 **YouTube videos**, short or hours long, open in YouTube's own player by themselves when YouTube turns the server away, in the site's browser and in the desktop's. Back returns to the page you came from. On the plain number address the player comes from the site's name, so labels' videos play too.
+
+# 8.4.2
+
+**YouTube videos come through this site**: YouTube's own player is loaded through the proxy, so videos also play where a network blocks YouTube. If YouTube stops it there, the player opens straight from YouTube.

@@ -547,6 +547,10 @@ function refererUrl(req) {
     if (r.hostname !== (req.headers.host || '').replace(/:\d+$/, '').replace(/^\[|\]$/g, '')) return null;
     const direct = fromProxyPath(r.pathname + r.search);
     if (direct) return direct;
+    // The app's own player page (film.html) shows YouTube's player. YouTube only plays when it is told which site embeds it: this one.
+    // With an address of their own for pages, the browser only says the app's address, which no proxied page has.
+    const app = appOf(req);
+    if (app && r.origin === app && /^\/p\/https\/www\.youtube\.com\/embed\/[\w-]{11}(\?|$)/.test(req.url) && (r.pathname === '/film.html' || new URL(app).host !== req.headers.host)) return new URL(/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(process.env.SITE_NAME || '') ? 'https://' + process.env.SITE_NAME + '/' : app + '/');
     if (r.pathname === '/' && !r.search && !EMBEDDED) return null; // the browser UI itself
     const own = req.headers['x-pd-page'] && fromProxyPath(String(req.headers['x-pd-page']));
     if (own) return own;

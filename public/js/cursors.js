@@ -15,13 +15,14 @@
     acorn: { name: "Acorn", hot: [16, 4], img: svg("<path d='M7 14h18c0 8-4 15-9 15s-9-7-9-15z' fill='#c58a4a' stroke='#0b1a12' stroke-width='1.5'/><path d='M5 14c0-6 5-10 11-10s11 4 11 10z' fill='#6b4f35' stroke='#0b1a12' stroke-width='1.5'/>", 32) },
     star: { name: "Star", hot: [16, 16], img: svg("<path d='M16 3l3.8 8.2 8.7 1-6.5 6 1.8 8.8L16 22.700 8.200 27l1.800-8.800-6.500-6 8.700-1z' fill='#f2c75c' stroke='#0b1a12' stroke-width='1.5' stroke-linejoin='round'/>", 32) }
   };
+  for (const [k, v] of Object.entries(window.POINTERS || {})) if (!CURSORS[k]) CURSORS[k] = { name: v.name, hot: v.a.slice(1), img: svg(v.a[0], 32), hand: svg(v.h[0], 32), hot2: v.h.slice(1) };
   const cstyle = document.createElement("style"); cstyle.id = "userCursorCss"; document.head.appendChild(cstyle);
   function applyCursor() {
     let img = "", hot = [0, 0];
     if (st.cursor === "custom" && st.cursorImg) { img = st.cursorImg; hot = [2, 2]; }
     else if (CURSORS[st.cursor] && CURSORS[st.cursor].img) { img = CURSORS[st.cursor].img; hot = CURSORS[st.cursor].hot; }
-    const u = img ? `url("${img}") ${hot[0]} ${hot[1]}` : "";
-    cstyle.textContent = u ? `html,body,.view,#main{cursor:${u},auto!important}a,button,select,summary,label,[role=button],[data-view],.card[tabindex],input[type=checkbox],input[type=range]{cursor:${u},pointer!important}input[type=text],input:not([type]),textarea{cursor:text!important}` : "";
+    const u = img ? `url("${img}") ${hot[0]} ${hot[1]}` : "", c = CURSORS[st.cursor], over = c?.hand && u ? `url("${c.hand}") ${c.hot2[0]} ${c.hot2[1]}` : u;
+    cstyle.textContent = u ? `html,body,.view,#main{cursor:${u},auto!important}a,button,select,summary,label,[role=button],[data-view],.card[tabindex],input[type=checkbox],input[type=range]{cursor:${over},pointer!important}input[type=text],input:not([type]),textarea{cursor:text!important}` : "";
   }
   async function makeCursor(file) {
     const url = URL.createObjectURL(file);

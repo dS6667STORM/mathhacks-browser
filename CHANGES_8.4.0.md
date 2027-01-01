@@ -21,3 +21,17 @@
 # 8.4.2
 
 **YouTube videos come through this site**: YouTube's own player is loaded through the proxy, so videos also play where a network blocks YouTube. If YouTube stops it there, the player opens straight from YouTube.
+
+# 8.5.0
+
+**The desktop is Windows and a MacBook in one**: the menu bar, the lights and the growing icons of one; the taskbar with search, weather and clock, the Start panel and snap layouts of the other. Window buttons can be either kind (Settings, Dock). Five new wallpapers, Fusion first.
+
+**No lag**: panels are painted from a small copy of the wallpaper and no longer blur the live screen, and the wallpaper stands still unless you pick a moving one. Without a graphics card the idle desktop went from 26% of a processor core to 1%.
+
+**Pointers**: 18 of them, from MacBook and Windows to neon, gold, sword and paw, on the desktop (Settings, Pointer) and on the site (Settings).
+
+**Browser**: tabs and bookmarks in a column on the side, the page as a card of its own, and a touch of each site's colour around it. One button puts the tabs on top instead. The start page has search, shortcuts, a game with its picture, the weather and where you left off. A page that is still coming shows the site's icon instead of a white screen. The site's own browser lost the shadow over the page.
+
+**Starting is quicker**: about a second less to the lock screen, and half a second less from there to the desktop.
+
+**Games**: a spotlight with great pictures across the first page, a new start screen, and panels that don't blur the moving background.

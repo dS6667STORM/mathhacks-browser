@@ -129,7 +129,7 @@
     gpu = gpu.replace(/^ANGLE \((?:[^,]+, )?/, "").replace(/ \(0x[\da-f]+\)/i, "").replace(/ Direct3D.*$/, "").replace(/\)$/, "").slice(0, 60);
     return [["Processor", `${navigator.hardwareConcurrency || "?"} threads`], ["Memory", navigator.deviceMemory ? `${navigator.deviceMemory} GB${navigator.deviceMemory >= 8 ? " or more" : ""}` : "Detected"], ["Graphics", gpu || "Detected"], ["Display", `${Math.round(screen.width * devicePixelRatio)} x ${Math.round(screen.height * devicePixelRatio)}`], ["Storage", quota ? `${Math.round(quota / 1e9)} GB available` : "Detected"], ["Network", navigator.onLine ? "Connected" : "Not connected"]];
   }
-  const VERSION = "8.0";
+  const VERSION = "8.5";
   // Shows the self-test, then gives back "setup" if F2 or Delete was pressed.
   async function post(b) {
     if (fw().fast) return ""; const rows = await facts(), wait = (ms) => new Promise((r) => setTimeout(r, ms)); let want = "";
@@ -148,5 +148,5 @@
   }
   function beep() { if (fw().beep && !OS()?.prefs.mute) window.IGNITE?.sound(); }
 
-  window.LIVE = { moved() { place = null; wx = null; localStorage.removeItem("mhos.place"); localStorage.removeItem("mhos.weather"); refresh(); }, facts, glance, board, picker, watch, preview, post, firmware, beep, chip, version: VERSION, start() { chip(); refresh(); setInterval(refresh, 5 * 60000); document.addEventListener("visibilitychange", refresh); addEventListener("online", refresh); watch(document); } };
+  window.LIVE = { icon, SKY, moved() { place = null; wx = null; localStorage.removeItem("mhos.place"); localStorage.removeItem("mhos.weather"); refresh(); }, facts, glance, board, picker, watch, preview, post, firmware, beep, chip, version: VERSION, start() { chip(); refresh(); setInterval(refresh, 5 * 60000); document.addEventListener("visibilitychange", refresh); addEventListener("online", refresh); watch(document); } };
 })();

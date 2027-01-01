@@ -129,7 +129,7 @@
     gpu = gpu.replace(/^ANGLE \((?:[^,]+, )?/, "").replace(/ \(0x[\da-f]+\)/i, "").replace(/ Direct3D.*$/, "").replace(/\)$/, "").slice(0, 60);
     return [["Processor", `${navigator.hardwareConcurrency || "?"} threads`], ["Memory", navigator.deviceMemory ? `${navigator.deviceMemory} GB${navigator.deviceMemory >= 8 ? " or more" : ""}` : "Detected"], ["Graphics", gpu || "Detected"], ["Display", `${Math.round(screen.width * devicePixelRatio)} x ${Math.round(screen.height * devicePixelRatio)}`], ["Storage", quota ? `${Math.round(quota / 1e9)} GB available` : "Detected"], ["Network", navigator.onLine ? "Connected" : "Not connected"]];
   }
-  const VERSION = "8.5";
+  const VERSION = "8.6";
   // Shows the self-test, then gives back "setup" if F2 or Delete was pressed.
   async function post(b) {
     if (fw().fast) return ""; const rows = await facts(), wait = (ms) => new Promise((r) => setTimeout(r, ms)); let want = "";

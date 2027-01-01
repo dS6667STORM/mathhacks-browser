@@ -20,7 +20,7 @@ test("starts, and answers health checks with its real version", async () => {
   assert.equal(h.version, v); assert.equal(h.halo, true); assert.equal((await get("/api/diagnostics")).json.version, v);
 });
 test("every page of the site is there and says what it may load", async () => {
-  for (const p of ["/", "/play/", "/ai/", "/desktop/", "/desktop/browser.html", "/desktop/apps.html", "/desktop/office.html", "/desktop/vm.html", "/cloud/", "/cloud/quick.html", "/tv/", "/music.html", "/manga/index.html", "/cinema/", "/wallpapers/Wallpaper-Engine-PRO.html"]) {
+  for (const p of ["/", "/play/", "/ai/", "/desktop/", "/desktop/browser.html", "/desktop/apps.html", "/desktop/office.html", "/desktop/vm.html", "/cloud/", "/cloud/quick.html", "/tv/", "/music.html", "/manga/index.html", "/cinema/", "/links.html", "/wallpapers/Wallpaper-Engine-PRO.html"]) {
     const r = await get(p, { "sec-fetch-dest": "document" }), c = r.headers["content-security-policy"] || ""; assert.equal(r.status, 200, p); assert.match(c, /object-src 'none'/, p); assert.match(c, /frame-ancestors 'self'/, p); assert.equal(r.headers["x-content-type-options"], "nosniff");
     if (/^\/($|play|ai|desktop|cloud)/.test(p)) { const scripts = /script-src ([^;]+)/.exec(c)[1]; assert.doesNotMatch(scripts, /'unsafe-inline'|'unsafe-eval'|https:|\*/, p); for (const f of fingerprints(r.text)) assert.ok(scripts.includes(f), "a script of its own is missing in " + p); }
   }

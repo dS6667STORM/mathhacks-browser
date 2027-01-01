@@ -41,3 +41,19 @@
 **Two pages side by side** in the desktop's browser: the button next to the menu, or right-click a tab. The address bar follows the page you click in. Right-clicking a tab can also copy it, bookmark it or close the others.
 
 **The lock screen** has one big white clock. Starting the desktop takes another half second less.
+
+# 8.6.0
+
+**Black and silver**: the desktop follows Figure OS. The day stands written on the desktop, small islands along the bottom hold the dock and the weather, and a column of cards shows what plays, the last game, the weather and the month. The menu bar, lights and growing icons are a MacBook's; the Start panel, search, snap layouts and the other window buttons are Windows'. New lock screen, Settings with a rail of pictures and a first page of cards, three new wallpapers.
+
+**Browser**: one row with the address in the middle. Tabs get a row once there are two, or a column on the side. The start page has the clock in an eclipse.
+
+**Games**: the picture fills the screen and the covers stand along its foot. The front page follows the same colours.
+
+**Everything through Halo**: whatever the site's own pages fetch from other addresses now goes by way of this server (public/js/through.js): films, TV, fonts, pictures, weather. Exceptions: a film site that turns this server away, and YouTube's fallback player, open straight; calls and cloud gaming connect directly, because video calls can't go through a web proxy.
+
+**JsonAI** (lib/jsonai.js): public chat messages, profile texts and profile pictures are checked before anyone sees them, and the AI page makes quizzes. Set the key with `bash deploy/keys.sh`, try it with `npm run jsonai`.
+
+**Link Gen** (/links.html, lib/links.js), after Achroma's, in the side bar of the home page and on the desktop: pick types or leave it on any, 1 to 5 links, and each shows up once it has been seen to open. All of them lead to this server's own public number, which it asks AWS for. sslip.io and nip.io names are made right here without a key, one of each is always ready, and they can be made to stop after 24 hours. With a key for Linklet (`bash deploy/keys.sh`) there are links on FreeDNS (freedns.afraid.org), Surge, Cloudflare, Firebase and Linklet's own CDN too, which hold the site in one file, and names on env.pm. Names the owner made at FreeDNS by hand (the same script asks for them) are given out as FreeDNS links.
+
+**One file**: `npm run single -- https://my-site.example` writes the site as one SVG that opens it without a frame around it.

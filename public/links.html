@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Link Gen</title>
+<meta name="theme-color" content="#08080a">
+<link rel="icon" href="/img/mathhacks-logo.svg">
+<link rel="stylesheet" href="/css/links.css?v=1">
+</head>
+<body>
+<a id="home" href="/" title="Math Hacks" aria-label="Back to Math Hacks"><img src="/img/mathhacks-logo.svg" alt=""></a>
+<form id="gen">
+  <h1>Link Gen</h1>
+  <div class="row">
+    <div class="text"><b id="typeName">Link type</b><p id="about">All links point to this site's own server.</p></div>
+    <div id="pick">
+      <button id="type" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="types" aria-labelledby="typeName picked"><span id="picked">Any type</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <ul id="types" role="listbox" aria-multiselectable="true" aria-labelledby="typeName"></ul>
+    </div>
+  </div>
+  <div class="row">
+    <div class="text"><b id="dayName">24-hour links</b><p>Temporary links that stop working after 24 hours. These are always sslip.io or nip.io names.</p></div>
+    <button id="day" type="button" role="switch" aria-checked="false" aria-labelledby="dayName"><i></i></button>
+  </div>
+  <div class="row">
+    <div class="text"><b id="manyName">How many</b><p>1 to 5 links per generation.</p></div>
+    <div id="many" role="group" aria-labelledby="manyName"><button id="less" type="button" aria-label="Fewer links">&minus;</button><output id="n">1</output><button id="more" type="button" aria-label="More links">+</button></div>
+  </div>
+  <footer>
+    <button id="go" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.540.540l3-3a5 5 0 0 0-7.070-7.070l-1.720 1.710M14 11a5 5 0 0 0-7.540-.540l-3 3a5 5 0 0 0 7.070 7.070l1.710-1.710"/></svg><span>Generate link</span></button>
+    <div id="out" hidden><p id="count" role="status"></p><div id="list"></div></div>
+    <div id="wrong" role="alert" hidden></div>
+  </footer>
+</form>
+<script src="/js/links.js?v=1"></script>
+</body>
+</html>

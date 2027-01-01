@@ -17,7 +17,9 @@ import { mountWisp } from "./lib/wisp.js";
 import { mountHalo } from "./lib/halo-gateway.js";
 import { viewWall } from "./lib/view-wall.js";
 import { system, atHome } from "./lib/system.js";
-import { mountAi, configured as aiProviders } from "./lib/ai.js";
+import { mountAi, takeQuota, configured as aiProviders } from "./lib/ai.js";
+import { mountJsonAi } from "./lib/jsonai.js";
+import { mountLinks, ended } from "./lib/links.js";
 import { mountGifs } from "./lib/gifs.js";
 import { mountSocial } from "./lib/social.js";
 import { mountChat } from "./lib/chat.js";
@@ -60,7 +62,16 @@ function clientIp(req) {
 // Websites get an address of their own, apart from this site's (lib/view-wall.js).
 const wall = viewWall({ port: Number(process.env.PORT) || 3000, viewPort: envNum("VIEW_PORT", (Number(process.env.PORT) || 3000) + 1) });
 app.use((req, res, next) => { Object.defineProperty(req, "ip", { value: clientIp(req), configurable: true }); wall.announce(req, res); next(); });
-app.disable("x-powered-by");
+app.disable("x-powered-by"); app.use(ended);
+// The single-file version (lib/single.src.js) runs on somebody else's address and asks this server for everything. Any
+// address may: nothing here goes by cookies, who you are is a secret in the request's body. Not for websites (/p/), not for
+// what only this computer may see, and not at all when the site runs at home, where a strange page could look around.
+const HOMELY = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[|[^.]+$|.*\.local$)/i, SINGLE = process.env.SINGLE_FILE;
+app.use((req, res, next) => {
+  if (!req.headers.origin || SINGLE === "0" || (SINGLE !== "1" && HOMELY.test(String(req.headers.host || "").replace(/:\d+$/, ""))) || /^\/(?:p|__pd|eng(?!\/katex)|wisp)\/|^\/api\/(?:system|near|diagnostics|links)\b/.test(req.path)) return next();
+  res.setHeader("Access-Control-Allow-Origin", "*"); if (req.method !== "OPTIONS") return next();
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST"); res.setHeader("Access-Control-Allow-Headers", "content-type"); res.setHeader("Access-Control-Max-Age", "86400"); res.status(204).end();
+});
 // Dynamic routes must never be cached by Cloudflare or a browser.
 app.use(["/api"], (req, res, next) => { res.setHeader("Cache-Control", "no-store"); next(); });
 app.get("/healthz", (req, res) => res.status(200).type("text").send("ok"));
@@ -136,7 +147,7 @@ const cc = (sec) => (res) => res.setHeader("Cache-Control", `public, max-age=${s
 const server = createServer({ noDelay: true, keepAlive: true, keepAliveInitialDelay: 30000, maxHeaderSize: 512 * 1024 }, app);
 
 // AI providers (see lib/ai.js)
-mountAi(app, express);
+mountAi(app, express); mountJsonAi(app, express, { quota: takeQuota }); mountLinks(app, express);
 
 // Live "users online" counter (anonymous, in-memory)
 const seen = new Map();

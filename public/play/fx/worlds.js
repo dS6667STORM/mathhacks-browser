@@ -106,7 +106,7 @@ export function colours(url, name) {
       const h = a * 15 + 7, h2 = b >= 0 && best > soft[a] * .1 ? b * 15 + 7 : (h + 42) % 360; ok(ofHues(h, h2, Math.min(.86, .44 + .42 * sat / Math.max(1, rest))));
     } catch { ok(named(name)); } }; i.src = url; }).then((c) => (mixed.size > 400 && mixed.delete(mixed.keys().next().value), c))); return mixed.get(key);
 }
-export const BRAND = { A: hsl(262, .74, .5), B: hsl(192, .8, .5), C: hsl(214, .95, .82), D: hsl(240, .5, .12) };
+export const BRAND = { A: hsl(240, .03, .44), B: hsl(240, .03, .26), C: hsl(230, .06, .82), D: hsl(240, .06, .03) }; // black and silver
 export const css = (c, a = 1) => `rgb(${c.map((v) => Math.round(v * 255)).join(" ")}/${a})`;
 
 /* ---------- drawing ---------- */

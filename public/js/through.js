@@ -1,0 +1,29 @@
+// Everything through Halo: whatever a page of this site asks another address for goes by way of this server (/p/).
+// It covers what scripts ask for and what they put into the page. Loaded before every other script of a page.
+(() => {
+  "use strict";
+  if (window.THROUGH) return; const here = location.origin, VIEW = (() => { const v = decodeURIComponent(/(?:^|; )__pd_view=([^;]*)/.exec(document.cookie)?.[1] || ""); return !v ? "" : /^\d+$/.test(v) ? location.protocol + "//" + location.hostname + ":" + v : v; })();
+  // YouTube's own player stays as it is outside Movies and TV: js/engine.js tried Halo first, and this is its way out.
+  // kind "page": shown in a frame, so it belongs on the address that is kept apart from this site (lib/view-wall.js)
+  const to = (v, kind) => {
+    const s = String(v ?? "").trim(); if (!/^(https?:)?\/\//i.test(s)) return v; let u; try { u = new URL(s, location.href); } catch { return v; } if (u.origin === here || u.origin === VIEW || u.username || /^(localhost|127\.)/.test(u.hostname)) return v;
+    if (/(^|\.)youtube-nocookie\.com$/.test(u.hostname)) { if (!/^\/(?:cinema|tv)\//.test(location.pathname)) return v; u.hostname = "www.youtube.com"; } return (kind === "page" ? VIEW || here : "") + "/p/" + u.protocol.slice(0, -1) + "/" + u.host + u.pathname + u.search + u.hash;
+  };
+  window.THROUGH = to;
+  const ask = window.fetch; window.fetch = function (what, how) { try { if (typeof what === "string" || what instanceof URL) what = to(String(what)); else if (what instanceof Request) { const u = to(what.url); if (u !== what.url) what = new Request(u, what); } } catch {} return ask.call(this, what, how); };
+  const open = XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open = function (m, u, ...k) { return open.call(this, m, to(String(u)), ...k); };
+  const KIND = { iframe: "page" }, ATTR = { img: "src", iframe: "src", video: "src", audio: "src", source: "src", script: "src", link: "href" }, wrap = (C, a, kind) => { const d = C && Object.getOwnPropertyDescriptor(C.prototype, a); if (!d?.set) return; Object.defineProperty(C.prototype, a, { ...d, set(v) { if (kind === "page" && !this.referrerPolicy) this.referrerPolicy = "strict-origin-when-cross-origin"; d.set.call(this, to(v, kind)); } }); };
+  wrap(window.HTMLImageElement, "src"); wrap(window.HTMLIFrameElement, "src", "page"); wrap(window.HTMLMediaElement, "src"); wrap(window.HTMLSourceElement, "src"); wrap(window.HTMLScriptElement, "src"); wrap(window.HTMLLinkElement, "href"); wrap(window.HTMLVideoElement, "poster");
+  const put = Element.prototype.setAttribute; Element.prototype.setAttribute = function (k, v) { const a = ATTR[this.localName]; return put.call(this, k, a === String(k).toLowerCase() ? to(v, KIND[this.localName]) : v); };
+  const inCss = (v) => (typeof v === "string" && /url\(\s*["']?https?:/i.test(v) ? v.replace(/url\(\s*(["']?)(https?:[^"')]+)\1\s*\)/gi, (m, q, u) => `url("${to(u)}")`) : v);
+  for (const k of ["backgroundImage", "background"]) { const P = CSSStyleDeclaration.prototype, d = Object.getOwnPropertyDescriptor(P, k); if (d?.set) Object.defineProperty(P, k, { ...d, set(v) { d.set.call(this, inCss(v)); } }); } const prop = CSSStyleDeclaration.prototype.setProperty; CSSStyleDeclaration.prototype.setProperty = function (k, v, p) { return prop.call(this, k, inCss(v), p ?? ""); };
+  // What arrives as written HTML is changed before it is read.
+  const inHtml = (h) => (typeof h === "string" && /https?:\/\//.test(h) ? h.replace(/(<(img|iframe|video|audio|source|script|link)\b[^>]*?\s(?:src|href|poster)\s*=\s*)(["'])(https?:\/\/[^"']+)\3/gi, (m, a, tag, q, u) => a + q + String(to(u.replace(/&amp;/g, "&"), KIND[tag.toLowerCase()])).replace(/&/g, "&amp;") + q).replace(/url\(\s*(&quot;|["']?)(https?:[^"')]+?)\1\s*\)/gi, (m, q, u) => `url(${q}${to(u.replace(/&amp;/g, "&"))}${q})`) : h);
+  for (const k of ["innerHTML", "outerHTML"]) { const d = Object.getOwnPropertyDescriptor(Element.prototype, k); Object.defineProperty(Element.prototype, k, { ...d, set(v) { d.set.call(this, inHtml(v)); } }); } const insert = Element.prototype.insertAdjacentHTML; Element.prototype.insertAdjacentHTML = function (w, h) { return insert.call(this, w, inHtml(h)); };
+  // And what stood in the page's own file.
+  // Some film sites turn away every server. In Movies and TV such a player opens straight from its own site, so it still plays.
+  const MAY = /^\/(?:cinema|tv)\//.test(location.pathname), told = new Map();
+  const turnedAway = (u) => { if (!told.has(u)) told.set(u, ask.call(window, u.replace(VIEW || here, ""), { signal: AbortSignal.timeout(9000) }).then((a) => { a.body?.cancel(); return a.status === 401 || a.status === 403 || a.status === 451 || a.status >= 500; }, () => false)); return told.get(u); };
+  const watch = (f) => { if (!MAY || f.localName !== "iframe") return; const at = f.getAttribute("src") || "", m = /\/p\/(https?)\/(.+)$/.exec(at); if (!m || f.__asked === at || /^www\.youtube\.com\//.test(m[2])) return; f.__asked = at; turnedAway(at).then((no) => { if (no && f.isConnected && f.getAttribute("src") === at) put.call(f, "src", m[1] + "://" + m[2]); }); };
+  const fix = (e) => { const a = ATTR[e.localName]; if (!a) return; const v = e.getAttribute(a), n = v && to(v, KIND[e.localName]); if (n && n !== v && e.localName !== "script" && !(e.__asked && e.__asked === n)) put.call(e, a, n); watch(e); }; new MutationObserver((l) => { for (const m of l) for (const n of m.addedNodes) if (n.nodeType === 1) { fix(n); if (n.firstElementChild) n.querySelectorAll("img,iframe,video,audio,source,link").forEach(fix); } }).observe(document, { childList: true, subtree: true }); if (MAY) new MutationObserver((l) => { for (const m of l) if (m.target.localName === "iframe") watch(m.target); }).observe(document, { attributes: true, attributeFilter: ["src"], subtree: true });
+})();

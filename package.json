@@ -1,6 +1,6 @@
 {
   "name": "math-hacks-browser",
-  "version": "8.5.1",
+  "version": "8.6.0",
   "type": "module",
   "engines": {
     "node": ">=20"
@@ -16,6 +16,8 @@
     "cf:deploy": "wrangler deploy",
     "cf:check": "node scripts/check-cloudflare.mjs",
     "push": "bash push.sh",
+    "single": "node scripts/build-single.mjs",
+    "jsonai": "node scripts/jsonai-test.mjs",
     "games": "node scripts/check-games.mjs --stale 7 && node scripts/build-games.mjs"
   },
   "dependencies": {

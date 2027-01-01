@@ -1,0 +1,12 @@
+// Tries every JsonAI model once with the key in JSONAI_API_KEY (from the environment, ai.env or .env).   npm run jsonai
+import "../lib/env.js";
+import zlib from "node:zlib";
+import { checkText, checkImage, checkVoice, answer, jsonaiReady } from "../lib/jsonai.js";
+if (!jsonaiReady()) { console.log("No key yet. Put JSONAI_API_KEY=... in ai.env (or run  bash deploy/keys.sh  on the server) and try again."); process.exit(1); }
+const crc = (b) => { let c = ~0; for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)); } return ~c >>> 0; }, part = (t, d) => { const n = Buffer.alloc(4), b = Buffer.concat([Buffer.from(t), d]), e = Buffer.alloc(4); n.writeUInt32BE(d.length); e.writeUInt32BE(crc(b)); return Buffer.concat([n, b, e]); };
+const head = Buffer.alloc(13); head.writeUInt32BE(64, 0); head.writeUInt32BE(64, 4); head.set([8, 2], 8); // a plain blue square
+const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), part("IHDR", head), part("IDAT", zlib.deflateSync(Buffer.concat(Array.from({ length: 64 }, () => Buffer.concat([Buffer.from([0]), Buffer.alloc(192, Buffer.from([60, 120, 255]))]))))), part("IEND", Buffer.alloc(0))]);
+const secs = 1, wav = Buffer.alloc(44 + 32000 * secs); wav.write("RIFF", 0); wav.writeUInt32LE(36 + 32000 * secs, 4); wav.write("WAVEfmt ", 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(16000, 24); wav.writeUInt32LE(32000, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write("data", 36); wav.writeUInt32LE(32000 * secs, 40); for (let i = 0; i < 16000 * secs; i++) wav.writeInt16LE(Math.round(6000 * Math.sin(i / 16000 * 440 * 2 * Math.PI)), 44 + i * 2); // one second of a tone
+let bad = 0; const one = async (name, fn) => { const t = Date.now(); try { console.log("ok   ", name.padEnd(13), JSON.stringify(await fn()), Date.now() - t + " ms"); } catch (e) { bad++; console.log("FAIL ", name.padEnd(13), e.code || "", e.message, e.retry ? `(again in ${Math.ceil(e.retry / 1000)} s)` : ""); } };
+await one("ivy-text", () => checkText("Hi everyone, who wants to play Retro Bowl?")); await one("ivy-image", () => checkImage("data:image/png;base64," + png.toString("base64"))); await one("ivy-voice", () => checkVoice(wav));
+await one("json-general", () => answer("sum", { type: "object", additionalProperties: false, required: ["sum"], properties: { sum: { type: "integer" } } }, [{ role: "user", content: "What is 19 + 23?" }])); process.exitCode = bad ? 1 : 0;

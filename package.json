@@ -1,6 +1,6 @@
 {
   "name": "math-hacks-browser",
-  "version": "8.6.1",
+  "version": "8.6.2",
   "type": "module",
   "engines": {
     "node": ">=20"

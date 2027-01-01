@@ -61,3 +61,7 @@
 # 8.6.1
 
 Games open inside the single file, which is an HTML file too now (`npm run single`) and has no frame on its front page. Quizzes are written by the site's main AI, because JsonAI's own model fits few questions into an answer and gets facts wrong; JsonAI still checks the topic. Link Gen lost Linklet's types that don't work or pose as school pages.
+
+# 8.6.2
+
+The single file is only a small loader now, without any code for frames in it; how the pages are built comes from the server (public/js/single.js).

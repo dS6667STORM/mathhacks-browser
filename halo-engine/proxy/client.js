@@ -245,9 +245,10 @@
         VOLUME = Math.max(0, Math.min(1, +d.v || 0));
         document.querySelectorAll('audio,video').forEach(function (m) { if (!asked.has(m)) asked.set(m, ownVolume.get.call(m)); loud(m); });
         gains.forEach(function (g) { try { g.gain.value = VOLUME; } catch (x) {} });
-      } else if (d.what === 'look') { // is there anything on this page yet?
-        var b = document.body;
-        toApp({ __pd: 'look', id: d.id, text: (b && b.innerText || '').trim().slice(0, 300), things: document.querySelectorAll(THINGS).length, found: !!d.find && new RegExp(d.find, 'i').test(b && b.innerText || ''), sound: [].some.call(document.querySelectorAll('audio,video'), function (m) { return !m.paused && !m.muted; }) });
+      } else if (d.what === 'look') { // is there anything on this page yet, and how much of it has arrived?
+        var b = document.body, got = [0, 0];
+        (function add(w, deep) { try { w.performance.getEntriesByType('resource').forEach(function (r) { got[0]++; got[1] += r.encodedBodySize || r.transferSize || 0; }); if (deep < 3) for (var i = 0; i < w.length; i++) add(w[i], deep + 1); } catch (x) {} })(window, 0);
+        toApp({ __pd: 'look', id: d.id, files: got[0], bytes: got[1], text: (b && b.innerText || '').trim().slice(0, 300), things: document.querySelectorAll(THINGS).length, found: !!d.find && new RegExp(d.find, 'i').test(b && b.innerText || ''), sound: [].some.call(document.querySelectorAll('audio,video'), function (m) { return !m.paused && !m.muted; }) });
       } else if (d.what === 'start') { // emulator pages put one more Play button in the way
         var p = document.querySelector('#startButton');
         if (p && /^\s*play\s*$/i.test(p.textContent)) p.click();

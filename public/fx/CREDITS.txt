@@ -1,0 +1,4 @@
+dragon.mp4 and wyvern.mp4 are short cuts from the open film Sintel, (c) copyright Blender Foundation, durian.blender.org.
+License: Creative Commons Attribution 3.0, https://creativecommons.org/licenses/by/3.0/
+Source: https://commons.wikimedia.org/wiki/File:Sintel_movie_4K.webm
+Changes: cropped, shortened, slowed and recolored.

@@ -149,9 +149,10 @@
     note(n) { if (!this.bChat) return; this.bChat.querySelector("i")?.remove(); if (n) this.bChat.append(el("i", { textContent: n })); }
     // Asks for what this device has, while the call goes on. Nothing there, or a no, is fine.
     async begin(video) {
+      const tell = () => { if (live === this && !this.stream.getAudioTracks()[0]) this.tip("No microphone here. You still hear " + this.f.name + ", and you can write in Chat."); }; setTimeout(tell, 3000); // also while the browser's question waits for an answer
       const md = navigator.mediaDevices; let has = []; try { has = await md.enumerateDevices(); } catch {} const a = has.some((d) => d.kind === "audioinput"), v = video && has.some((d) => d.kind === "videoinput");
       if (a || v) try { await this.add({ audio: a && SOUND, video: v && PIC }); } catch (e) { if (a && v && e.name !== "NotAllowedError") { await this.add({ audio: SOUND }).catch(() => {}); await this.add({ video: PIC }).catch(() => {}); } }
-      if (live === this && !this.stream.getAudioTracks()[0]) this.tip("No microphone here. You still hear " + this.f.name + ", and you can write in Chat.");
+      tell();
     }
     async add(want) { const s = await navigator.mediaDevices.getUserMedia(want); if (live !== this) return s.getTracks().forEach((t) => t.stop()); for (const t of s.getTracks()) { if (this.stream.getTracks().some((x) => x.kind === t.kind)) { t.stop(); continue; } this.stream.addTrack(t); if (t.kind === "audio") this.tip(""); await (t.kind === "audio" ? this.as : this.vs)?.replaceTrack(t); } this.mine(); }
     status2() { return { cam: !!this.stream.getVideoTracks()[0], mic: !!this.stream.getAudioTracks()[0]?.enabled }; }

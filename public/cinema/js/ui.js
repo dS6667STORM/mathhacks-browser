@@ -526,7 +526,7 @@
                 row.className = `lune-track-row ${isCurrent ? 'playing' : ''}`;
                 row.innerHTML = `
                     <div class="lune-track-meta">
-                        <img src="${track.cover}" class="lune-track-thumb" alt="${track.title}" onerror="this.src='https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=100&q=80'">
+                        <img src="${track.cover}" class="lune-track-thumb" alt="${track.title}" onerror="this.onerror=null;this.src='/cinema/favicon.svg'">
                         <div class="lune-track-names">
                             <h4 class="lune-track-title">${track.title}</h4>
                             <p class="lune-track-artist">${track.artist}</p>

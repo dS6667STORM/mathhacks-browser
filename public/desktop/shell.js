@@ -36,15 +36,15 @@
   const own = (id, name, w, h, more) => ({ name, icon: ICON[id], url: "apps.html#" + id, w, h, ...more });
   const APPS = {
     browser: { name: "Browser", icon: ICON.browser, url: "browser.html", w: 1160, h: 720, many: true, over: true, words: "web internet" },
-    files: own("files", "Files", 980, 600, { icon: ICON.filesapp, many: true, words: "explorer folders documents" }),
+    files: own("files", "Finder", 980, 600, { icon: ICON.filesapp, many: true, words: "explorer folders documents" }),
     terminal: own("terminal", "Terminal", 820, 500, { many: true, words: "command shell console linux" }),
     settings: own("settings", "Settings", 980, 660, { words: "preferences control panel" }),
-    games: { name: "Games", icon: ICON.games, url: "/play/", w: 1240, h: 760, over: true, dark: true, words: "play library ubg" },
+    games: { name: "Games", icon: ICON.games, url: "/play/", w: 1240, h: 760, dark: true, words: "play library ubg" },
     manga: { name: "Math Hacks Manga", icon: ICON.manga, url: "/manga/index.html", w: 1120, h: 740, dark: true, words: "comics books read fig cbz" },
     cinema: { name: "Movies", icon: ICON.cinema, url: "/cinema/", w: 1200, h: 740, dark: true, words: "cinema films series watch" },
     tv: { name: "TV", icon: ICON.tv, url: "/tv/", w: 1200, h: 740, words: "live channels" },
     music: { name: "Music", icon: ICON.music, url: "/music.html", w: 1080, h: 700, words: "songs" },
-    ai: { name: "Math Hacks AI", icon: ICON.ai, url: "/ai/", w: 1080, h: 720, over: true, words: "assistant homework" },
+    ai: { name: "Math Hacks AI", icon: ICON.ai, url: "/ai/", w: 1080, h: 720, words: "assistant homework" },
     cherry: { name: "Cherry", icon: ICON.cherry, url: "/cherry/", w: 1080, h: 720, dark: true, words: "call friends video voice facetime phone message" },
     chat: { name: "Chat", icon: ICON.chat, url: "/?embed=1#app=chat", w: 1020, h: 700, words: "messages" },
     wallpapers: { name: "Wallpaper Engine", icon: ICON.wallpapers, url: "/wallpapers/Wallpaper-Engine-PRO.html", w: 1160, h: 720, words: "background theme" },
@@ -69,7 +69,7 @@
   };
   for (const [id, name] of [["2048", "2048"], ["blocks", "Blocks"], ["breakout", "Breakout"], ["flap", "Flap"], ["memory", "Memory"], ["minesweeper", "Minesweeper"], ["pong", "Pong"], ["snake", "Snake"]]) APPS["g_" + id] = { name, icon: ICON["g_" + id], url: `/games/${id}/`, w: 820, h: 640, words: "game" };
   /* Any library game can become an app with its own window and icon: prefs.games holds { id, name, icon }. */
-  const gameApp = (g) => ({ name: g.name, icon: g.icon || ICON.games, url: "/play/?solo#play/" + encodeURIComponent(g.id), w: 1120, h: 700, over: true, dark: true, words: "game", game: true });
+  const gameApp = (g) => ({ name: g.name, icon: g.icon || ICON.games, url: "/play/?solo#play/" + encodeURIComponent(g.id), w: 1120, h: 700, dark: true, words: "game", game: true });
   for (const k in prefs.games) APPS["game:" + k] = gameApp(prefs.games[k]);
   /* Virtual machines and websites can be apps too: prefs.vms holds machine ids, prefs.web holds { id, name, url, icon }. */
   const vmIcon = (m) => { let h = 0; for (const c of m.name) h = (h * 47 + c.charCodeAt(0)) % 360; return "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="s" x2="1" y2="1"><stop stop-color="hsl(${h} 70% 55%)"/><stop offset="1" stop-color="hsl(${(h + 40) % 360} 70% 26%)"/></linearGradient><linearGradient id="b" y2="1"><stop stop-color="#626c79"/><stop offset="1" stop-color="#282d35"/></linearGradient></defs><path d="M25 47h14l2 8H23z" fill="#3a414b"/><rect x="17" y="54" width="30" height="4" rx="2" fill="#7b8592"/><rect x="4" y="7" width="56" height="41" rx="5" fill="url(#b)"/><rect x="8" y="11" width="48" height="33" rx="2" fill="url(#s)"/><text x="32" y="36" font-family="Segoe UI,system-ui,sans-serif" font-size="22" font-weight="700" fill="#fff" text-anchor="middle">${m.name[0]}</text></svg>`); };
@@ -195,7 +195,7 @@
   // Windows glide to their new size instead of jumping.
   function glide(w, change) { const a = w.el.getBoundingClientRect(); change(); if (viewing || w.min || w.el.classList.contains("moving")) return; const b = w.el.getBoundingClientRect(); if (a.width && b.width) move(w.el, [{ transform: `translate(${a.x - b.x}px,${a.y - b.y}px) scale(${a.width / b.width},${a.height / b.height})`, transformOrigin: "0 0" }, { transform: "none", transformOrigin: "0 0" }], 280); }
   const rect = (w) => ({ x: w.el.offsetLeft, y: w.el.offsetTop, w: w.el.offsetWidth, h: w.el.offsetHeight });
-  function sync() { { const f = front(); $("#app-name").textContent = f ? f.app.name : "Desktop"; document.body.classList.toggle("full", !!f && (!!f.max || !!f.snap || phone())); } remind(); calmWall(); const f = front(); for (const w of wins) w.el.classList.toggle("front", w === f); drawBar(); }
+  function sync() { { const f = front(); $("#app-name").textContent = f ? f.app.name : "Finder"; document.body.classList.toggle("full", !!f && (!!f.max || !!f.snap || phone())); } remind(); calmWall(); const f = front(); for (const w of wins) w.el.classList.toggle("front", w === f); drawBar(); }
   function focus(w, inner = true) { if (!w) return sync(); if (w.room !== room) enter(w.room); w.min = false; w.el.classList.remove("min"); w.el.style.zIndex = w.z = ++top; sync(); if (inner) try { w.frame.contentWindow.focus(); } catch {} }
   const address = (app, arg) => app.url + (arg ? (app.url.includes("#") ? ":" : "#") + encodeURIComponent(arg) : "");
   /* Open windows are written down, so they come back after a restart. */
@@ -253,7 +253,7 @@
     const g = el("canvas", { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true }); g.fillStyle = c; g.fillRect(0, 0, 1, 1); const [r, v, b] = g.getImageData(0, 0, 1, 1).data; w.tone = `rgb(${r},${v},${b})`; w.head.style.background = w.tone; const light = r * .299 + v * .587 + b * .114 > 150; w.el.classList.toggle("dark", !light); w.el.classList.toggle("pale", light);
   }
   // An app that draws its own title bar says which part of it moves the window.
-  function grab(src, left, right, height) { const w = winOf(src); if (!w?.strip) return; Object.assign(w.strip.style, { left: Math.max(0, left) + "px", right: Math.max(138, right) + "px", height: height + "px" }); }
+  function grab(src, left, right, height) { const w = winOf(src); if (!w?.strip) return; Object.assign(w.strip.style, { left: Math.max(0, left) + "px", right: Math.max(0, right) + "px", height: height + "px" }); }
   const spot = (w) => { if (w.el.isConnected && !w.snap) { const g = w.max ? w.back || rect(w) : rect(w); prefs.spots[w.id] = { ...g, max: !!w.max && !phone() }; save(); } };
   function close(w) { if (!wins.includes(w)) return; spot(w); wins = wins.filter((x) => x !== w); w.el.classList.add("closing"); setTimeout(() => { w.frame.src = "about:blank"; w.el.remove(); }, 140); if (viewing) { viewing = false; taskView(wins.some((x) => !x.min)); if (!viewing) $("#tvback").hidden = true; } const f = front(); f ? focus(f) : sync(); }
   function minimize(w) {
@@ -364,7 +364,10 @@
   $("#edge").onpointerenter = $("#edge").onclick = () => document.body.classList.add("dockup"); addEventListener("pointerdown", (e) => { if (!e.target.closest?.("#dock,#edge")) document.body.classList.remove("dockup"); }, true);
   // The menu bar: what the window in front can do, places to go, and help.
   const under = (b, list) => { document.body.dataset.mb = b.matches(".mb") ? 1 : ""; const r = b.getBoundingClientRect(); flyout(null); menu(list, r.x, r.bottom + 5); };
+  const tell = (cmd) => { const w = front(), d = w?.frame.contentDocument; try { w.frame.contentWindow.focus(); d.execCommand(cmd); } catch {} };
   const MENUS = {
+    file: () => { const w = front(); return [{ label: "New Finder window", icon: ICON.filesapp, fn: () => open("files") }, { label: "New browser window", icon: ICON.browser, fn: () => open("browser") }, { label: "New text document", icon: ICON.file, fn: () => open("editor") }, null, { label: "Close window", hint: "Alt+Q", off: !w, fn: () => close(w) }, { label: "Close all windows", off: !wins.length, fn: () => [...wins].forEach(close) }]; },
+    edit: () => { const w = front(); return [["Undo", "undo", "Ctrl+Z"], ["Redo", "redo", "Ctrl+Y"], null, ["Cut", "cut", "Ctrl+X"], ["Copy", "copy", "Ctrl+C"], ["Select all", "selectAll", "Ctrl+A"]].map((x) => x && { label: x[0], hint: x[2], off: !w, fn: () => tell(x[1]) }).concat(null, { label: "Emoji", hint: "Alt+.", fn: () => pickerAt("emoji") }); },
     window: () => { const w = front(); return [{ label: "Minimize", off: !w, fn: () => minimize(w) }, { label: w?.max ? "Restore" : "Fill the screen", off: !w, fn: () => maximize(w) }, { label: "Left half", off: !w, fn: () => { snap(w, HALF.left); assist(w); } }, { label: "Right half", off: !w, fn: () => { snap(w, HALF.right); assist(w); } }, null, ...wins.slice().sort((a, b) => a.n - b.n).slice(0, 9).map((x) => ({ label: x.title.slice(0, 40), icon: x.app.icon, on: x === w, fn: () => focus(x) })), wins.length ? null : undefined, { label: "Close", icon: "close", hint: "Alt+Q", off: !w, fn: () => close(w) }].filter((x) => x !== undefined); },
     view: () => [{ label: "Open windows", hint: "Alt+W", fn: () => taskView() }, { label: "Show desktop", icon: "monitor", hint: "Alt+D", fn: showDesktop }, { label: "Widgets", hint: "Alt+B", fn: () => flyout("board") }, null, { label: "Dark mode", on: prefs.theme === "dark", fn: () => set("theme", prefs.theme === "dark" ? "light" : "dark") }, { label: "Night light", on: prefs.night, fn: () => set("night", !prefs.night) }, { label: "Desktop icons", on: prefs.showIcons, fn: () => set("showIcons", !prefs.showIcons) }, null, { label: "Fullscreen", icon: "full", fn: () => (document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen()).catch(() => {}) }],
     go: () => [["Desktop", "/Desktop", "desktop"], ["Documents", "/Documents", "documents"], ["Downloads", "/Downloads", "downloads"], ["Pictures", "/Pictures", "pictures"]].map(([n, p, i]) => ({ label: n, icon: ICON[i], fn: () => open("files", FS.HOME + p) })).concat(null, ["browser", "games", "cherry", "settings"].map((k) => ({ label: APPS[k].name, icon: APPS[k].icon, fn: () => open(k) })), null, { label: "Run", icon: "run", hint: "Alt+R", fn: run }),
@@ -372,7 +375,7 @@
   };
   for (const b of $$("#bar .mb")) { b.onclick = (e) => { e.stopPropagation(); under(b, MENUS[b.dataset.menu]()); }; b.onpointerenter = () => { if ($$(".menu").length && document.body.dataset.mb) under(b, MENUS[b.dataset.menu]()); }; }
   $("#app-name").onclick = (e) => { e.stopPropagation(); const w = front(); under($("#app-name"), w ? [{ label: "New window", off: !w.app.many, fn: () => open(w.id) }, { label: "Volume and settings", icon: "gear", fn: () => flyout("quick") }, null, { label: "Close " + w.app.name, icon: "close", hint: "Alt+Q", fn: () => close(w) }] : [{ label: "Change wallpaper", fn: () => open("settings", "look") }, { label: "Settings", icon: "gear", fn: () => open("settings") }]); };
-  $("#btn-menu").onclick = (e) => { e.stopPropagation(); under($("#btn-menu"), [{ label: "About this computer", icon: "info", fn: () => open("settings", "about") }, null, { label: "Settings", icon: "gear", fn: () => open("settings") }, { label: "App Store", icon: ICON.store, fn: () => open("store") }, { label: "Task Manager", icon: ICON.monitor, fn: () => open("monitor") }, null, { label: "Lock", icon: "lock", hint: "Alt+L", fn: lock }, { label: "Sleep", icon: "moon", fn: sleep }, { label: "Restart", icon: "restart", fn: () => off("Restarting") }, { label: "Shut down", icon: "power", fn: () => off("Shutting down") }, null, { label: "Leave to Math Hacks", fn: () => { location.href = "/"; } }]); };
+  $("#btn-menu").onclick = (e) => { e.stopPropagation(); under($("#btn-menu"), [{ label: "About this MathBook", icon: "info", fn: () => open("settings", "about") }, null, { label: "Settings", icon: "gear", fn: () => open("settings") }, { label: "App Store", icon: ICON.store, fn: () => open("store") }, { label: "Task Manager", icon: ICON.monitor, fn: () => open("monitor") }, null, { label: "Lock", icon: "lock", hint: "Alt+L", fn: lock }, { label: "Sleep", icon: "moon", fn: sleep }, { label: "Restart", icon: "restart", fn: () => off("Restarting") }, { label: "Shut down", icon: "power", fn: () => off("Shutting down") }, null, { label: "Leave to Math Hacks", fn: () => { location.href = "/"; } }]); };
   dock.addEventListener("pointerover", (e) => {
     const b = e.target.closest("button"); if (!b || e.pointerType === "touch") return; clearTimeout(peekTimer); const id = b.dataset.app, mine = wins.filter((w) => w.id === id), label = b.getAttribute("aria-label");
     peekTimer = setTimeout(() => {
@@ -480,8 +483,8 @@
   const mixOf = (id) => { const m = prefs.mix?.[id]; return m === undefined ? 1 : m / 100; };
   function media() {
     playing = [];
-    for (const w of wins) { const v = (prefs.mute ? 0 : prefs.vol / 100) * mixOf(w.id); (function walk(win, depth) { try { for (const m of win.document.querySelectorAll("audio,video")) { if (m.__set === undefined || Math.abs(m.volume - m.__set) > .005) m.__base = m.volume; if (v < 1 || m.__set !== undefined) { const want = m.__base * v; m.volume = want; m.__set = m.volume; } if (m.currentSrc && !m.muted && (!m.paused || m.__on) && m.duration > 3) { m.__on = true; playing.push({ win: w, el: m }); } } if (depth < 3) for (let i = 0; i < win.length; i++) walk(win[i], depth + 1); } catch { if (VIEW && (v !== 1 || (sent.has(win) && sent.get(win) !== 1))) { sent.set(win, v); try { win.postMessage({ __pd: "do", what: "volume", v }, VIEW); } catch {} } } })(w.frame.contentWindow, 0); }
-    playing.sort((a, b) => a.el.paused - b.el.paused);
+    for (const w of wins) { const v = (prefs.mute ? 0 : prefs.vol / 100) * mixOf(w.id); (function walk(win, depth) { try { for (const m of win.document.querySelectorAll("audio,video")) { if (m.__set === undefined || Math.abs(m.volume - m.__set) > .005) m.__base = m.volume; if (v < 1 || m.__set !== undefined) { const want = m.__base * v; m.volume = want; m.__set = m.volume; } if (m.currentSrc && !m.muted && (!m.paused || m.__on) && m.duration > 3) { m.__on = true; playing.push({ win: w, el: m, name: win.document.title || w.title }); } } if (depth < 3) for (let i = 0; i < win.length; i++) walk(win[i], depth + 1); } catch { if (VIEW && (v !== 1 || (sent.has(win) && sent.get(win) !== 1))) { sent.set(win, v); try { win.postMessage({ __pd: "do", what: "volume", v }, VIEW); } catch {} } } })(w.frame.contentWindow, 0); }
+    playing.sort((a, b) => a.el.paused - b.el.paused); { const p = playing.find((x) => !x.el.paused), n = $("#notch"); n.classList.toggle("live", !!p); if (p && n.dataset.t !== p.name) { n.dataset.t = p.name; $("span", n).textContent = p.name; } n.onclick = p ? () => focus(p.win) : null; }
   }
   setInterval(() => { if (!document.hidden && wins.length) media(); }, 1200);
 
@@ -504,7 +507,7 @@
     const later = []; for (const it of items) { const p = prefs.pos[it.key]; if (p && p[0] < cols && p[1] < rows && !taken.has(p.join())) { it.at = p; taken.add(p.join()); } else later.push(it); }
     let n = 0; for (const it of later) { while (taken.has([Math.floor(n / rows), n % rows].join())) n++; it.at = [Math.floor(n / rows), n % rows]; taken.add(it.at.join()); }
     desk.className = "size-" + prefs.icons; desk.replaceChildren(el("div", { id: "band", hidden: true }), ...items.map((it) => {
-      const pic = img(it.src || ICON[it.icon]), d = el("div", { className: "icon" + (picked.has(it.key) ? " picked" : ""), data: { key: it.key }, style: `left:${6 + it.at[0] * cw}px;top:${6 + it.at[1] * ch}px;width:${cw - 6}px;height:${ch - 6}px` }, pic, el("span", { textContent: it.name })); it.el = d;
+      const pic = img(it.src || ICON[it.icon]), d = el("div", { className: "icon" + (picked.has(it.key) ? " picked" : ""), data: { key: it.key }, style: `right:${6 + it.at[0] * cw}px;top:${6 + it.at[1] * ch}px;width:${cw - 6}px;height:${ch - 6}px` }, pic, el("span", { textContent: it.name })); it.el = d;
       if (it.file?.kind === "image") FS.url(it.file.path).then((u) => { if (u) { pic.src = u; pic.className = "thumb"; pic.onerror = () => { pic.className = ""; pic.src = ICON.image; }; } });
       d.ondblclick = () => openItem(it); return d;
     }));
@@ -520,7 +523,7 @@
     i.onblur = () => end(true); i.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter") end(true); if (e.key === "Escape") end(false); }; i.onpointerdown = (e) => e.stopPropagation();
   }
   function make(kind, at) { const name = FS.unique(HERE, kind === "folder" ? "New folder" : "New text document.txt"); if (at) { prefs.pos["file:" + name] = at; save(); } if (!FS.write(FS.join(HERE, name), kind === "folder" ? {} : "")) return; picked = new Set(["file:" + name]); drawDesk(); rename(find("file:" + name)); }
-  const cellAt = (x, y) => { const [cw, ch] = CELL[prefs.icons]; return [clamp(Math.floor((x - 6) / cw), 0, Math.floor((innerWidth - 12) / cw) - 1), clamp(Math.floor((y - BAR - 6) / ch), 0, Math.max(0, Math.floor((innerHeight - BAR - DOCK - 12) / ch) - 1))]; };
+  const cellAt = (x, y) => { const [cw, ch] = CELL[prefs.icons]; return [clamp(Math.floor((innerWidth - x - 6) / cw), 0, Math.floor((innerWidth - 12) / cw) - 1), clamp(Math.floor((y - BAR - 6) / ch), 0, Math.max(0, Math.floor((innerHeight - BAR - DOCK - 12) / ch) - 1))]; };
   desk.addEventListener("pointerdown", (e) => {
     if (e.target.closest("input")) return; const it = find(e.target.closest(".icon")?.dataset.key), multi = e.ctrlKey || e.metaKey; desk.focus({ preventScroll: true });
     if (it) { if (multi) { picked.has(it.key) ? picked.delete(it.key) : picked.add(it.key); } else if (!picked.has(it.key)) picked = new Set([it.key]); anchor = it.key; mark(); } else if (!multi) { picked.clear(); mark(); }
@@ -580,7 +583,7 @@
   const hello = () => { const h = nowTz().getHours(); return h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"; };
   const face = () => { const c = PLACES.find(prefs.tz || PLACES.here(), prefs.city); return [el("div", { className: "whois" }, ACC.avatar(prefs.name), el("div", {}, el("h2", { textContent: hello() + ", " + (prefs.name || "Student") }), el("small", {}, PLACES.flag(c.code), prefs.city || c.name)))]; };
   // Three layouts for the lock screen. The clock, picture and box glide from one to the next.
-  const LOOKS = ["center", "stack", "board"]; function lockLook(k = prefs.lockLook) { if (!LOOKS.includes(k)) k = "center"; const go = () => { $("#lock").dataset.look = k; }; if (k !== $("#lock").dataset.look && !$("#lock").hidden && document.startViewTransition && prefs.motion !== "never" && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(go); else go(); if (prefs.lockLook !== k) set("lockLook", k); }
+  const LOOKS = ["center", "stack", "board"]; function lockLook(k = prefs.lockLook) { if (!LOOKS.includes(k)) k = "center"; const go = () => { $("#lock").dataset.look = k; }; if (k !== $("#lock").dataset.look && !$("#lock").hidden && document.startViewTransition && prefs.motion !== "never" && !matchMedia("(prefers-reduced-motion: reduce)").matches) { const t = document.startViewTransition(go); for (const p of [t.ready, t.finished, t.updateCallbackDone]) p.catch(() => {}); } else go(); if (prefs.lockLook !== k) set("lockLook", k); }
   function lockTools() { const q = $("#lock-quiet"); q.setAttribute("aria-pressed", prefs.quiet); q.title = prefs.quiet ? "Do not disturb is on" : "Do not disturb"; $("#lock-muted").hidden = !prefs.quiet; }
   function lock(first) { flyout(null); taskView(false); $$(".dialog,#tour").forEach((d) => d.remove()); tick(true); if ($("#lock").hidden && first !== true) chime("lock"); shield(true); clearInterval(counting); const l = $("#lock"); l.className = ""; l.classList.toggle("same", !prefs.lock); l.hidden = false; lockCards(); lockLook(); lockTools(); calmWall(); $("#lockwall video")?.play().catch(() => {}); drawTray(); reveal(); }
   let counting = 0, trying = false;
@@ -621,8 +624,8 @@
   // The self-test shows when the computer is really turned on, not when the page is just refreshed.
   const cold = () => { try { const on = sessionStorage.getItem("mhos.on"); sessionStorage.setItem("mhos.on", "1"); return !on; } catch { return false; } };
   async function boot() {
-    shield(true); let skip; if (cold()) { const b = cover(); if (await LIVE.post(b) === "setup") await LIVE.firmware(b); LIVE.beep(); await wait(220); } const b = cover(ring()); let deep = false; const f2 = (e) => { if (e.key === "F2") { e.preventDefault(); deep = true; skip(); } }; addEventListener("keydown", f2, true); await Promise.race([Promise.all([wait(1500), document.fonts?.ready]), new Promise((r) => { skip = b.onclick = r; })]); b.onclick = null; removeEventListener("keydown", f2, true); if (deep) { await LIVE.firmware(b); return boot(); }
-    if (prefs.setup !== 2) return setup(b); lock0(); b.classList.add("gone"); await wait(400); b.hidden = true;
+    shield(true); let skip; const on = cold(); if (on) { const b = cover(); if (await LIVE.post(b) === "setup") await LIVE.firmware(b); LIVE.beep(); } const b = cover(), wall = [...document.querySelectorAll("#wall img,#lockwall img")].filter((i) => i.src && !i.complete).map((i) => i.decode()), turning = IGNITE.start(b, { quick: !on, parts: [document.fonts?.ready, document.readyState === "complete" ? 1 : new Promise((r) => addEventListener("load", r, { once: true })), ...wall] }); let deep = false; const f2 = (e) => { if (e.key === "F2") { e.preventDefault(); deep = true; skip(); } }; const f3 = (e) => { if (!/^(F\d+|Shift|Control|Alt|Meta|Tab)$/.test(e.key)) skip(); }; addEventListener("keydown", f2, true); addEventListener("keydown", f3); await Promise.race([turning, new Promise((r) => { skip = b.onclick = r; })]); removeEventListener("keydown", f3); b.onclick = null; removeEventListener("keydown", f2, true); if (deep) { await LIVE.firmware(b); return boot(); }
+    if (prefs.setup !== 2) { turning.end(); return setup(b); } lock0(); await IGNITE.through(b); turning.end();
   }
   const lock0 = () => { lock(true); };
   // First run: set up the computer and an account (setup.js).

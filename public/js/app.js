@@ -311,7 +311,8 @@ async function runDiagnostics() { const out = $("#diagOut"); out.hidden = false;
 $("#sDiag").onclick = runDiagnostics; $("#sDiagCopy").onclick = () => copy($("#diagOut").textContent, "Report copied");
 
 /* ---------- start ---------- */
-if (window.top === window) setTimeout(() => window.CherryRing?.((arg) => { const f = $("#cherryFrame"); show("cherry"); if (f.dataset.on === "ready") f.contentWindow.location.hash = arg; else f.src = "/cherry/#" + arg; }), 900);
+// Only when every script is here: on a slow network the one that rings comes last.
+if (window.top === window) document.addEventListener("DOMContentLoaded", () => setTimeout(() => window.CherryRing?.((arg) => { const f = $("#cherryFrame"); show("cherry"); if (f.dataset.on === "ready") f.contentWindow.location.hash = arg; else f.src = "/cherry/#" + arg; }), 900));
 applyLook(); applyCloak();
 // The pages that were open last time come back asleep; after a reload the one in front opens right away.
 if (store.get("restore", true) && !/[?&]embed=1\b/.test(location.search)) { for (const s of store.get("tabs", [])) if (Array.isArray(s) && /^https?:/.test(s[0] || "")) newTab(s[0], s[1]); const at = sessionStorage.getItem("halo.front"); renderTabs(); if (at && tabs[+at]) addEventListener("DOMContentLoaded", () => activate(tabs[+at].id), { once: true }); }

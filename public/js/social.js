@@ -70,15 +70,15 @@
   root.addEventListener("click", (e) => {
     const hit = e.target.closest(".dx-msg .dx-av, .dx-msg .so-name");
     const p = hit && profiles[hit.closest(".dx-msg").querySelector(".dx-head b")?.textContent];
-    if (p) show(card(p));
+    void p; // the card in js/shop.js shows people
   });
-  $("#chMe").onclick = edit;
+  $("#chMe").onclick = (e) => window.Shop ? window.Shop.profile(window.Chat.look, e.currentTarget) : edit(); window.Social = { edit, profile: (n) => (Object.hasOwn(profiles, n) ? profiles[n] : null) };
 
   const box = document.createElement("div");
   box.className = "so-voice"; $("#chMe").before(box);
   let rooms = [];
   function draw() {
-    box.innerHTML = `<div class="dx-label">Voice channels</div>` + rooms.map((r) => `<button data-room="${r.name}" class="${voice?.room === r.name ? "on" : ""}">🔊 ${r.name}</button>${r.users.map((n) => `<small data-voice="${esc(n)}">${esc(n)}</small>`).join("")}`).join("") +
+    box.innerHTML = `<div class="dx-label">Voice channels</div>` + rooms.map((r) => `<button data-room="${r.name}" class="${voice?.room === r.name ? "on" : ""}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>${r.name}</button>${r.users.map((n) => `<small data-voice="${esc(n)}">${esc(n)}</small>`).join("")}`).join("") +
       (voice ? `<div class="so-bar"><button data-mute>${voice.muted ? "Unmute" : "Mute"}</button><button data-leave>Leave</button></div>` : "");
   }
   const refresh = async () => { if (root.hidden && !voice) return; try { rooms = await api("voice/rooms"); draw(); } catch {} };

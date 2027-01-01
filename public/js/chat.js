@@ -26,6 +26,7 @@ window.mhTicket = async (uid) => { const r = await fetch("/api/acct/ticket", { m
 
   const label = (id) => { const c = channels.find((x) => x.id === id); return id === "discord" ? c?.label || "Discord" : (id[0].toUpperCase() + id.slice(1)).replace(/-/g, " "); };
   const DISCORD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" stroke="none" d="M19.3 5.300A17 17 0 0 0 15.1 4l-.6 1.200a15.7 15.7 0 0 0-5 0L8.9 4a17 17 0 0 0-4.2 1.300C2 9.3 1.3 13.2 1.7 17a17 17 0 0 0 5.2 2.600l1.1-1.800a11 11 0 0 1-1.7-.8l.4-.3a12.2 12.2 0 0 0 10.6 0l.4.3a11 11 0 0 1-1.7.8l1.1 1.800a17 17 0 0 0 5.2-2.600c.5-4.4-.7-8.3-3-11.700zM8.7 14.700c-1 0-1.9-.9-1.9-2.100s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.100zm6.6 0c-1 0-1.9-.9-1.9-2.100s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.100z"/></svg>';
+  const tagOf = (id) => label(id).toLowerCase().replace(/ /g, "-");
   const room = (id) => (id === "discord" ? DISCORD : FACES[id] || "💬"), ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "now" : m < 60 ? m + "m" : m < 1440 ? Math.round(m / 60) + "h" : m < 10080 ? Math.round(m / 1440) + "d" : Math.round(m / 10080) + "w"; };
   const hue = (s) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
   // Original avatar decorations, drawn as SVG
@@ -41,7 +42,7 @@ window.mhTicket = async (uid) => { const r = await fetch("/api/acct/ticket", { m
     pixel: ring(24, 42, (i) => `<rect x="-4" y="-4" width="8" height="8" fill="hsl(${i * 15},90%,62%)"/>`),
     prism: ["#f43f5e", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7"].map((c, i) => `<circle cx="50" cy="50" r="40" fill="none" stroke="${c}" stroke-width="7" pathLength="100" stroke-dasharray="20 80" stroke-dashoffset="${-i * 20}"/>`).join(""),
   };
-  let decor = store.get("chatDecor", ""), font = store.get("chatFont", "Default"), color = store.get("chatColor", "");
+  let decor = store.get("chatDecor", ""), font = store.get("chatFont", "Default"), color = store.get("chatColor", ""), plate = store.get("chatPlate", ""), fx = store.get("chatFx", "");
   const FONTS = { Default: "inherit", Serif: "Georgia,serif", Mono: "ui-monospace,monospace", Rounded: "ui-rounded,'Trebuchet MS',sans-serif", Script: "'Segoe Script','Brush Script MT',cursive", Heavy: "Impact,'Arial Black',sans-serif" };
   const nameStyle = (f, c) => `font-family:${FONTS[f] || "inherit"};color:${/^#[0-9a-f]{6}$/i.test(c) ? c : "#d6d6d7"}`;
   const silver = "#d6d6d7";
@@ -51,7 +52,8 @@ window.mhTicket = async (uid) => { const r = await fetch("/api/acct/ticket", { m
     laurel: ring(16, 42, (i) => i === 0 ? "" : `<path d="M-8 0Q0-7 8 0Q0 5-8 0z" fill="${i % 2 ? silver : "#8a8a90"}"/>`),
     chrome: circle("#6b6b72", 7) + circle("#fff", 3, "50 30 12 30"),
   });
-  const framed = (html, d) => DECOR[d] ? `<span class="dx-deco d-${d}">${html}<svg viewBox="0 0 100 100" aria-hidden="true">${DECOR[d]}</svg></span>` : html;
+  for (const [k, v] of Object.entries(Goods.DECOR)) DECOR[k] = v[3];
+  const framed = (html, d) => Object.hasOwn(DECOR, d) ? `<span class="dx-deco d-${d}">${html}${Goods.strip(d) || `<svg viewBox="0 0 100 100" aria-hidden="true">${DECOR[d]}</svg>`}</span>` : html;
   const face = (n, bot) => bot ? `<div class="dx-av bot">✦</div>` : `<div class="dx-av" style="background:linear-gradient(145deg,hsl(${hue(n)} 72% 58%),hsl(${(hue(n) + 34) % 360} 68% 40%))">${esc(n[0].toUpperCase())}</div>`;
   const avatar = (n, bot, d) => framed(face(n, bot), d);
   const clock = (ts) => new Date(ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -59,7 +61,7 @@ window.mhTicket = async (uid) => { const r = await fetch("/api/acct/ticket", { m
 
   async function post(path, body) {
     try {
-      const r = await fetch("/api/room/" + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ch: chan, uid: secret, name, decor, font, color, ...body }) });
+      const r = await fetch("/api/room/" + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ch: chan, uid: secret, name, decor, fx, font, color, ...body }) });
       if (r.ok) return true;
       toast((await r.json().catch(() => ({}))).error || "That didn't work");
     } catch { toast("Couldn't reach chat. Check your connection."); }
@@ -72,20 +74,19 @@ window.mhTicket = async (uid) => { const r = await fetch("/api/acct/ticket", { m
   const photo = (m) => (fromDiscord(m.pic) ? `<div class="dx-av"><img src="${esc(m.pic)}" alt="" loading="lazy" referrerpolicy="no-referrer"></div>` : avatar(m.name, m.bot, m.decor));
   const joined = (a, b) => a && b && !b.replyTo && a.uid === b.uid && a.name === b.name && b.ts - a.ts < 300000 && day(a.ts) === day(b.ts);
   const stamp = (ts) => { const d = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(ts).setHours(0, 0, 0, 0)) / 864e5); return (d === 0 ? "" : d === 1 ? "Yesterday " : d < 7 ? new Date(ts).toLocaleDateString([], { weekday: "long" }) + " " : new Date(ts).toLocaleDateString([], { month: "short", day: "numeric" }) + " ") + clock(ts); };
-  function msgHtml(m, prev, next) {
-    const first = !joined(prev, m), last = !joined(m, next), mine = m.uid === me, ping = pinged(m), big = /^(\p{Extended_Pictographic}|\p{Emoji_Modifier}|\uFE0F|\u200D|\s){1,12}$/u.test(m.text);
-    const reacts = Object.entries(m.reactions).map(([e, who]) => `<button type="button" class="dx-react ${who.includes(me) ? "on" : ""}" data-react="${e}">${e}<b>${who.length > 1 ? who.length : ""}</b></button>`).join("");
+  function msgHtml(m, prev) {
+    const first = !joined(prev, m), mine = m.uid === me, ping = pinged(m), big = /^(\p{Extended_Pictographic}|\p{Emoji_Modifier}|\uFE0F|\u200D|\s){1,12}$/u.test(m.text);
+    const reacts = Object.entries(m.reactions).map(([e, who]) => `<button type="button" class="dx-react ${who.includes(me) ? "on" : ""}" data-react="${e}">${e}<b>${who.length}</b></button>`).join("");
     const body = editing === m.id
       ? `<textarea class="dx-edit" rows="2" maxlength="4000">${esc(m.text)}</textarea><small class="dx-hint">Enter to save, Esc to cancel</small>`
       : `${m.text ? `<div class="dx-text ${big ? "big" : ""}">${md(m.text).replace(/\|\|([^|<]+)\|\|/g, '<span class="dx-spoiler" tabindex="0">$1</span>')}${m.edited ? ' <span class="dx-edited">(edited)</span>' : ""}</div>` : ""}${(m.pics || []).map(fromDiscord).filter(Boolean).map((u) => `<img class="dx-gif" src="${esc(u)}" alt="Picture from ${esc(m.name)}" loading="lazy" referrerpolicy="no-referrer">`).join("")}${m.gif ? `<span class="dx-gifwrap"><img class="dx-gif" src="${viaServer(m.gif)}" alt="GIF" loading="lazy"><button class="dx-fav ${favs.includes(m.gif) ? "on" : ""}" data-fav="${esc(m.gif)}" title="Favorite GIF" aria-label="Favorite GIF">★</button></span>` : ""}`;
-    const tag = m.bot ? "<em>AI</em>" : m.via === "discord" ? '<em class="dc">Discord</em>' : "", act = (n, label) => `<button type="button" data-act="${n}" title="${label}" aria-label="${label}">${IC[n]}</button>`;
-    return (!prev || m.ts - prev.ts > 1200000 || day(prev.ts) !== day(m.ts) ? `<div class="dx-day"><span>${stamp(m.ts)}</span></div>` : "") +
-      `<div class="dx-msg ${mine ? "mine" : ""} ${m.bot ? "bot" : ""} ${first ? "a" : ""} ${last ? "z" : ""} ${ping ? "ping" : ""}" data-id="${m.id}">
-        ${first && !mine ? `<div class="dx-head"><b style="${m.color || m.font ? nameStyle(m.font, m.color) : ""}">${esc(m.name)}</b>${tag}</div>` : ""}${m.pinned ? '<div class="dx-head pin">Pinned</div>' : ""}
-        ${m.replyTo ? `<button type="button" class="dx-reply" data-jump="${m.replyTo.id}"><b>${esc(m.replyTo.name)}</b> ${esc(m.replyTo.text)}</button>` : ""}
-        ${mine ? "" : last ? photo(m) : "<i></i>"}<div class="dx-body ${reacts ? "has" : ""}" title="${esc(stamp(m.ts))}">${body}${reacts ? `<div class="dx-reacts">${reacts}</div>` : ""}</div>
-        <div class="dx-actions">${act("react", "React")}${act("reply", "Reply")}${mod ? act("pin", m.pinned ? "Unpin" : "Pin") : ""}${mine ? act("edit", "Edit") : ""}${mine || mod ? act("delete", "Delete") : ""}</div>
-        ${m.lost ? '<div class="dx-lost">Not sent to Discord</div>' : ""}
+    const tag = m.bot ? "<em>APP</em>" : m.via === "discord" ? '<em class="dc">Discord</em>' : "", act = (n, label) => `<button type="button" data-act="${n}" title="${label}" aria-label="${label}">${IC[n]}</button>`;
+    const t = new Date(m.ts), gone = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(m.ts).setHours(0, 0, 0, 0)) / 864e5), when = (gone === 0 ? "Today at " : gone === 1 ? "Yesterday at " : t.toLocaleDateString([], { month: "2-digit", day: "2-digit", year: "numeric" }) + " ") + clock(m.ts);
+    return (!prev || day(prev.ts) !== day(m.ts) ? `<div class="dx-day"><span>${t.toLocaleDateString([], { month: "long", day: "numeric", year: "numeric" })}</span></div>` : "") +
+      `<div class="dx-msg ${mine ? "mine" : ""} ${m.bot ? "bot" : ""} ${first ? "a" : ""} ${ping ? "ping" : ""}" data-id="${m.id}">
+        ${m.replyTo ? `<button type="button" class="dx-reply" data-jump="${m.replyTo.id}"><b>@${esc(m.replyTo.name)}</b> ${esc(m.replyTo.text)}</button>` : ""}
+        ${first ? photo(m) : `<span class="dx-time">${clock(m.ts)}</span>`}<div class="dx-body">${first ? `<div class="dx-head"><b style="${m.color || m.font ? nameStyle(m.font, m.color) : ""}">${esc(m.name)}</b>${tag}<span>${when}</span>${m.pinned ? "<span>Pinned</span>" : ""}</div>` : ""}${body}${reacts ? `<div class="dx-reacts">${reacts}</div>` : ""}${m.lost ? '<div class="dx-lost">Not sent to Discord</div>' : ""}</div>
+        <div class="dx-actions">${act("react", "Add reaction")}${act("reply", "Reply")}${mod ? act("pin", m.pinned ? "Unpin" : "Pin") : ""}${mine ? act("edit", "Edit") : ""}${mine || mod ? act("delete", "Delete") : ""}</div>
       </div>`;
   }
   function render(toBottom) {
@@ -96,7 +97,7 @@ window.mhTicket = async (uid) => { const r = await fetch("/api/acct/ticket", { m
       const found = msgs.filter((m) => m.text.toLowerCase().includes(q) || m.name.toLowerCase().includes(q));
       box.innerHTML = `<div class="dx-start"><p>${found.length} result${found.length === 1 ? "" : "s"} for “${esc(query)}” in ${esc(label(chan))}</p></div>` + found.map((m) => msgHtml(m)).join("");
     } else {
-      box.innerHTML = `<div class="dx-start hi"><div class="r-${chan}">${room(chan)}</div><h2>${esc(label(chan))}</h2><p>${esc(info?.topic || "")}</p>${msgs.length ? "" : `<div class="dx-ideas">${["👋 Hey everyone", "🎮 Who wants to play?", "@ai tell us a joke"].map((t) => `<button type="button" data-idea="${esc(t)}">${esc(t)}</button>`).join("")}</div>`}</div>` +
+      box.innerHTML = `<div class="dx-start hi"><div>#</div><h2>Welcome to #${esc(tagOf(chan))}!</h2><p>This is the start of the #${esc(tagOf(chan))} channel. ${esc(info?.topic || "")}</p>${msgs.length ? "" : `<div class="dx-ideas">${["👋 Hey everyone", "🎮 Who wants to play?", "@ai tell us a joke"].map((t) => `<button type="button" data-idea="${esc(t)}">${esc(t)}</button>`).join("")}</div>`}</div>` +
         msgs.map((m, i) => (m.id === firstNew ? '<div class="dx-new"><span>New</span></div>' : "") + msgHtml(m, msgs[i - 1], msgs[i + 1])).join("");
     }
     box.scrollTop = toBottom || (near && !q) ? box.scrollHeight : at;
@@ -111,14 +112,14 @@ window.mhTicket = async (uid) => { const r = await fetch("/api/acct/ticket", { m
   }
   function renderSide() {
     const info = channels.find((c) => c.id === chan);
-    $("#chList").innerHTML = channels.map((c) => `<a class="dx-ch ${c.id === chan ? "on" : ""} ${unread.has(c.id) ? "unread" : ""}" data-ch="${c.id}" tabindex="0"><i class="r-${c.id}">${room(c.id)}</i><span>${esc(label(c.id))}<small><span>${c.last ? esc(c.last.name + ": " + c.last.text.replace(/\*\*|\|\||`/g, "")) : esc(c.topic || "")}</span>${c.last ? `<span>· ${ago(c.last.ts)}</span>` : ""}</small></span></a>`).join("");
-    $("#chTitle").textContent = label(chan); const pic = $("#chTitle").closest("header").querySelector("i"); pic.innerHTML = room(chan); pic.className = "r-" + chan; $("#chTopic").textContent = info?.topic || ""; const inv = $("#chInvite"); inv.hidden = !info?.invite; if (info?.invite) inv.href = info.invite;
-    input.placeholder = "Aa";
-    $("#chMe").innerHTML = avatar(name, false, decor) + `<span><b>${esc(name)}</b><small>Edit profile</small></span>`;
+    $("#chList").innerHTML = '<div class="dx-label">Text channels</div>' + channels.map((c) => `<a class="dx-ch ${c.id === chan ? "on" : ""} ${unread.has(c.id) ? "unread" : ""}" data-ch="${c.id}" tabindex="0" title="${esc(c.topic || "")}"><i>${c.id === "discord" ? DISCORD : "#"}</i><span>${esc(tagOf(c.id))}</span></a>`).join("");
+    $("#chTitle").textContent = tagOf(chan); const pic = $("#chTitle").closest("header").querySelector("i"); pic.textContent = "#"; $("#chTopic").textContent = info?.topic || ""; const inv = $("#chInvite"); inv.hidden = !info?.invite; if (info?.invite) inv.href = info.invite;
+    input.placeholder = "Message #" + tagOf(chan);
+    $("#chMe").innerHTML = avatar(name, false, decor) + `<span><b>${esc(name)}</b><small>Online</small></span>`;
   }
   function renderMembers() {
     $("#chN").textContent = members.filter((m) => !m.bot).length;
-    $("#chMem").innerHTML = members.map((m) => `<button class="dx-member" data-mention="${m.bot ? "ai" : esc(m.name.replace(/ /g, ""))}">${avatar(m.name, m.bot, m.decor)}<span style="${m.bot ? "" : nameStyle(m.font, m.color)}">${esc(m.name)}</span>${m.bot ? "<em>BOT</em>" : ""}</button>`).join("");
+    $("#chMem").innerHTML = members.map((m) => `<button type="button" class="dx-member ${/^[a-z]+$/.test(m.plate || "") ? "np np-" + m.plate : ""}" data-who="${esc(m.id)}">${avatar(m.name, m.bot, m.decor)}<span style="${m.bot ? "" : nameStyle(m.font, m.color)}">${esc(m.name)}</span>${m.bot ? "<em>APP</em>" : ""}</button>`).join("");
   }
   function renderTyping() {
     const who = [...typing.values()].map((t) => t.name);
@@ -139,7 +140,7 @@ window.mhTicket = async (uid) => { const r = await fetch("/api/acct/ticket", { m
     const mine = ++turn; clearTimeout(again); es?.close(); if (quiet !== true) { tries = 0; msgs = []; editing = replying = null; typing.clear(); unread.delete(chan);
     box.innerHTML = `<div class="dx-start"><p>Connecting…</p></div>`; query = ""; $("#chSearch").value = ""; missed = firstNew = 0; hideSuggest(); renderSide(); renderReply(); renderTyping(); closePop(); }
     es ||= { close() {} }; let ticket; try { ticket = await window.mhTicket(secret); } catch { return lost(mine); } if (mine !== turn) return;
-    es = new EventSource(`/api/room/stream?ticket=${ticket}&ch=${encodeURIComponent(chan)}&name=${encodeURIComponent(name)}&decor=${decor}&font=${font}&color=${encodeURIComponent(color)}`);
+    es = new EventSource(`/api/room/stream?ticket=${ticket}&ch=${encodeURIComponent(chan)}&name=${encodeURIComponent(name)}&decor=${decor}&plate=${plate}&fx=${fx}&font=${font}&color=${encodeURIComponent(color)}`);
     es.onerror = () => lost(mine); const on = (ev, fn) => es.addEventListener(ev, (e) => mine === turn && fn(JSON.parse(e.data)));
     on("hello", (d) => { tries = 0; renderTyping(); me = d.id; channels = d.channels; reactions = d.reactions; renderSide(); });
     on("history", (d) => {
@@ -267,6 +268,7 @@ window.mhTicket = async (uid) => { const r = await fetch("/api/acct/ticket", { m
     const reply = replying;
     input.value = ""; grow(); replying = null; renderReply(); closePop(); lastTyped = 0;
     const ok = await post("send", link ? { gif: out, text: "", replyTo: reply?.id } : { text: out, replyTo: reply?.id });
+    if (ok) window.Shop?.earn(5);
     if (!ok && !input.value) { input.value = raw; replying = reply; renderReply(); grow(); }
   }
   input.addEventListener("input", () => { grow(); updateSuggest(); if (input.value && !input.value.startsWith("/") && Date.now() - lastTyped > 3000) { lastTyped = Date.now(); post("typing", {}); } });
@@ -334,7 +336,9 @@ window.mhTicket = async (uid) => { const r = await fetch("/api/acct/ticket", { m
   const pickChannel = (e) => { const x = e.target.closest("[data-ch]"); if (x) { chan = x.dataset.ch; store.set("chan", chan); root.classList.remove("drawer"); connect(); } };
   $("#chList").onclick = pickChannel;
   $("#chList").onkeydown = (e) => { if (e.key === "Enter") pickChannel(e); };
-  $("#chMem").onclick = (e) => { const m = e.target.closest("[data-mention]"); if (m) { input.value += `${input.value && !input.value.endsWith(" ") ? " " : ""}@${m.dataset.mention} `; root.classList.remove("people"); input.focus(); } };
+  const person = (who, by) => window.Shop?.profile({ ...who, mention() { input.value += `${input.value && !input.value.endsWith(" ") ? " " : ""}@${who.bot ? "ai" : who.name.replace(/ /g, "")} `; grow(); root.classList.remove("people"); input.focus(); } }, by);
+  $("#chMem").onclick = (e) => { const b = e.target.closest("[data-who]"), m = b && members.find((x) => x.id === b.dataset.who); if (m) person(m, b); };
+  box.addEventListener("click", (e) => { const h = e.target.closest(".dx-msg>:is(.dx-av,.dx-deco),.dx-head>b"); if (!h) return; e.stopPropagation(); const m = msgs.find((x) => x.id === +h.closest(".dx-msg").dataset.id); if (m) person({ ...m, ...members.find((x) => x.id === m.uid) }, h); });
   // profile options live in Settings
   const card = document.createElement("div"); card.className = "card mh-prof"; card.id = "chatProfile";
   document.querySelector("#v-settings .cards").prepend(card);
@@ -345,7 +349,7 @@ window.mhTicket = async (uid) => { const r = await fetch("/api/acct/ticket", { m
       <label>Name color<input type="color" id="pColor" value="${color || "#d6d6d7"}"></label>
       <div class="dx-decobox">${["", ...Object.keys(DECOR)].map((d) => `<button type="button" data-d="${d}" aria-pressed="${d === decor}">${framed(face(name), d)}<small>${d || "none"}</small></button>`).join("")}</div>`;
   }
-  const saved = () => { drawProfile(); renderSide(); if (es) connect(); };
+  const saved = () => { drawProfile(); renderSide(); if (es) connect(true); };
   card.onclick = (e) => { const b = e.target.closest("[data-d]"); if (b) { decor = b.dataset.d; store.set("chatDecor", decor); saved(); } };
   card.onchange = (e) => {
     const { id, value } = e.target;
@@ -362,5 +366,5 @@ window.mhTicket = async (uid) => { const r = await fetch("/api/acct/ticket", { m
   root.addEventListener("keydown", (e) => { if (e.key === "Escape") { closePop(); if (replying) { replying = null; renderReply(); } root.classList.remove("drawer", "people"); } });
 
   box.addEventListener("click", (e) => { const b = e.target.closest("[data-idea]"); if (b) { input.value = b.dataset.idea; grow(); input.focus(); } }); $("#chCall").onclick = () => show("cherry");
-  window.Chat = { open: () => connect(), close() { turn++; clearTimeout(again); es?.close(); es = null; } };
+  window.Chat = { avatar, nameStyle, equip(k, v) { if (k === "decor") { decor = v; store.set("chatDecor", v); } else if (k === "plate") { plate = v; store.set("chatPlate", v); } else { fx = v; store.set("chatFx", v); } saved(); }, get look() { return { id: me, name, decor, plate, fx, font, color }; }, open: () => connect(), close() { turn++; clearTimeout(again); es?.close(); es = null; } };
 })();

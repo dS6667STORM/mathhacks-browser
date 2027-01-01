@@ -30,7 +30,7 @@ export async function website() {
 
 export async function site(env = {}) {
   const port = await free(), view = await free(); let log = "";
-  const p = spawn(process.execPath, ["server.js"], { cwd: root, env: { ...process.env, PORT: String(port), VIEW_PORT: String(view), HOST: "127.0.0.1", HALO_PORT: "", ALLOW_PRIVATE_HOSTS: "1", DISK_CACHE_MB: "0", DOH: "off", CHAT_DATA_DIR: path.join(process.env.TMPDIR || process.env.TEMP || "/tmp", "mh-test-chat-" + port), ...env } });
+  const p = spawn(process.execPath, ["server.js"], { cwd: root, env: { ...process.env, PORT: String(port), VIEW_PORT: String(view), HOST: "127.0.0.1", HALO_PORT: "", ALLOW_PRIVATE_HOSTS: "1", DISK_CACHE_MB: "0", DOH: "off", YOUTUBE_CHECK: "0", CHAT_DATA_DIR: path.join(process.env.TMPDIR || process.env.TEMP || "/tmp", "mh-test-chat-" + port), ...env } });
   p.stdout.on("data", (d) => (log += d)); p.stderr.on("data", (d) => (log += d)); const base = `http://localhost:${port}`, t = Date.now();
   for (;;) { try { if ((await fetch(base + "/healthz")).ok) break; } catch {} if (Date.now() - t > 30000 || p.exitCode !== null) throw new Error("the site didn't start:\n" + log.slice(-2000)); await wait(100); }
   const started = Date.now() - t; for (let i = 0; i < 100; i++) { const r = await fetch(base + "/__pd/stats").catch(() => null); if (r?.ok) break; await wait(100); } // the engine too

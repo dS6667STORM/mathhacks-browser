@@ -13,3 +13,7 @@
 **Turning on the OS**: a point of light writes the logo, the screen fills with colour, and you go through the logo into the desktop, with a start-up sound (Settings at start, F2). A key or a click goes straight on.
 
 **Fixed**: Movies froze on networks that block unsplash.com, because one picture asked for itself forever. On slow connections, calls and messages from Cherry didn't show on the home page. The note that nobody can hear you also shows while the browser still waits for your answer about the microphone.
+
+# 8.4.1
+
+**YouTube videos**, short or hours long, open in YouTube's own player by themselves when YouTube turns the server away, in the site's browser and in the desktop's. Back returns to the page you came from. On the plain number address the player comes from the site's name, so labels' videos play too.

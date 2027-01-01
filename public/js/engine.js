@@ -122,7 +122,7 @@ const Engine = (() => {
     told.set(key, now);
     fetch("/__pd/" + what, { method: url ? "POST" : "GET", body: url || undefined, keepalive: true }).catch(() => {});
   }
-  const preload = (url) => hint("preload", url, 15000);                                             // download the page now
+  const preload = (url) => filmOf(url) || hint("preload", url, 15000);                                             // download the page now
   const preconnect = (url) => { try { hint("preconnect", new URL(url).origin + "/", 9000); } catch {} }; // only open a connection
   const warmSearch = () => hint("warm", "", 20000);
   function proxyUrl(raw) {
@@ -155,7 +155,7 @@ const Engine = (() => {
   // The page you're pointing at opens out of sight and silent, next to the others, so it's simply there when you click.
   let spare = null; function dropSpare() { if (!spare) return; clearTimeout(spare.t); spare.el.remove(); spare = null; }
   const NOT_READY = /^https?:\/\/[^/]*(?:accounts\.|login\.|signin|auth|bank|paypal|checkout)|[?&](?:logout|signout|delete|unsubscribe)|\/(?:logout|signout|log-out|sign-out|delete|unsubscribe|checkout)\b/i, SMALL = (navigator.deviceMemory || 8) <= 4 || matchMedia("(pointer:coarse)").matches; // never open these before you do
-  function warm(url, box, attrs) {
+  function warm(url, box, attrs) { if (filmOf(url)) return;
     if (kind !== "halo" || status !== "ready" || SMALL || !/^https?:/.test(url) || NOT_READY.test(url) || spare?.url === url || navigator.connection?.saveData || document.hidden) return; dropSpare();
     const el = document.createElement("iframe"); Object.assign(el, attrs || {}); el.dataset.spare = "1"; el.tabIndex = -1; el.style.cssText = "visibility:hidden;pointer-events:none"; el.src = proxyUrl(url); el.addEventListener("load", () => { if (el.dataset.spare) tell(el, "volume", { v: 0 }); }); box.prepend(el); spare = { url, el, t: setTimeout(dropSpare, 30000) };
   }
@@ -163,17 +163,23 @@ const Engine = (() => {
 
   /* ---------- sites that turn servers away ---------- */
   // Big sites ask robots to prove themselves, and to them a server looks like one. Where the site itself has another way, offer it.
-  const videoOf = (u) => { try { const x = new URL(u); if (!/(^|\.)youtube\.com$/.test(x.hostname)) return ""; const v = x.pathname === "/watch" ? x.searchParams.get("v") : /^\/(?:shorts|live|embed)\/([\w-]{11})/.exec(x.pathname)?.[1]; return /^[\w-]{11}$/.test(v || "") ? v : ""; } catch { return ""; } };
+  const videoOf = (u) => { try { const x = new URL(u); if (!/(^|\.)(youtube\.com|youtu\.be)$/.test(x.hostname)) return ""; const v = x.hostname.endsWith("youtu.be") ? x.pathname.slice(1, 12) : x.pathname === "/watch" ? x.searchParams.get("v") : /^\/(?:shorts|live|embed)\/([\w-]{11})/.exec(x.pathname)?.[1]; return /^[\w-]{11}$/.test(v || "") ? v : ""; } catch { return ""; } };
   const embedOf = (id) => "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&rel=0";
+  // The address of YouTube's own player for a video, from where it was told to start. Labels don't let their videos play on a bare
+  // number address, so there the player comes from this site's name, when it has one (SITE_NAME, film.html).
+  const playerOf = (u) => { const id = videoOf(u); if (!id) return ""; let from = 0; try { const q = new URL(u).searchParams, m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/.exec(q.get("t") || q.get("start") || ""); if (m) from = (m[1] || 0) * 3600 + (m[2] || 0) * 60 + Number(m[3] || 0); } catch {} const more = from ? "&start=" + from : ""; return /^(\d+\.){3}\d+$/.test(location.hostname) && info.site && info.site !== location.host ? "https://" + info.site + "/film.html?ui=1&v=" + id + more : embedOf(id) + more; };
+  // Does this server need that? localStorage mh.youtube: "player" always, "page" never.
+  const tube = () => { const w = localStorage.getItem("mh.youtube"); return w === "player" || (w !== "page" && kind === "halo" && !!info.tube); }, filmOf = (u) => (tube() ? playerOf(u) : "");
+  const nameOf = async (u) => { try { return String((await (await fetch("/p/https/www.youtube.com/oembed?format=json&url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + videoOf(u)), { signal: AbortSignal.timeout(9000) })).json()).title || ""); } catch { return ""; } };
   // Looks at the page in el, a few seconds after it opened. ok({ text, button, embed | url }) when there is something to offer.
   function help(url, el, ok) {
     let u; try { u = new URL(url); } catch { return () => {}; }
     if (/(^|\.)google\.[a-z.]+$/.test(u.hostname) && u.pathname.startsWith("/sorry/")) { let q = ""; try { q = new URL(u.searchParams.get("continue")).searchParams.get("q") || ""; } catch {} ok({ text: "Google turns this server away. Another search engine does the same job.", button: "Search with DuckDuckGo", url: "https://duckduckgo.com/" + (q ? "?q=" + encodeURIComponent(q) : "") }); return () => {}; }
-    const id = videoOf(url); if (!id || kind !== "halo") return () => {}; const me = "help" + Math.random(), off = () => { un(); times.forEach(clearTimeout); }, un = api.hear((m, f) => { if (f === el && m.__pd === "look" && m.id === me && m.found) { off(); ok({ text: "YouTube asks this server to sign in. Its own player works without, straight from YouTube.", button: "Play it there", embed: embedOf(id) }); } });
-    const times = [3500, 8000, 15000].map((ms) => setTimeout(() => tell(el, "look", { id: me, find: "confirm you.{1,3}re not a (?:ro)?bot" }), ms)); return off;
+    const id = videoOf(url), list = !id && /(^|\.)youtube\.com$/.test(u.hostname); if ((!id && !list) || kind !== "halo") return () => {}; const me = "help" + Math.random(), off = () => { un(); times.forEach(clearTimeout); }, un = api.hear((m, f) => { if (f === el && m.__pd === "look" && m.id === me && m.found) { off(); info.tube = true; const q = u.searchParams.get("search_query") || ""; ok(id ? { film: playerOf(url) } : { text: "YouTube turns this server away. Find videos with DuckDuckGo: they open in YouTube's own player.", button: "Find videos", url: "https://duckduckgo.com/?iax=videos&ia=videos&q=" + encodeURIComponent(q || "youtube") }); } });
+    const times = [3500, 8000, 15000].map((ms) => setTimeout(() => tell(el, "look", { id: me, find: list ? "unusual traffic from your computer" : "unusual traffic from your computer|confirm you.{1,3}re not a (?:ro)?bot|content isn.t available|unable to play|video unavailable|playback error|(?:an error occurred|something went wrong).{0,40}(?:try|refresh)" }), ms)); return off;
   }
 
-  const api = { NAMES, get view() { return VIEW; }, get near() { return near; }, noNear, haloUrl, tell, hear: (f) => { hears.add(f); return () => hears.delete(f); }, state: (el) => states.get(el) || null, testWall, warm, take, dropSpare, start, stop, restart, use, shield, check, testRelay, help, download, embedOf, videoOf, preload, preconnect, warmSearch, async setTransport() {}, createFrame, inspect, serveDocument() {}, wispUrl, ownRelay,
+  const api = { NAMES, get view() { return VIEW; }, get near() { return near; }, noNear, haloUrl, tell, hear: (f) => { hears.add(f); return () => hears.delete(f); }, state: (el) => states.get(el) || null, testWall, warm, take, dropSpare, start, stop, restart, use, shield, check, testRelay, help, download, embedOf, videoOf, playerOf, filmOf, nameOf, preload, preconnect, warmSearch, async setTransport() {}, createFrame, inspect, serveDocument() {}, wispUrl, ownRelay,
     get id() { return kind; }, get picked() { return picked; }, get kind() { return NAMES[kind]; }, get status() { return status; }, get why() { return why; }, get info() { return info; }, onStatus(f) { watchers.add(f); if (status !== "idle") f(status, { message: why }); return () => watchers.delete(f); } };
   return api;
 })();

@@ -103,20 +103,25 @@ const newTab = (url, title) => { const t = { id: ++tid, url, title: title || hos
 // Gives a page its frame: the one that was already loading while you pointed at the link, or a new one.
 function dress(t, ready) { const f = ready || make("iframe", { allow: FRAME }); f.setAttribute("referrerpolicy", "no-referrer"); f.title = "Website"; t.iframe = f; t.frame = Engine.createFrame(f); t.asleep = false; if (!ready) $("#frames").append(f); installFrameAdBlock(f); f.addEventListener("load", () => { if (t.iframe === f && Engine.id !== "halo") { settle(t); read(t); } }); setZoom(t, t.zoom); }
 const settle = (t) => { clearTimeout(t.slowT); t.busy = t.slow = false; if (t.id === active) { busy(false); buttons(t); cover(t); } renderTabs(); };
-function load(t, url) {
-  if (!t.iframe) dress(t); t.url = url; t.error = null; t.direct = ""; t.busy = true; t.slow = false; t.fresh = !Engine.state(t.iframe); t.help?.(); t.help = null; clearTimeout(t.slowT); t.slowT = setTimeout(() => { if (!t.busy) return; t.slow = true; if (t.id === active) note({ text: "This page is taking a long time.", button: "Stop", fn: () => halt(t), more: "Keep waiting" }); }, 15000);
+// A video in YouTube's own player, straight from YouTube, when YouTube turns this server away. It is a page like any other.
+function film(t, url, src) {
+  drop(t); t.url = url; t.film = true; t.asleep = t.busy = t.slow = t.fresh = false; t.error = null; const f = t.iframe = make("iframe", { src, title: "YouTube", allow: "autoplay; encrypted-media; fullscreen; picture-in-picture", allowFullscreen: true }); f.setAttribute("referrerpolicy", "strict-origin-when-cross-origin"); $("#frames").append(f); Library.visit(url, t.title);
+  Engine.nameOf(url).then((n) => { if (n && t.iframe === f) { t.title = n; Library.visit(url, n); renderTabs(); saveTabs(); } }); if (t.id === active) { f.classList.add("on"); $("#q").value = url; busy(false); buttons(t); cover(t); note(null); } renderTabs(); saveTabs(); if (!film.said) { film.said = true; toast("YouTube turns this server away, so videos use its own player"); }
+}
+function load(t, url, sure) {
+  if (!sure && Engine.videoOf(url) && Engine.status !== "ready") { if (t.waits === url) return; t.waits = t.url = url; t.asleep = false; return void Engine.start().catch(() => {}).then(() => { t.waits = ""; if (tabs.includes(t) && t.url === url) load(t, url, true); }); } const src = Engine.filmOf(url); if (src) return film(t, url, src); if (t.film) { drop(t); t.film = false; }
+  if (!t.iframe) dress(t); t.url = url; t.error = null; t.busy = true; t.slow = false; t.fresh = !Engine.state(t.iframe); t.help?.(); t.help = null; clearTimeout(t.slowT); t.slowT = setTimeout(() => { if (!t.busy) return; t.slow = true; if (t.id === active) note({ text: "This page is taking a long time.", button: "Stop", fn: () => halt(t), more: "Keep waiting" }); }, 15000);
   if (t.id === active) { busy(true); $("#q").value = url; buttons(t); cover(t); note(null); } t.frame.go(url); renderTabs(); saveTabs();
 }
 const halt = (t) => { t.frame?.stop(); if (t.fresh) t.error = { title: "Stopped", detail: "The page hadn't started to show yet." }; settle(t); note(null); };
 function openUrl(raw, opts = {}) {
-  const url = normalize(raw); if (!url) return; const ready = Engine.take(url), t = newTab(url); if (ready) { dress(t, ready); const s = Engine.state(ready); t.title = s?.title || t.title; t.busy = !s?.ready; }
+  const url = normalize(raw); if (!url) return; const ready = Engine.filmOf(url) ? null : Engine.take(url), t = newTab(url); if (ready) { dress(t, ready); const s = Engine.state(ready); t.title = s?.title || t.title; t.busy = !s?.ready; }
   if (opts.behind) { if (!ready) t.asleep = true; renderTabs(); saveTabs(); toast("Opened behind this page"); return t; } activate(t.id); if (!ready && !t.iframe) load(t, url); else if (ready) { settle(t); arrived(t); } return t;
 }
 // What the search bar does with its text: the page in front goes there, otherwise a new one opens.
 function goTo(raw) { const t = front(), u = normalize(raw); if (!u) return; if (t) { load(t, u); $("#q").blur(); } else openUrl(u); }
-function arrived(t) { Library.visit(t.url, t.title); t.help?.(); t.help = Engine.help(t.url, t.iframe, (h) => t.id === active && note({ text: h.text, button: h.button, fn: () => (h.embed ? direct(t, h.embed) : load(t, h.url)), more: "Not now" })); }
-// YouTube's own player, straight from YouTube, in the place of the page.
-function direct(t, src) { t.direct = src; note(null); cover(t); }
+function arrived(t) { Library.visit(t.url, t.title); t.help?.(); const src = Engine.filmOf(t.url); if (src) return film(t, t.url, src); t.last = t.url;
+  t.help = Engine.help(t.url, t.iframe, (h) => (h.film ? film(t, t.url, h.film) : t.id === active) && !h.film && note({ text: h.text, button: h.button, fn: () => load(t, h.url), more: "Not now" })); }
 Engine.hear((m, f) => {
   if (m.__pd === "open") return void openUrl(String(m.url || "")); const t = tabs.find((x) => x.iframe === f); if (!t) return;
   if (m.__pd === "signin") return googleSignIn(t.url); if (m.__pd === "loading") { t.busy = true; clearTimeout(t.slowT); t.slowT = setTimeout(settle, 20000, t); if (t.id === active) { busy(true); buttons(t); } return renderTabs(); }
@@ -140,7 +145,7 @@ function activate(id) {
 }
 // Puts the websites used longest ago to sleep, except ones that are playing something.
 function rest(most = LIVE) {
-  const awake = tabs.filter((t) => t.iframe && t.id !== active).sort((a, b) => a.used - b.used); let over = awake.length + 1 - most;
+  const awake = tabs.filter((t) => t.iframe && !t.film && t.id !== active).sort((a, b) => a.used - b.used); let over = awake.length + 1 - most;
   for (const t of awake) { if (over-- <= 0) break; const f = t.iframe, id = "rest" + t.id + Date.now(), nap = () => { un(); if (t.iframe !== f || t.id === active) return; sleep(t); }, un = Engine.hear((m, g) => { if (g === f && m.id === id) { un(); clearTimeout(w); if (!m.sound) nap(); } }), w = setTimeout(nap, 700); Engine.tell(f, "look", { id }); }
 }
 const drop = (t) => { clearTimeout(t.slowT); t.help?.(); t.help = null; if (t.iframe) { t.iframe.src = "about:blank"; t.iframe.remove(); } t.iframe = t.frame = null; t.busy = t.slow = false; };
@@ -156,7 +161,6 @@ function closeAll() { const all = tabs.splice(0); all.forEach((t, i) => { drop(t
 /* ---------- what stands in the place of a page: loading, asleep, didn't open ---------- */
 function cover(t) {
   const c = $("#cover"); c.replaceChildren(); c.className = ""; c.hidden = true; if (!t || t.id !== active) return; const say = (cls, ...k) => { c.hidden = false; c.className = cls; c.append(...k.filter(Boolean)); }, btn = (text, fn, ghost) => make("button", { type: "button", className: "btn" + (ghost ? " ghost" : ""), textContent: text, onclick: fn });
-  if (t.direct) { const f = make("iframe", { src: t.direct, title: "YouTube", allow: "autoplay; encrypted-media; fullscreen; picture-in-picture", allowFullscreen: true }); f.setAttribute("referrerpolicy", "strict-origin-when-cross-origin"); return say("player", f, btn("Back to the page", () => { t.direct = ""; cover(t); }, true)); }
   if (t.error) return say("bad", make("b", { textContent: t.error.title }), make("p", { textContent: t.error.detail || "" }), make("div", {}, btn("Try again", () => { t.error = null; if (t.asleep || !t.iframe) dress(t); (Engine.status === "off" ? Engine.restart() : Promise.resolve()).catch(() => {}); load(t, t.url); }), t.error.engine && btn("Check the connection", () => { show("settings"); $("#healthCard").scrollIntoView(); }, true)));
   if (t.busy && t.fresh) say("load", make("i", { className: "spin" }), make("b", { textContent: "Opening " + hostOf(t.url) }));
 }
@@ -179,7 +183,7 @@ $("#tabs").addEventListener("keydown", (e) => { const n = e.target.closest(".tab
 const newPage = () => { show("home"); $("#q").focus(); };
 const openTabs = () => { if (!tabs.length) return; if (innerWidth <= 720) return openMenu($("#toTabs"), [...tabs.map((t) => [t.title, () => activate(t.id), hostOf(t.url)]), null, ["New page", newPage], ["Close every page", closeAll]]); activate((front() || [...tabs].sort((a, b) => b.used - a.used)[0]).id); };
 $("#toTabs").onclick = (e) => { e.stopPropagation(); openTabs(); };
-$("#tbBack").onclick = () => front()?.frame?.back(); $("#tbFwd").onclick = () => front()?.frame?.forward();
+$("#tbBack").onclick = () => { const t = front(); t?.film ? load(t, t.last || "https://www.youtube.com/") : t?.frame?.back(); }; $("#tbFwd").onclick = () => front()?.frame?.forward();
 $("#tbReload").onclick = () => { const t = front(); if (!t) return; if (t.busy) return halt(t); if (t.error || !t.iframe || !Engine.state(t.iframe)) return load(t, t.url); t.frame.reload(); };
 $("#tbStar").onclick = () => { const t = front(); if (!t) return; const on = Library.toggle(t.url, t.title); buttons(t); toast(on ? "Bookmarked" : "Bookmark removed"); };
 const setZoom = (t, z) => { t.zoom = Math.max(.5, Math.min(2.5, Math.round(z * 10) / 10)); const f = t.iframe; if (!f) return; const k = t.zoom; f.style.transformOrigin = "0 0"; f.style.scale = k === 1 ? "" : k; f.style.setProperty("--z", k); };

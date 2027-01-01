@@ -71,7 +71,11 @@ app.get("/api/health", (req, res) => res.set("Cache-Control", "no-store").json({
   uptime_seconds: Math.floor(process.uptime()), memory_mb: Math.round(process.memoryUsage().rss / 1048576),
   time: new Date().toISOString()
 }));
-app.get("/api/engine", (req, res) => res.set("Cache-Control", "no-store").json({ ...halo.stats(), ...(atHome(req) ? {} : { load: undefined, net: undefined }), apart: !!wall.viewFor(req), near: wall.near(req), wisp: relay.stats().on, uptime: Math.floor(process.uptime()) }));
+// YouTube asks many servers to prove they aren't robots, and then no video plays through them. The answer is taken as it is: the
+// browser then opens videos in YouTube's own player, straight from YouTube (js/engine.js, playerOf). Asked again every six hours.
+const tube = { at: 0, refused: false }; async function askTube() { tube.at = Date.now(); try { const a = await fetch("https://www.youtube.com/watch?v=aqz-KE-bpKQ", { headers: { "accept-language": "en" }, signal: AbortSignal.timeout(15000) }), t = await a.text(), m = /"playabilityStatus":\{"status":"([A-Z_]+)"/.exec(t); if (a.status === 429 || /\/sorry\//.test(a.url)) tube.refused = true; else if (m) tube.refused = m[1] === "LOGIN_REQUIRED"; } catch {} }
+if (process.env.YOUTUBE_CHECK !== "0") setTimeout(askTube, 3000).unref();
+app.get("/api/engine", (req, res) => { if (process.env.YOUTUBE_CHECK !== "0" && Date.now() - tube.at > 6 * 36e5) askTube(); const site = (process.env.SITE_NAME || "").trim(); res.set("Cache-Control", "no-store").json({ ...halo.stats(), tube: tube.refused, site: /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(site) ? site : "", ...(atHome(req) ? {} : { load: undefined, net: undefined }), apart: !!wall.viewFor(req), near: wall.near(req), wisp: relay.stats().on, uptime: Math.floor(process.uptime()) }); });
 app.get("/api/system", async (req, res) => (atHome(req) ? res.json(await system(halo)) : res.status(404).json({ error: "Only shown on the computer this site runs on." })));
 // A visitor whose network blocks the pages' own address (js/engine.js found out) gets pages on this one, for a few hours.
 app.post("/api/near", (req, res) => (wall.setNear(req, res, req.query.on !== "0") ? res.json({ ok: true }) : res.status(403).json({ error: "Only this site's own pages can ask for that." })));

@@ -17,9 +17,10 @@ import { mountWisp } from "./lib/wisp.js";
 import { mountHalo } from "./lib/halo-gateway.js";
 import { viewWall } from "./lib/view-wall.js";
 import { system, atHome } from "./lib/system.js";
-import { mountAi, takeQuota, configured as aiProviders } from "./lib/ai.js";
+import { mountAi, takeQuota, configured as aiProviders, generate } from "./lib/ai.js";
 import { mountJsonAi } from "./lib/jsonai.js";
 import { mountLinks, ended } from "./lib/links.js";
+import { fileWelcome, gameForFile } from "./lib/single.js";
 import { mountGifs } from "./lib/gifs.js";
 import { mountSocial } from "./lib/social.js";
 import { mountChat } from "./lib/chat.js";
@@ -66,9 +67,8 @@ app.disable("x-powered-by"); app.use(ended);
 // The single-file version (lib/single.src.js) runs on somebody else's address and asks this server for everything. Any
 // address may: nothing here goes by cookies, who you are is a secret in the request's body. Not for websites (/p/), not for
 // what only this computer may see, and not at all when the site runs at home, where a strange page could look around.
-const HOMELY = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[|[^.]+$|.*\.local$)/i, SINGLE = process.env.SINGLE_FILE;
 app.use((req, res, next) => {
-  if (!req.headers.origin || SINGLE === "0" || (SINGLE !== "1" && HOMELY.test(String(req.headers.host || "").replace(/:\d+$/, ""))) || /^\/(?:p|__pd|eng(?!\/katex)|wisp)\/|^\/api\/(?:system|near|diagnostics|links)\b/.test(req.path)) return next();
+  if (!req.headers.origin || !fileWelcome(req) || /^\/(?:p|__pd|eng(?!\/katex)|wisp)\/|^\/api\/(?:system|near|diagnostics|links)\b/.test(req.path)) return next();
   res.setHeader("Access-Control-Allow-Origin", "*"); if (req.method !== "OPTIONS") return next();
   res.setHeader("Access-Control-Allow-Methods", "GET, POST"); res.setHeader("Access-Control-Allow-Headers", "content-type"); res.setHeader("Access-Control-Max-Age", "86400"); res.status(204).end();
 });
@@ -123,7 +123,7 @@ app.get("/api/diagnostics", (req, res) => {
 });
 app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
-  res.setHeader("X-Frame-Options", "SAMEORIGIN");
+  if (!gameForFile(req)) res.setHeader("X-Frame-Options", "SAMEORIGIN");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   // The camera is for profile pictures on the desktop and for video calls in Cherry, and always asks first.
   res.setHeader("Permissions-Policy", `camera=(${/^\/($|desktop\/|cherry\/)/.test(req.path) ? "self" : ""}), microphone=(self), display-capture=(self), geolocation=()`);
@@ -147,7 +147,7 @@ const cc = (sec) => (res) => res.setHeader("Cache-Control", `public, max-age=${s
 const server = createServer({ noDelay: true, keepAlive: true, keepAliveInitialDelay: 30000, maxHeaderSize: 512 * 1024 }, app);
 
 // AI providers (see lib/ai.js)
-mountAi(app, express); mountJsonAi(app, express, { quota: takeQuota }); mountLinks(app, express);
+mountAi(app, express); mountJsonAi(app, express, { quota: takeQuota, write: generate }); mountLinks(app, express);
 
 // Live "users online" counter (anonymous, in-memory)
 const seen = new Map();

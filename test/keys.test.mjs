@@ -8,7 +8,7 @@ import { services } from "./lib/keys.mjs";
 import { retryAfter, pieces, wavInfo, tidyQuiz, checkVoice, checkText } from "../lib/jsonai.js";
 
 let s, far; const KEY = "test-key-0123456789", post = async (p, b) => { const r = await fetch(s.base + p, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }); return { status: r.status, retry: r.headers.get("retry-after"), json: await r.json() }; };
-test.before(async () => { far = await services(); Object.assign(process.env, { JSONAI_API_KEY: KEY, JSONAI_BASE_URL: far.at }); s = await site({ JSONAI_API_KEY: KEY, JSONAI_BASE_URL: far.at }); });
+test.before(async () => { far = await services(); Object.assign(process.env, { JSONAI_API_KEY: KEY, JSONAI_BASE_URL: far.at, GROQ_API_KEY: "test-key-0123456789", GROQ_BASE_URL: far.at, GROQ_MODEL: "big-model" }); s = await site({ JSONAI_API_KEY: KEY, JSONAI_BASE_URL: far.at }); });
 test.after(async () => { await s.stop(); await far.stop(); });
 const uid = "visitor-" + Math.random().toString(36).slice(2), say = (text) => post("/api/room/send", { ch: "general", uid, name: "Tess", text }), asked = (m) => far.seen.filter((x) => x.body?.model === m);
 
@@ -27,8 +27,8 @@ test("voice: only the promised format goes out", async () => {
   assert.equal(wavInfo(wav(2)).secs, 2); for (const b of [wav(.05), wav(31), wav(1, 44100), Buffer.from("nope")]) assert.ok(wavInfo(b).error); await assert.rejects(checkVoice(wav(31)), /30 seconds/); assert.equal((await checkVoice(wav(1))).flagged, false); const q = asked("ivy-voice"); assert.equal(q.length, 1); assert.equal(q[0].body.input[0].type, "input_audio");
 });
 test("a quiz comes back in its fixed shape", async () => {
-  const q = await post("/api/ai/quiz", { topic: "otters", count: 3 }); assert.equal(q.status, 200); assert.equal(q.json.questions.length, 3); const b = asked("json-general").at(-1).body; assert.equal(b.stream, false); assert.equal(b.response_format.type, "json_schema"); assert.ok(b.response_format.json_schema.schema.properties.questions);
-  assert.equal(tidyQuiz({ questions: [{ question: "?", choices: ["a", "b"], answer: 0 }, { question: "?", choices: ["a", "b", "c", "d"], answer: 9 }] }).questions.length, 0); assert.equal((await post("/api/ai/quiz", { topic: "badword" })).status, 400); assert.equal((await (await fetch(s.base + "/api/ai/status")).json()).quiz, true);
+  const q = await post("/api/ai/quiz", { topic: "otters", count: 3 }); assert.equal(q.status, 200); assert.equal(q.json.questions.length, 3); for (const x of q.json.questions) assert.equal(x.choices[x.answer], "yes");
+  assert.equal(tidyQuiz({ questions: [{ question: "?", right: "a", wrong: ["b"] }, { question: "?", right: "a", wrong: ["A", "b", "c"] }] }).questions.length, 0); assert.equal((await post("/api/ai/quiz", { topic: "badword" })).status, 400); assert.equal((await (await fetch(s.base + "/api/ai/status")).json()).quiz, true);
 });
 test("429 and 503: waits as long as it is told, and chat keeps working", async () => {
   assert.equal(retryAfter("2"), 2000); assert.equal(retryAfter(new Date(50000).toUTCString(), 40000), 10000); assert.equal(retryAfter(null), 1000);

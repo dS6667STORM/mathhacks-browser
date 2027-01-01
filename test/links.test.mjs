@@ -29,28 +29,26 @@ async function rig({ names = {}, reach, file = path.join(fs.mkdtempSync(path.joi
   const order = async (b) => { const r = await post("/api/links", b); assert.equal(r.status, 202, JSON.stringify(r.json)); return finish(r.json.job); };
   return { get, post, finish, order, asked, file, stop: () => new Promise((r) => { s.closeAllConnections(); s.close(r); }) };
 }
-const posts = (from) => far.seen.slice(from).filter((x) => x.method === "POST"), HERE = /^https:\/\/[a-z]+-[a-z]+\.203-0-113-9\.(sslip|nip)\.io\/$/, ALL = ["freedns", "surge", "cloudflare", "firebase", "cdn", "envpm", "sslip", "nip"], text = (x) => Buffer.from(x.body.contentBase64, "base64").toString("utf8");
+const posts = (from) => far.seen.slice(from).filter((x) => x.method === "POST"), HERE = /^https:\/\/[a-z]+-[a-z]+\.203-0-113-9\.(sslip|nip)\.io\/$/, ALL = ["surge", "cloudflare", "sslip", "nip"], text = (x) => Buffer.from(x.body.contentBase64, "base64").toString("utf8");
 
 test("what goes to Linklet is this site's own file, whatever a visitor sends, and it knows only this server", async () => {
   const g = await rig(); try {
     assert.deepEqual((await g.get("/api/links")).json, { ip: IP, kinds: ALL, day: ["sslip", "nip"], why: "" }); const from = far.seen.length;
-    const a = await g.post("/api/links", { kinds: ["freedns"], ip: "8.8.8.8", provider: "cdn", fileName: "evil.html", contentBase64: "PHNjcmlwdD4=", url: "https://evil.example" }, { "x-forwarded-host": "6.6.6.6" }); assert.equal(a.status, 202); const j = await g.finish(a.json.job);
-    assert.equal(j.links.length, 1); assert.match(j.links[0].url, /^https:\/\/quiet-otter\d+\.freedns\.example\/$/); assert.deepEqual({ ...j, links: 0 }, { done: true, want: 1, links: 0, instant: j.instant, errors: [] }); assert.deepEqual(Object.keys(j.links[0]).sort(), ["kind", "url"]);
-    const [sent] = posts(from); assert.equal(sent.auth, "Bearer " + KEY); assert.deepEqual(Object.keys(sent.body).sort(), ["amount", "contentBase64", "contentType", "fileName", "provider"]); assert.equal(sent.body.provider, "freedns"); assert.equal(sent.body.contentType, "image/svg+xml");
+    const a = await g.post("/api/links", { kinds: ["surge"], ip: "8.8.8.8", provider: "cdn", fileName: "evil.html", contentBase64: "PHNjcmlwdD4=", url: "https://evil.example" }, { "x-forwarded-host": "6.6.6.6" }); assert.equal(a.status, 202); const j = await g.finish(a.json.job);
+    assert.equal(j.links.length, 1); assert.match(j.links[0].url, /^https:\/\/quiet-otter\d+\.surge\.example\/$/); assert.deepEqual({ ...j, links: 0 }, { done: true, want: 1, links: 0, instant: j.instant, errors: [] }); assert.deepEqual(Object.keys(j.links[0]).sort(), ["kind", "url"]);
+    const [sent] = posts(from); assert.equal(sent.auth, "Bearer " + KEY); assert.deepEqual(Object.keys(sent.body).sort(), ["amount", "contentBase64", "contentType", "fileName", "provider"]); assert.equal(sent.body.provider, "surge"); assert.equal(sent.body.contentType, "image/svg+xml");
     const file = text(sent); assert.equal(file, singleFile(homes())); assert.ok(file.includes(MARK)); assert.deepEqual(homes(), ["https://songs.example.com", "https://203-0-113-9.sslip.io", "https://203.0.113.9", "https://203.0.113.9.nip.io"]); assert.doesNotMatch(file, /8\.8\.8\.8|6\.6\.6\.6|evil/); assert.match(file, new RegExp(`^<svg [^>]*width="${SIZE[0]}" height="${SIZE[1]}"`));
   } finally { await g.stop(); }
 });
 
-test("Linklet's other hosts get the same file, and env.pm gets this server's number", async () => {
+test("Linklet's other hosts get the same file, on Cloudflare too", async () => {
   const g = await rig({ minute: 60 }); try {
-    for (const k of ["surge", "cloudflare", "firebase", "cdn"]) { const from = far.seen.length, j = await g.order({ kinds: [k] }), [x] = posts(from); assert.equal(x.body.provider, k); assert.equal(text(x), singleFile(homes())); assert.equal(j.links[0].kind, k); if (k === "cdn") assert.match(j.links[0].url, /^https:\/\/quiet-otter\d+\.cdn\.example\/f\/links@1\/math-hacks\.svg\?v=1$/); }
-    const from = far.seen.length, j = await g.order({ kinds: ["envpm"] }); assert.deepEqual(posts(from)[0].body, { provider: "envpm", ip: IP, amount: 1 }); assert.match(j.links[0].url, /^https:\/\/quiet-otter\d+\.envpm\.example\/$/);
+    for (const k of ["surge", "cloudflare"]) { const from = far.seen.length, j = await g.order({ kinds: [k] }), [x] = posts(from); assert.equal(x.body.provider, k); assert.equal(text(x), singleFile(homes())); assert.equal(j.links[0].kind, k); if (k === "cdn") assert.match(j.links[0].url, /^https:\/\/quiet-otter\d+\.cdn\.example\/f\/links@1\/math-hacks\.svg\?v=1$/); }
   } finally { await g.stop(); }
-  const lost = await rig({ names: new Proxy({}, { get: (t, h) => (typeof h === "string" && h.endsWith("envpm.example") ? ["192.0.2.7"] : undefined) }) }); try { const j = await lost.order({ kinds: ["envpm"] }); assert.equal(j.links.length, 0, "a name that leads somewhere else doesn't count"); assert.match(j.errors[0], /quiet-otter\d+\.envpm\.example isn't open yet/); } finally { await lost.stop(); }
 });
 
 test("any type: picked at random, and another one steps in when a host is down", async () => {
-  const g = await rig({ minute: 60 }), got = new Set(); try { for (let i = 0; i < 5; i++) for (const l of (await g.order({ count: 5 })).links) got.add(l.kind); assert.ok(got.size >= 6, "only " + [...got]); } finally { await g.stop(); }
+  const g = await rig({ minute: 60 }), got = new Set(); try { for (let i = 0; i < 5; i++) for (const l of (await g.order({ count: 5 })).links) got.add(l.kind); assert.ok(got.size === 4, "only " + [...got]); } finally { await g.stop(); }
   const h = await rig(); far.state.odd = { status: "failed", results: [], failures: [{ reason: "no names left" }] }; try { const j = await h.order({ count: 5, kinds: "nonsense" }); assert.equal(j.links.length, 5); assert.deepEqual(j.errors, []); assert.ok(j.links.every((l) => HERE.test(l.url))); assert.equal(new Set(j.links.map((l) => l.url)).size, 5); } finally { far.state.odd = null; await h.stop(); }
 });
 
@@ -62,9 +60,9 @@ test("chosen types: each in its turn, one that is down is replaced by another ch
 });
 
 test("a link counts only once it shows the file, on whichever kind of address really works", async () => {
-  let n = 0; const g = await rig({ reach: async (u) => (++n > 6 && u.startsWith("http:") ? answer(far.files.get(new URL(u).hostname)) : answer("<h1>Nothing here yet</h1>", "text/html")) }); try { const j = await g.order({ kinds: ["freedns"] }); assert.match(j.links[0].url, /^http:/); assert.ok(n > 6); } finally { await g.stop(); }
-  const never = await rig({ reach: async () => answer("<h1>Parked</h1>", "text/html") }); try { const j = await never.order({ kinds: ["freedns"] }); assert.equal(j.links.length, 0); assert.match(j.errors[0], /^quiet-otter\d+\.freedns\.example isn't open yet\. Try it in a few minutes\.$/); } finally { await never.stop(); }
-  const late = await rig({ names: new Proxy({}, { get: (t, h) => (typeof h === "string" ? () => (late.asked.length > 8 ? [HOST] : []) : undefined) }), reach: async (u) => { assert.ok(late.asked.length > 8, "opened before its own servers knew the name"); return answer(far.files.get(new URL(u).hostname)); } }); try { assert.equal((await late.order({ kinds: ["freedns"] })).links.length, 1); } finally { await late.stop(); }
+  let n = 0; const g = await rig({ reach: async (u) => (++n > 6 && u.startsWith("http:") ? answer(far.files.get(new URL(u).hostname)) : answer("<h1>Nothing here yet</h1>", "text/html")) }); try { const j = await g.order({ kinds: ["surge"] }); assert.match(j.links[0].url, /^http:/); assert.ok(n > 6); } finally { await g.stop(); }
+  const never = await rig({ reach: async () => answer("<h1>Parked</h1>", "text/html") }); try { const j = await never.order({ kinds: ["surge"] }); assert.equal(j.links.length, 0); assert.match(j.errors[0], /^quiet-otter\d+\.surge\.example isn't open yet\. Try it in a few minutes\.$/); } finally { await never.stop(); }
+  const late = await rig({ names: new Proxy({}, { get: (t, h) => (typeof h === "string" ? () => (late.asked.length > 8 ? [HOST] : []) : undefined) }), reach: async (u) => { assert.ok(late.asked.length > 8, "opened before its own servers knew the name"); return answer(far.files.get(new URL(u).hostname)); } }); try { assert.equal((await late.order({ kinds: ["surge"] })).links.length, 1); } finally { await late.stop(); }
 });
 
 test("where a name leads is asked at its own servers", async () => {
@@ -85,23 +83,23 @@ test("what counts as showing the file", async () => {
 
 test("five links: no faster than the key allows, and all of them come", async () => {
   process.env.LINKLET_PER_MIN = "2"; far.state.most = 2; const from = far.seen.length, g = await rig({ minute: 1050 });
-  try { const t = Date.now(), j = await g.order({ kinds: ["freedns"], count: 99 }); assert.equal(j.want, 5); assert.equal(new Set(j.links.map((l) => l.url)).size, 5); assert.equal(posts(from).length, 5, "never turned away"); assert.ok(Date.now() - t > 2000); } finally { process.env.LINKLET_PER_MIN = ""; far.state.most = 0; await g.stop(); }
+  try { const t = Date.now(), j = await g.order({ kinds: ["surge"], count: 99 }); assert.equal(j.want, 5); assert.equal(new Set(j.links.map((l) => l.url)).size, 5); assert.equal(posts(from).length, 5, "never turned away"); assert.ok(Date.now() - t > 2000); } finally { process.env.LINKLET_PER_MIN = ""; far.state.most = 0; await g.stop(); }
 });
 
 test("429 and 503: waits as long as it is told, and says so when that is too long", async () => {
   const g = await rig(); try {
-    Object.assign(far.state, { busy: 1, code: 429, after: "1" }); let t = Date.now(), j = await g.order({ kinds: ["freedns"] }); assert.equal(j.links.length, 1); assert.ok(Date.now() - t >= 990);
-    Object.assign(far.state, { busy: 1, code: 503, after: "3600" }); const from = far.seen.length; t = Date.now(); j = await g.order({ kinds: ["freedns"] }); assert.equal(j.links.length, 0); assert.match(j.errors[0], /Linklet is busy\. Try again in 60 minutes\./); assert.equal(far.seen.length - from, 1, "asked once"); assert.ok(Date.now() - t < 900);
-    j = await g.order({ kinds: ["freedns"], count: 3 }); assert.match(j.errors[0], /Try again in (59|60) minutes/); assert.equal(j.errors.length, 1); assert.equal(far.seen.length - from, 1, "and nobody asks again before that");
+    Object.assign(far.state, { busy: 1, code: 429, after: "1" }); let t = Date.now(), j = await g.order({ kinds: ["surge"] }); assert.equal(j.links.length, 1); assert.ok(Date.now() - t >= 990);
+    Object.assign(far.state, { busy: 1, code: 503, after: "3600" }); const from = far.seen.length; t = Date.now(); j = await g.order({ kinds: ["surge"] }); assert.equal(j.links.length, 0); assert.match(j.errors[0], /Linklet is busy\. Try again in 60 minutes\./); assert.equal(far.seen.length - from, 1, "asked once"); assert.ok(Date.now() - t < 900);
+    j = await g.order({ kinds: ["surge"], count: 3 }); assert.match(j.errors[0], /Try again in (59|60) minutes/); assert.equal(j.errors.length, 1); assert.equal(far.seen.length - from, 1, "and nobody asks again before that");
   } finally { far.state.busy = 0; await g.stop(); }
 });
 
 test("when Linklet can't: a failure, an answer without a link, a wrong key, no key", async () => {
   const g = await rig(); try {
-    far.state.odd = { status: "failed", results: [], failures: [{ reason: "no names left" }] }; let j = await g.order({ kinds: ["freedns"] }); assert.deepEqual(j.errors, ["FreeDNS didn't work this time. Try again, or pick another type."]); far.state.odd = { status: "complete", results: [{ fileName: "math-hacks.svg", note: "see https://api.example" }] }; j = await g.order({ kinds: ["cdn"] }); assert.equal(j.links.length, 0); far.state.odd = null;
-    process.env.LINKLET_API_KEY = "wrong-key-0123456789"; const from = far.seen.length; j = await g.order({ kinds: ["freedns"] }); assert.match(j.errors[0], /turned the key down/); assert.deepEqual((await g.get("/api/links")).json, { ip: IP, kinds: ["sslip", "nip"], day: ["sslip", "nip"], why: "key refused" }); assert.equal((await g.order({})).links.length, 1, "the others still work"); assert.equal(posts(from).length, 1, "and the wrong key isn't tried again and again");
+    far.state.odd = { status: "failed", results: [], failures: [{ reason: "no names left" }] }; let j = await g.order({ kinds: ["surge"] }); assert.deepEqual(j.errors, ["Surge didn't work this time. Try again, or pick another type."]); far.state.odd = { status: "complete", results: [{ fileName: "math-hacks.svg", note: "see https://api.example" }] }; j = await g.order({ kinds: ["surge"] }); assert.equal(j.links.length, 0); far.state.odd = null;
+    process.env.LINKLET_API_KEY = "wrong-key-0123456789"; const from = far.seen.length; j = await g.order({ kinds: ["surge"] }); assert.match(j.errors[0], /turned the key down/); assert.deepEqual((await g.get("/api/links")).json, { ip: IP, kinds: ["sslip", "nip"], day: ["sslip", "nip"], why: "key refused" }); assert.equal((await g.order({})).links.length, 1, "the others still work"); assert.equal(posts(from).length, 1, "and the wrong key isn't tried again and again");
   } finally { process.env.LINKLET_API_KEY = KEY; far.state.odd = null; await g.stop(); }
-  process.env.LINKLET_API_KEY = ""; const h = await rig(); try { assert.deepEqual((await h.get("/api/links")).json, { ip: IP, kinds: ["sslip", "nip"], day: ["sslip", "nip"], why: "needs a key" }); const no = await h.post("/api/links", { kinds: ["freedns", "surge"] }); assert.equal(no.status, 503); assert.equal(no.json.error, "FreeDNS and Surge need a Linklet key, and this server doesn't have a working one."); assert.equal((await h.get("/api/links/job/nope")).status, 404); } finally { process.env.LINKLET_API_KEY = KEY; await h.stop(); }
+  process.env.LINKLET_API_KEY = ""; const h = await rig(); try { assert.deepEqual((await h.get("/api/links")).json, { ip: IP, kinds: ["sslip", "nip"], day: ["sslip", "nip"], why: "needs a key" }); const no = await h.post("/api/links", { kinds: ["freedns", "surge"] }); assert.equal(no.status, 503); assert.equal(no.json.error, "Surge needs a Linklet key, and this server doesn't have a working one."); assert.equal((await h.get("/api/links/job/nope")).status, 404); } finally { process.env.LINKLET_API_KEY = KEY; await h.stop(); }
   const own = await rig(); try { Object.assign(process.env, { LINKS_IP: "", SITE_NAME: "", LINKS_NAMES: "" }); assert.deepEqual((await own.get("/api/links")).json.kinds, []); const r = await own.post("/api/links", {}); assert.equal(r.status, 503); assert.match(r.json.error, /runs at home/); } finally { Object.assign(process.env, { LINKS_IP: IP, SITE_NAME: "songs.example.com" }); await own.stop(); }
 });
 
@@ -129,7 +127,7 @@ test("24-hour links: they end, also after a restart, and nobody else gets them",
 
 test("how much one visitor and everybody together may make", async () => {
   const g = await rig({ minute: 60 }); try { for (let i = 0; i < 6; i++) assert.equal((await g.order({ kinds: ["nip"], count: 5 })).links.length, 5); const no = await g.post("/api/links", { kinds: ["nip"] }); assert.equal(no.status, 429); assert.match(no.json.error, /30 links an hour, and you made 30\. Try again in 60 minutes/); assert.ok(Number(no.retry) > 3500); } finally { await g.stop(); }
-  process.env.LINKS_PER_DAY = "2"; const h = await rig({ minute: 60 }); try { assert.equal((await h.order({ kinds: ["surge"], count: 2 })).links.length, 2); const j = await h.order({ kinds: ["surge"] }); assert.match(j.errors[0], /^Today's FreeDNS, Surge, Cloudflare, Firebase and Linklet CDN links are used up\. sslip\.io and nip\.io still work\.$/); assert.equal((await h.order({ count: 5 })).links.length, 5, "any type just takes the others"); } finally { process.env.LINKS_PER_DAY = ""; await h.stop(); }
+  process.env.LINKS_PER_DAY = "2"; const h = await rig({ minute: 60 }); try { assert.equal((await h.order({ kinds: ["surge"], count: 2 })).links.length, 2); const j = await h.order({ kinds: ["surge"] }); assert.match(j.errors[0], /^Today's Surge and Cloudflare links are used up\. sslip\.io and nip\.io still work\.$/); assert.equal((await h.order({ count: 5 })).links.length, 5, "any type just takes the others"); } finally { process.env.LINKS_PER_DAY = ""; await h.stop(); }
 });
 
 test("names the owner made at freedns.afraid.org are given out as FreeDNS links, without any key", async () => {

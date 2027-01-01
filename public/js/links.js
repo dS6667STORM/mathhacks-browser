@@ -5,7 +5,7 @@
   const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, put = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   const svg = (d) => { const t = document.createElement("template"); t.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; return t.content.firstChild; };
   const COPY = "M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2zM4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2", DONE = "M20 6L9 17l-5-5", CROSS = "M18 6L6 18M6 6l12 12", CHAIN = $("#go path").getAttribute("d"), TURN = "M21 12a9 9 0 1 1-6.200-8.560";
-  const TYPES = { freedns: "FreeDNS", surge: "Surge", cloudflare: "Cloudflare", firebase: "Firebase", cdn: "Linklet CDN", envpm: "env.pm", sslip: "sslip.io", nip: "nip.io" }, GOOD = /^https?:\/\/[a-z0-9.-]+(\/[\w.~%!$&'()*+,;=:@/?-]*)?$/i;
+  const TYPES = { freedns: "FreeDNS", surge: "Surge", cloudflare: "Cloudflare", sslip: "sslip.io", nip: "nip.io" }, GOOD = /^https?:\/\/[a-z0-9.-]+(\/[\w.~%!$&'()*+,;=:@/?-]*)?$/i;
   if (parent !== window) document.body.classList.add("in"); // a window on the desktop
   let all = Object.keys(TYPES), know = { ip: "", kinds: all, day: [], why: "" }, asked = false, n = 1, busy = false, at = 0;
   const or = (l) => (l.length > 1 ? l.slice(0, -1).join(", ") + " or " + l.at(-1) : l[0] || "");
@@ -15,7 +15,7 @@
   const item = Object.fromEntries(all.map((k) => { const li = make("li", { id: "type-" + k, onpointerenter: () => mark(all.indexOf(k)), onclick: () => toggle(k) }, make("i", {}, svg(DONE)), TYPES[k], make("small")); li.setAttribute("role", "option"); return [k, li]; })); types.append(...all.map((k) => item[k]));
   function draw() {
     const now = all.filter((k) => picked.has(k) && can(k)); $("#picked").textContent = !now.length ? "Any type" : now.length === 1 ? TYPES[now[0]] : now.length + " selected"; type.classList.toggle("any", !now.length);
-    for (const k of all) { const li = item[k], on = can(k); li.setAttribute("aria-selected", on && picked.has(k)); li.setAttribute("aria-disabled", !on); li.querySelector("small").textContent = on || !asked ? (k === "freedns" ? "afraid.org" : "") : know.kinds.includes(k) ? "not for 24 hours" : know.why; }
+    for (const k of all) { const li = item[k], on = can(k); li.setAttribute("aria-selected", on && picked.has(k)); li.setAttribute("aria-disabled", !on); li.querySelector("small").textContent = on || !asked ? (k === "freedns" ? "afraid.org" : "") : know.kinds.includes(k) ? "not for 24 hours" : k === "freedns" ? "needs a name" : know.why; }
     if (know.ip) $("#about").textContent = "All links point to " + know.ip + ". The type is picked for you: " + or(all.filter(can).map((k) => TYPES[k])) + ", at random unless you choose.";
     $("#n").textContent = n; $("#less").disabled = busy || n === 1; $("#more").disabled = busy || n === 5; $("#go").disabled = busy || (asked && !know.kinds.length);
   }

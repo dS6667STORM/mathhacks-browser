@@ -54,6 +54,10 @@
 
 **JsonAI** (lib/jsonai.js): public chat messages, profile texts and profile pictures are checked before anyone sees them, and the AI page makes quizzes. Set the key with `bash deploy/keys.sh`, try it with `npm run jsonai`.
 
-**Link Gen** (/links.html, lib/links.js), after Achroma's, in the side bar of the home page and on the desktop: pick types or leave it on any, 1 to 5 links, and each shows up once it has been seen to open. All of them lead to this server's own public number, which it asks AWS for. sslip.io and nip.io names are made right here without a key, one of each is always ready, and they can be made to stop after 24 hours. With a key for Linklet (`bash deploy/keys.sh`) there are links on FreeDNS (freedns.afraid.org), Surge, Cloudflare, Firebase and Linklet's own CDN too, which hold the site in one file, and names on env.pm. Names the owner made at FreeDNS by hand (the same script asks for them) are given out as FreeDNS links.
+**Link Gen** (/links.html, lib/links.js), after Achroma's, in the side bar of the home page and on the desktop: pick types or leave it on any, 1 to 5 links, and each shows up once it has been seen to open. All of them lead to this server's own public number, which it asks AWS for. sslip.io and nip.io names are made right here without a key, one of each is always ready, and they can be made to stop after 24 hours. With a key for Linklet (`bash deploy/keys.sh`) there are links on Surge and Cloudflare too, which hold the site in one file. Names the owner made at FreeDNS by hand (the same script asks for them) are given out as FreeDNS links.
 
 **One file**: `npm run single -- https://my-site.example` writes the site as one SVG that opens it without a frame around it.
+
+# 8.6.1
+
+Games open inside the single file, which is an HTML file too now (`npm run single`) and has no frame on its front page. Quizzes are written by the site's main AI, because JsonAI's own model fits few questions into an answer and gets facts wrong; JsonAI still checks the topic. Link Gen lost Linklet's types that don't work or pose as school pages.

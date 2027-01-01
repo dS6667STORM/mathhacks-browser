@@ -35,3 +35,9 @@
 **Starting is quicker**: about a second less to the lock screen, and half a second less from there to the desktop.
 
 **Games**: a spotlight with great pictures across the first page, a new start screen, and panels that don't blur the moving background.
+
+# 8.5.1
+
+**Two pages side by side** in the desktop's browser: the button next to the menu, or right-click a tab. The address bar follows the page you click in. Right-clicking a tab can also copy it, bookmark it or close the others.
+
+**The lock screen** has one big white clock. Starting the desktop takes another half second less.

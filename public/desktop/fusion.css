@@ -43,3 +43,7 @@ body.locked #dock{transform:translateY(160%)}#dock{will-change:transform}
 @media(max-width:720px){#top-me span,#dock #tray{display:none!important}#dock{display:flex;justify-content:center;height:62px}#mid{max-width:100%;height:62px;overflow-x:auto;padding-bottom:7px}#mid #btn-search{display:none!important}#mid button{--s:44px}#start{height:calc(100vh - 130px)}#start .tiles{grid-template-columns:repeat(4,1fr)}.recent{grid-template-columns:1fr}.tiler{display:none}}
 @media(prefers-reduced-motion:reduce){#start{animation:none}}
 #mid #btn-search{gap:10px!important}#mid #btn-search span{font-weight:500}
+
+/* lock screen: one big white clock, white buttons */
+#lock{--cream:#fff;--cream2:#fff}#lock #lock-time,#lock-time b{color:#fff!important}#lock:not([data-look=board]) #lock-time{font-size:clamp(96px,15vw,208px);letter-spacing:-.065em;text-shadow:0 10px 60px rgba(0,0,20,.45)}#lock[data-look=stack] #lock-time{font-size:clamp(96px,19vh,190px)}#lock-time i{opacity:.55}#lock #lock-date{font-size:20px;font-weight:600;color:#ffffffe6}#lock .cream{height:46px;padding:0 30px;border-radius:23px;font-size:15px;color:#0b0c12;box-shadow:0 14px 40px rgba(0,0,20,.4)}#signin h2{font-size:19px!important}.whois small{color:#ffffffc4!important}@media(max-height:620px){#lock:not([data-look=board]) #lock-time{font-size:72px}}
+#start .tile span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;padding:0 2px}#start .tile{min-height:98px}
